@@ -36,6 +36,8 @@ final class Teste: XCTestCase {
     XCTAssertTrue(safari.webViews.staticTexts["ACaí no seu celular"].waitForExistence(timeout: 60), "pagina")
     Thread.sleep(forTimeInterval: 3)
     shot("pagina", safari)
+    let tip = safari.popovers.buttons["Fechar"]
+    if tip.waitForExistence(timeout: 3) { tip.tap(); Thread.sleep(forTimeInterval: 2); shot("sem-dica", safari) }
     let share = ["Compartilhar", "ShareButton", "Share"]
     if !tap(safari, share, wait: 2) {
       XCTAssertTrue(tap(safari, ["MoreMenuButton", "Mais", "More"]), "menu")
@@ -47,7 +49,7 @@ final class Teste: XCTestCase {
     shot("compartilhar", safari)
     let add = ["Adicionar à Tela de Início", "Adicionar à Tela de Início ", "Add to Home Screen"]
     var found = tap(safari, add, wait: 3)
-    if !found && tap(safari, ["Ver Mais", "View More", "Mais", "More"], wait: 2) {
+    if !found && tap(safari, ["Ver Mais", "Ver mais", "View More"], wait: 2) {
       Thread.sleep(forTimeInterval: 1)
       shot("ver-mais", safari)
       found = tap(safari, add, wait: 3)
