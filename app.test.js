@@ -1,5 +1,6 @@
 ﻿import { problemIndex, handleOf, categories, family } from "./classify.js";
 import { decent, indecent } from "./moderation.js";
+import { plan } from "./native.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -78,6 +79,20 @@ test("barra nomes obscenos sem pegar nomes comuns", () => {
     "O(n log n)",
   ])
     assert.equal(decent(name), true, name);
+});
+test("lembrete do app pula o dia treinado e horários que já passaram", () => {
+  const at = (hour) => new Date("2026-03-10T" + hour + ":00");
+  const fresh = plan("18:00", "2026-03-10", false, at("09:00"));
+  assert.equal(fresh.length, 30);
+  assert.equal(+fresh[0].schedule.at, +at("18:00"));
+  assert.equal(plan("18:00", "2026-03-10", true, at("09:00"))[0].id, 2);
+  assert.equal(plan("18:00", "2026-03-10", false, at("19:00"))[0].id, 2);
+  assert.equal(fresh[0].isExactNotification, false);
+  assert.ok(
+    plan("18:00", "2026-03-10", false, at("09:00"), true)[0]
+      .isExactNotification,
+  );
+  assert.equal(new Set(fresh.map((n) => n.id)).size, 30);
 });
 test("barra imagem imprópria pela soma das classes", () => {
   const guess = (Porn, Hentai, Sexy) =>
@@ -319,6 +334,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.equal(me.board[0].me, false);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   async function openApp(fetcher) {
+    assert.match(readFileSync("dist/index.html", "utf8"), /rel="stylesheet"/);
     const w = new JSDOM(readFileSync("dist/index.html", "utf8"), {
       runScripts: "outside-only",
       url: host,

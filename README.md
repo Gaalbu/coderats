@@ -33,7 +33,7 @@ Conecte o aparelho à mesma rede e use o endereço IPv4 do computador com a port
 - **Registrar** recupera o último exercício aberto no aparelho. Para outro exercício, use o link, código ou nome único. A categoria é reconhecida pelo catálogo, e a lista só aparece quando o problema é desconhecido. Exemplos incluem 4A, ABC086 A e beecrowd 1001.
 - Ainda não resolveu? Use **Guardar tentativa**. O Caderno mantém a contagem de tentativas e o atalho para retomar. Tentativas e revisões não geram XP nem dias ativos.
 - Ao registrar, escolha se resolveu sozinho, com dica ou com editorial. O app agenda revisão para dali a sete dias após uma dica e três dias após um editorial ou pedido de revisão. O calendário também permite reagendar e corrigir a categoria.
-- No **Perfil**, encontre o calendário, o caderno, títulos desbloqueáveis e o resumo semanal. Compartilhe o cartão usando os recursos do dispositivo ou baixe o PNG. O lembrete é oferecido logo após criar a conta e fica no sino, com horários sugeridos ou um horário livre. Ele entra na agenda do celular e toca mesmo após cumprir a meta.
+- No **Perfil**, encontre o calendário, o caderno, títulos desbloqueáveis e o resumo semanal. Compartilhe o cartão usando os recursos do dispositivo ou baixe o PNG. O lembrete é oferecido logo após criar a conta e fica no sino, com horários sugeridos ou um horário livre. No app Android ele é uma notificação do sistema e só chega se você ainda não treinou no dia. No navegador ele entra na agenda do celular e toca mesmo após cumprir a meta.
 
 ### Verificação e histórico
 
@@ -50,6 +50,22 @@ O perfil aceita uma foto própria, a do Codeforces ou o ratinho. Toda foto envia
 ### Sequência
 
 A cada sete dias ativos distintos, você ganha uma proteção automática, até duas. Ao perder um dia, uma proteção preserva a sequência sem somar outro dia de treino. O calendário marca o dia protegido com um escudo. Depois das 20h, o app sinaliza o risco de perder uma sequência pendente. O relógio segue o horário de São Paulo. Se perder a sequência, o recorde é preservado e o app propõe três dias de retomada.
+
+## App Android
+
+O app usa [Capacitor](https://capacitorjs.com) e abre o endereço do seu servidor. É preciso ter o Android Studio instalado.
+
+```sh
+CODERATS_URL=https://seu-servidor npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+O APK fica em `android/app/build/outputs/apk/debug`. Para testar na rede local, use `CODERATS_URL=http://IP-do-computador:4173`. O `cap sync` libera tráfego sem HTTPS nesse caso, então não envie essa mudança ao repositório.
+
+- O lembrete é agendado no próprio aparelho, para os próximos 30 dias, e renovado sempre que o app abre.
+- O Android pode atrasar o aviso em até uma hora. **Chegar na hora exata**, no sino, abre a permissão que evita isso.
+- Para publicar na Play Store, o servidor precisa estar na internet com HTTPS, e o pacote precisa ser assinado: `./gradlew bundleRelease`.
 
 ## Classificação e convites
 

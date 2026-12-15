@@ -15,6 +15,16 @@ import {
   confirmMember,
 } from "./extras.js";
 import { tour, say } from "./tour.js";
+import {
+  native,
+  reminderTime,
+  setReminder,
+  syncReminder,
+  onTheDot,
+  askOnTheDot,
+  onBack,
+  paintBars,
+} from "./native.js";
 import { dashboard, chart, problemTable } from "./dashboard.js";
 import "./extra.css";
 import "@fontsource/instrument-sans/latin-400.css";
@@ -131,6 +141,7 @@ function theme(next) {
   const dark = pref === "dark" || (pref === "system" && night?.matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("meta[name=theme-color]").content = dark ? "#241a33" : "#ffffff";
+  paintBars(dark);
   return pref;
 }
 theme();
@@ -362,6 +373,7 @@ function update(user) {
   if (opened && u.logs.some((l) => l.title === opened.title)) remember(null);
   pool = choices(u, site, remote);
   if (!opened) restore();
+  syncReminder(u.login, today, days.has(today)).catch(() => {});
   p =
     pool.find((q) => q.title === p?.title) ||
     opened ||
@@ -740,8 +752,26 @@ function pickPicture(v) {
     .querySelectorAll(".pic")
     .forEach((p) => p.classList.toggle("active", p.dataset.v === v));
 }
+onBack(() => {
+  if (dialog.open) dialog.close();
+  else if (u && !u.tour && page !== 5) changePage(page === 1 ? 3 : 5);
+  else return false;
+  return true;
+});
 async function action(a, b) {
   if (!a) return;
+  if (a === "alarmOff") {
+    await setReminder(u.login, "", today, days.has(today));
+    dialog.close();
+    return toast("Lembrete desligado");
+  }
+  if (a === "alarmExact") {
+    const ok = await askOnTheDot(u.login, today, days.has(today));
+    dialog.close();
+    return toast(
+      ok ? "Agora é no minuto certo!" : "Tudo bem, pode atrasar um pouco",
+    );
+  }
   if (a === "pic") return pickPicture(b.dataset.v);
   if (a === "star") return modal("Curtiu o CodeRats?", star());
   if (a === "kick" || a === "transfer")
@@ -871,7 +901,7 @@ async function action(a, b) {
     }
     return;
   }
-  if (a === "week") return modal("Resumo semanal", sampleWeek(u));
+  if (a === "week") return modal("Resumo semanal", sampleWeek(u, native));
   if (a === "shareWeek" || a === "saveWeek") {
     const msg = await shareWeek(u, a === "shareWeek");
     if (msg) toast(msg);
@@ -1087,7 +1117,16 @@ async function action(a, b) {
     p = recommend(pool, u.rating, mode, p?.title);
     dialog.close();
     render();
-  } else if (a === "bell") modal("Lembrete diário", alarm());
+  } else if (a === "bell")
+    modal(
+      "Lembrete diário",
+      alarm(
+        false,
+        native,
+        reminderTime(u.login),
+        native && !(await onTheDot()),
+      ),
+    );
   else if (a === "prev" || a === "next") {
     month = shift(month, a === "prev" ? -1 : 31).slice(0, 7) + "-01";
     render();
@@ -1170,7 +1209,11 @@ document.addEventListener("submit", async (e) => {
       update(account);
       if (f.id === "register") {
         // Reminder first, then any invitation that brought the person here.
-        modal("Quer um lembrete?", alarm(true));
+        modal("Quer um lembrete?", alarm(true, native));
+        afterClose = welcome;
+      } else if (native && !reminderTime(u.login)) {
+        // This phone does not know the account yet.
+        modal("Quer um lembrete?", alarm(true, native));
         afterClose = welcome;
       } else welcome();
       loadCatalog();
@@ -1182,6 +1225,12 @@ document.addEventListener("submit", async (e) => {
     } else if (f.id === "alarm") {
       const time = data.time || data.custom;
       if (!time) throw Error("Escolha um horário");
+      if (native) {
+        await setReminder(u.login, time, today, days.has(today));
+        dialog.close();
+        toast("Combinado! O rato te chama às " + time);
+        return;
+      }
       // The phone opens calendar files served by address; blobs only download.
       const a = document.createElement("a");
       a.href = "/api/reminder?time=" + time;
@@ -1281,6 +1330,7 @@ function showAuth(create) {
   icons();
 }
 function signOut() {
+  syncReminder("").catch(() => {});
   u = null;
   report = null;
   resetDraft();

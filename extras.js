@@ -75,11 +75,16 @@ const times = [
   ["18:00", "Fim da tarde"],
   ["21:00", "De noite"],
 ];
-export function alarm(first) {
-  return `<form id="alarm"><p>${first ? "O rato te cutuca todo dia, pra sequência não zerar" : "Escolha a hora e confirme na agenda do celular"}</p>
- <div class="times" role="radiogroup" aria-label="Horário">${times.map(([t, name]) => `<label><input type="radio" name="time" value="${t}" ${t === "18:00" ? "checked" : ""}><span><b>${t}</b>${name}</span></label>`).join("")}<label class="other"><input type="radio" name="time" value=""><span>Outro horário</span></label></div>
- <label id="customTime" hidden>Seu horário<input type="time" name="custom" value="19:00"></label>
- <button class="primary">Quero o lembrete!</button>${first ? '<button type="button" class="center" data-do="close">Agora não</button>' : ""}</form>`;
+// In the Android app this becomes a real notification. In the browser it is a
+// calendar file.
+export function alarm(first, native, current, late) {
+  const listed = times.some(([t]) => t === current);
+  const custom = current && !listed;
+  const chosen = listed ? current : custom ? "" : "18:00";
+  return `<form id="alarm"><p>${first ? "O rato te cutuca todo dia, pra sequência não zerar" : native ? "O rato só cutuca se você ainda não treinou no dia" : "Escolha a hora e confirme na agenda do celular"}</p>
+ <div class="times" role="radiogroup" aria-label="Horário">${times.map(([t, name]) => `<label><input type="radio" name="time" value="${t}" ${t === chosen ? "checked" : ""}><span><b>${t}</b>${name}</span></label>`).join("")}<label class="other"><input type="radio" name="time" value="" ${custom ? "checked" : ""}><span>Outro horário</span></label></div>
+ <label id="customTime" ${custom ? "" : "hidden"}>Seu horário<input type="time" name="custom" value="${custom ? current : "19:00"}"></label>
+ <button class="primary">${current ? "Salvar horário" : "Quero o lembrete!"}</button>${current && late ? '<button type="button" class="center" data-do="alarmExact">Chegar na hora exata</button>' : ""}${current ? '<button type="button" class="center" data-do="alarmOff">Desligar lembrete</button>' : ""}${first ? '<button type="button" class="center" data-do="close">Agora não</button>' : ""}</form>`;
 }
 export function share(me, team, link) {
   const message =

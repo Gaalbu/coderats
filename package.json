@@ -15,6 +15,12 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "@fontsource/instrument-sans": "^5.3.1",
     "@fontsource/martian-mono": "^5.3.1",
     "@tensorflow/tfjs": "^4.22.0",
@@ -27,6 +33,7 @@
     "vite": "^8.4.4"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "jsdom": "^31.3.0",
     "prettier": "^3.10.3"
   }

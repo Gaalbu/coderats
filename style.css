@@ -61,7 +61,8 @@ nav {
 }
 #app {
   min-height: 100dvh;
-  padding: 0 21px calc(104px + env(safe-area-inset-bottom));
+  padding: env(safe-area-inset-top) 21px
+    calc(104px + env(safe-area-inset-bottom));
 }
 header,
 .heading,

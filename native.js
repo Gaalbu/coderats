@@ -1,0 +1,105 @@
+// Everything that only exists inside the Android app.
+import { Capacitor, SystemBars } from "@capacitor/core";
+import { App } from "@capacitor/app";
+import { LocalNotifications } from "@capacitor/local-notifications";
+import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+import { shift } from "./dates.js";
+
+export const native = Capacitor.isNativePlatform();
+// After a month away the reminders stop by themselves.
+const DAYS = 30;
+const lines = [
+  "Cadê o AC de hoje?",
+  "O rato tá esperando com o terminal aberto",
+  "Um problema e tá pago!",
+  "Bora encher o balão de hoje?",
+  "Sua sequência mandou lembranças",
+];
+const key = (login) => "reminder:" + login;
+export function reminderTime(login) {
+  try {
+    return localStorage.getItem(key(login)) || "";
+  } catch {
+    return "";
+  }
+}
+// One notification per day, so a day already trained can be skipped.
+export function plan(time, today, done, now = new Date(), exact = false) {
+  return Array.from({ length: DAYS }, (_, i) => ({
+    id: i + 1,
+    title: "Hora do balão!",
+    body: lines[(Number(today.slice(-2)) + i) % lines.length],
+    channelId: "treino",
+    isExactNotification: exact,
+    schedule: {
+      at: new Date(shift(today, i) + "T" + time + ":00"),
+      allowWhileIdle: true,
+    },
+  })).filter((n) => n.schedule.at > now && !(done && n.id === 1));
+}
+// Without this permission Android may deliver up to an hour late.
+export async function onTheDot() {
+  if (!native) return true;
+  const { exact_alarm } =
+    await LocalNotifications.checkExactNotificationSetting();
+  return exact_alarm === "granted";
+}
+// Opens the system "Alarmes e lembretes" screen and plans again on return.
+export async function askOnTheDot(login, today, done) {
+  await LocalNotifications.changeExactNotificationSetting();
+  planned = "";
+  await syncReminder(login, today, done);
+  return onTheDot();
+}
+async function clear() {
+  const { notifications } = await LocalNotifications.getPending();
+  if (notifications.length) await LocalNotifications.cancel({ notifications });
+}
+let planned = "";
+export async function syncReminder(login, today, done) {
+  if (!native) return;
+  const time = login && reminderTime(login);
+  const next = [login, today, done, time].join();
+  if (next === planned) return;
+  planned = next;
+  await clear();
+  if (!time) return;
+  await LocalNotifications.createChannel({
+    id: "treino",
+    name: "Lembrete de treino",
+    importance: 4,
+  });
+  const notifications = plan(time, today, done, new Date(), await onTheDot());
+  if (notifications.length)
+    await LocalNotifications.schedule({ notifications });
+}
+// Opens the system "Permitir notificações" popup the first time.
+export async function setReminder(login, time, today, done) {
+  if (time) {
+    const { display } = await LocalNotifications.requestPermissions();
+    if (display !== "granted")
+      throw Error("Libere as notificações do CodeRats nos ajustes do celular");
+    localStorage.setItem(key(login), time);
+  } else localStorage.removeItem(key(login));
+  await syncReminder(login, today, done);
+}
+export async function shareImage(name, dataUrl) {
+  const { uri } = await Filesystem.writeFile({
+    path: name,
+    data: dataUrl.split(",")[1],
+    directory: Directory.Cache,
+  });
+  await Share.share({ files: [uri] }).catch(() => {});
+}
+// `back` returns false when there is nowhere left to go inside the app.
+export function onBack(back) {
+  if (native)
+    App.addListener("backButton", () => {
+      if (!back()) App.minimizeApp();
+    });
+}
+export function paintBars(dark) {
+  if (native)
+    SystemBars.setStyle({ style: dark ? "DARK" : "LIGHT" }).catch(() => {});
+}
