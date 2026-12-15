@@ -1,0 +1,19 @@
+name: Prova
+options: { bundleIdPrefix: io.github.gaalbu.prova }
+settings: { base: { SWIFT_VERSION: "5.0", GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO } }
+targets:
+  App:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.4"
+    sources: [App]
+  Teste:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "16.4"
+    sources: [Teste]
+    dependencies: [{ target: App }]
+schemes:
+  Prova:
+    build: { targets: { App: all, Teste: [test] } }
+    test: { targets: [Teste] }

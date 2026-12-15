@@ -1,0 +1,77 @@
+import XCTest
+final class Teste: XCTestCase {
+  let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+  let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+  var step = 0
+  func shot(_ name: String, _ app: XCUIApplication? = nil) {
+    step += 1
+    let dir = "/tmp/fotos/"
+    let file = dir + String(format: "%02d-", step) + name
+    try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file + ".png"))
+    if let app { try? app.debugDescription.write(toFile: file + ".txt", atomically: true, encoding: .utf8) }
+  }
+  func tap(_ app: XCUIApplication, _ labels: [String], wait: TimeInterval = 6) -> Bool {
+    let match = NSPredicate(format: "label IN %@ OR identifier IN %@", labels, labels)
+    let end = Date().addingTimeInterval(wait)
+    repeat {
+      for query in [app.buttons, app.cells, app.staticTexts, app.otherElements] {
+        let all = query.matching(match)
+        for i in 0..<min(all.count, 4) {
+          let e = all.element(boundBy: i)
+          if e.exists && e.isHittable { e.tap(); return true }
+        }
+      }
+      Thread.sleep(forTimeInterval: 0.5)
+    } while Date() < end
+    return false
+  }
+  func testInstalar() throws {
+    continueAfterFailure = true
+    safari.launch()
+    Thread.sleep(forTimeInterval: 3)
+    let key = String(repeating: "ab", count: 24)
+    safari.open(URL(string: "https://acai-maratona.vercel.app/instalar#convite=" + key)!)
+    XCTAssertTrue(safari.webViews.staticTexts["ACaí no seu celular"].waitForExistence(timeout: 60), "pagina")
+    Thread.sleep(forTimeInterval: 3)
+    shot("pagina", safari)
+    let share = ["Compartilhar", "ShareButton", "Share"]
+    if !tap(safari, share) {
+      XCTAssertTrue(tap(safari, ["Mais", "More", "MoreMenuButton", "PageFormatMenuButton", "Page Menu", "Menu da Página"]), "menu")
+      Thread.sleep(forTimeInterval: 2)
+      shot("menu", safari)
+      XCTAssertTrue(tap(safari, share), "compartilhar")
+    }
+    Thread.sleep(forTimeInterval: 3)
+    shot("compartilhar", safari)
+    let add = ["Adicionar à Tela de Início", "Adicionar à Tela de Início ", "Add to Home Screen"]
+    var found = tap(safari, add, wait: 3)
+    if !found && tap(safari, ["Ver Mais", "View More", "Mais", "More"], wait: 2) {
+      Thread.sleep(forTimeInterval: 1)
+      shot("ver-mais", safari)
+      found = tap(safari, add, wait: 3)
+    }
+    for _ in 0..<5 where !found {
+      safari.swipeUp()
+      Thread.sleep(forTimeInterval: 1)
+      shot("rolar", safari)
+      found = tap(safari, add, wait: 2)
+    }
+    XCTAssertTrue(found, "adicionar a tela")
+    Thread.sleep(forTimeInterval: 4)
+    shot("confirmar", safari)
+    XCTAssertTrue(tap(safari, ["Adicionar", "Add"]), "adicionar")
+    Thread.sleep(forTimeInterval: 5)
+    shot("instalado", home)
+    XCUIDevice.shared.press(.home)
+    Thread.sleep(forTimeInterval: 2)
+    let icon = home.icons["ACaí"]
+    for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
+    shot("icone", home)
+    XCTAssertTrue(icon.exists, "icone")
+    icon.tap()
+    Thread.sleep(forTimeInterval: 12)
+    let front = XCUIApplication(bundleIdentifier: "com.apple.webapp")
+    shot("aberto", home)
+    try? front.debugDescription.write(toFile: "/tmp/fotos/webapp.txt", atomically: true, encoding: .utf8)
+  }
+}

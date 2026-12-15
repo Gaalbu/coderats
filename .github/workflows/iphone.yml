@@ -1,0 +1,38 @@
+name: Teste no iPhone
+on:
+  push:
+    branches: [teste-iphone]
+permissions:
+  contents: write
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: |
+          sw_vers; xcodebuild -version; xcrun simctl list runtimes
+          brew install xcodegen
+          xcodegen generate
+          mkdir -p /tmp/fotos
+      - name: Testar
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[(tuple(map(int,k.split('iOS-')[1].split('-'))),x['name'],x['udid']) for k,v in d.items() if 'iOS-' in k for x in v if x['name'].startswith('iPhone')]
+          top=max(c)[0]; c=[x for x in c if x[0]==top]
+          print(sorted(c,key=lambda x:('Pro' in x[1] or 'Max' in x[1],x[1]))[0][2])
+          print(top,[x[1] for x in c],file=sys.stderr)")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          set -o pipefail
+          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR 2>&1 | tee /tmp/fotos/log.txt | tail -60
+      - name: Guardar imagens
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B teste-iphone-resultado
+          rm -rf resultado; mkdir resultado; cp -r /tmp/fotos/. resultado/
+          git add -f resultado; git commit -qm "Resultado do teste"; git push -qf origin teste-iphone-resultado
