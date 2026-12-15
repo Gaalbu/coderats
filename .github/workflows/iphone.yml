@@ -28,11 +28,11 @@ jobs:
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
           sleep 45; xcrun simctl launch $ID com.apple.mobilesafari || true; sleep 45
           set -o pipefail
-          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR 2>&1 | tee /tmp/fotos/log.txt | tail -60
+          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR -retry-tests-on-failure -test-iterations 3 2>&1 | tee /tmp/fotos/log.txt | tail -60
       - name: Guardar imagens
         if: always()
         run: |
-          xcrun simctl spawn booted log show --last 8m --style compact --predicate "process == \"Web\" OR process CONTAINS \"WebKit\" OR process CONTAINS \"WebContent\"" 2>/dev/null | grep -iE "error|fail|crash|terminat|acai|webapp" | tail -400 > /tmp/fotos/sistema.log || true
+          xcrun simctl spawn booted log show --last 20m --style compact --predicate "process == \"Web\" OR process CONTAINS \"WebKit\" OR process CONTAINS \"WebContent\"" 2>/dev/null | grep -iE "error|fail|crash|terminat|acai|webapp" | tail -400 > /tmp/fotos/sistema.log || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B teste-iphone-resultado

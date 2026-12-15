@@ -3,10 +3,11 @@ final class Teste: XCTestCase {
   let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
   let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   var step = 0
+  var turn = "a"
   func shot(_ name: String, _ app: XCUIApplication? = nil) {
     step += 1
     let dir = "/tmp/fotos/"
-    let file = dir + String(format: "%02d-", step) + name
+    let file = dir + turn + String(format: "%02d-", step) + name
     try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: file + ".png"))
     if let app { try? app.debugDescription.write(toFile: file + ".txt", atomically: true, encoding: .utf8) }
   }
@@ -29,7 +30,10 @@ final class Teste: XCTestCase {
   }
   func testInstalar() throws {
     continueAfterFailure = true
-    for f in (try? FileManager.default.contentsOfDirectory(atPath: "/tmp/fotos")) ?? [] where f != "log.txt" { try? FileManager.default.removeItem(atPath: "/tmp/fotos/" + f) }
+    let fm = FileManager.default
+    let count = ["a", "b", "c"].filter { fm.fileExists(atPath: "/tmp/fotos/" + $0 + ".rodada") }.count
+    turn = ["a", "b", "c"][min(count, 2)]
+    fm.createFile(atPath: "/tmp/fotos/" + turn + ".rodada", contents: Data())
     safari.launch()
     Thread.sleep(forTimeInterval: 3)
     let key = String(repeating: "ab", count: 24)
