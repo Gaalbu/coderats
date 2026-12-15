@@ -8,6 +8,12 @@ export const esc = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
+export function passwordField(create, name = "password", label = "Senha") {
+  const rule = create
+    ? `pattern="(?=.*\\p{Lu})(?=.*[^\\p{L}\\p{N}\\s]).{6,}" title="Use 6 ou mais caracteres, com uma maiúscula e um símbolo" placeholder="6 ou mais, com maiúscula e símbolo"`
+    : 'placeholder="Sua senha"';
+  return `<label>${label}<input required name="${name}" type="password" autocomplete="${create ? "new" : "current"}-password" maxlength="128" ${rule}></label>`;
+}
 export function auth(create) {
   return `<header><button disabled>${logo}ACaí</button></header>
  <div class="welcome"><div><h1>Um problema<br>por dia!</h1><div class="bunch">${["math", "text", "graph"].map(balloon).join("")}</div></div>${rat}</div>
@@ -15,8 +21,8 @@ export function auth(create) {
  <form id="${create ? "register" : "login"}">
  ${create ? '<label>Nome no ranking<input name="name" maxlength="24" autocomplete="name" required placeholder="Como te chamam na maratona?"></label>' : ""}
  <label>Usuário<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" placeholder="seu_usuario"></label>
- <label>Senha<input required name="password" type="password" autocomplete="${create ? "new" : "current"}-password" maxlength="128" ${create ? `pattern="(?=.*\\p{Lu})(?=.*[^\\p{L}\\p{N}\\s]).{6,}" title="Use 6 ou mais caracteres, com uma maiúscula e um símbolo" placeholder="6 ou mais, com maiúscula e símbolo"` : 'placeholder="Sua senha"'}></label>
- ${create ? '<p class="hint">Seu perfil aparece no ranking e suas fotos ficam privadas<br>O admin vê acessos, problemas abertos e erros</p>' : ""}
+ ${passwordField(create)}
+ ${create ? '<p class="hint">Seu perfil aparece no ranking e suas fotos ficam privadas<br>O admin vê acessos, problemas abertos, erros e o IP de logins que falham</p>' : ""}
  <button class="primary">${create ? "Criar conta" : "Entrar"}</button></form>`;
 }
 export function avatar(a) {

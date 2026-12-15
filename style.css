@@ -671,3 +671,48 @@ dialog .avatar .rat {
 #app:has(.welcome) header button:disabled {
   opacity: 1;
 }
+#update {
+  position: fixed;
+  z-index: 3;
+  left: 12px;
+  right: 12px;
+  bottom: calc(92px + env(safe-area-inset-bottom));
+  max-width: 456px;
+  margin: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 32px #0005;
+}
+#update b {
+  flex: 1;
+  font-size: 15px;
+}
+#update small {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+  color: var(--soft);
+}
+#update .primary {
+  width: auto;
+  margin: 0;
+  padding: 11px 15px;
+  min-height: 0;
+}
+#update [data-do="updateLater"] {
+  padding: 8px;
+}
+#ownRating small {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-top: 6px;
+  font-weight: 400;
+  color: var(--soft);
+}

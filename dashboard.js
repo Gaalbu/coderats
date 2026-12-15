@@ -162,6 +162,15 @@ export function systemPage(page,ops) {
       s.current?"Esta sessão":`<button class="danger" data-do="revoke" data-sid="${s.sid}" data-panel="${!!s.panel}" data-login="${esc(s.login)}">Encerrar</button>`])));
   if(page==="audit")return box("Histórico administrativo",table("Quando · Brasília|Ação|Responsável|Referência|Dispositivo",
     ops.audit.map(s=>[stamp(s.at),esc(s.event),esc(s.actor||"—"),esc(s.target||"—"),esc(s.device||"—")])));
+  if(page==="logins"){
+    const now=Date.now();
+    return box("Falhas de login",table("IP|Conta tentada|Onde|Falhas|Barradas na espera|Última falha|Primeira|Dispositivo|Situação",
+      ops.strikes.map(s=>[esc(s.ip),
+        !s.login?"<strong>Toda a rede</strong>":s.login==="(inválido)"?"Usuário inválido":"@"+esc(s.login)+(s.known?"":" · não existe"),
+        s.place==="painel"?"Painel":"App",s.tries,s.blocked,stamp(s.last),stamp(s.first),esc(s.device||"—"),
+        s.until>now?`Espera até ${new Date(s.until).toLocaleTimeString("pt-BR",{timeZone:"America/Sao_Paulo"})}<button data-do="release" data-ip="${esc(s.ip)}">Liberar este IP</button>`:"Livre"]))+
+      '<p class="hint">5 erros seguidos na mesma conta ou 25 na mesma rede fazem esperar 30 segundos, e a espera dobra a cada novo erro, até 15 minutos<br>O mesmo IP pode ser de várias pessoas, como no Wi-Fi da faculdade<br>Tudo some depois de 30 dias sem novas falhas</p>');
+  }
   const copy=ops.backup;
   return `<div class="reports">${box("Aplicativo",`<dl><dt>Situação</dt><dd>${ops.online===null?"Local":ops.online?"No ar":"Fora do ar"}</dd><dt>Erros internos · 24 h</dt><dd>${ops.errors}</dd></dl><p class="hint">${esc(ops.appUrl||"Banco deste computador")}</p>`)}
   ${box("Backup automático",`<dl><dt>Última cópia</dt><dd>${stamp(copy.last)}</dd><dt>Retenção</dt><dd>7 dias</dd></dl><p class="hint">${copy.failed?"Falha na última tentativa":copy.enabled?"Cópia diária neste computador, com o painel aberto":"Indisponível neste ambiente"}</p><button class="action" data-do="backup" ${copy.busy||!copy.enabled?"disabled":""}>${copy.busy?"Salvando…":"Fazer backup agora"}</button>`)}

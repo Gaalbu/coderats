@@ -105,7 +105,7 @@ const milestones = {
   365: "Um ano! Pode emoldurar o teclado",
 };
 // First solution of the day gets the full scene. Extra ones only get a toast.
-export function party({ category, count, xp, rank, debut }) {
+export function party({ category, count, xp, rank, debut, points }) {
   const big = !debut && milestones[count];
   return `<div class="reward ${big ? "milestone" : ""}"><div class="lift">${(big
     ? ["graph", "text", family(category), "dp", "code"]
@@ -114,7 +114,7 @@ export function party({ category, count, xp, rank, debut }) {
     .map(balloon)
     .join("")}</div>
  ${debut ? "<h2>Primeiro balão!</h2>" : `<h2><b>${count}</b>${count === 1 ? "dia" : "dias seguidos"}</h2>${big ? `<p>${big}</p>` : ""}`}
- <div class="stage">${rat}${cheese}</div><p><b class="xpCount">${xp}</b> XP · ${rank}º no ranking</p></div>
+ <div class="stage">${rat}${cheese}</div><p><b class="xpCount">${xp}</b> XP · ${rank}º no ranking${points ? `<br>Rating +${points}` : ""}</p></div>
  <button class="primary" data-do="close">${debut ? "Até amanhã!" : "Continuar"}</button>`;
 }
 export function invitation(sender, team) {

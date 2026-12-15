@@ -4,6 +4,7 @@ import { networkInterfaces } from "node:os";
 import { methods } from "./training.js";
 import { day, shift } from "./dates.js";
 import { codeforces, credit } from "./codeforces.js";
+import { gain } from "./rating.js";
 import { reports } from "./reports.js";
 import { accounts, check, digest, profile } from "./accounts.js";
 import { social } from "./social.js";
@@ -29,9 +30,9 @@ export function createApp(db, { origin: appOrigin, port }) {
     expires = 0,
     lookup = problemIndex(),
     loading;
-  async function cf(path) {
+  async function cf(path, limit = 9000) {
     const r = await fetch("https://codeforces.com/api/" + path, {
-      signal: AbortSignal.timeout(9000),
+      signal: AbortSignal.timeout(limit),
     });
     check(
       r.ok || r.status === 400,
@@ -71,6 +72,31 @@ export function createApp(db, { origin: appOrigin, port }) {
         });
     return loading;
   }
+  // Codeforces ratings change after contests, so one look every few hours is
+  // enough. The time is saved first: a slow judge delays one request, not all.
+  async function follow(user) {
+    const from = user.ratingFrom || (user.handle ? "cf" : "own");
+    const now = Date.now();
+    if (from !== "cf" || !user.handle || now - user.ratingAt < 3 * 3600000)
+      return user;
+    const turn = await sql(
+      "UPDATE users SET ratingAt=? WHERE id=? AND ratingAt IS ?",
+    ).run(now, user.id, user.ratingAt);
+    if (!turn.changes) return user;
+    const [a] = await cf(
+      "user.info?handles=" + encodeURIComponent(user.handle),
+      2500,
+    ).catch(() => []);
+    if (!a) return user;
+    // Without a contest there is no rating to follow yet.
+    const next = Number.isInteger(a.rating)
+      ? { ratingFrom: "cf", rating: Math.max(0, a.rating) }
+      : { ratingFrom: "own", rating: user.rating };
+    await sql(
+      "UPDATE users SET ratingFrom=?,rating=? WHERE id=? AND handle=?",
+    ).run(next.ratingFrom, next.rating, user.id, user.handle);
+    return { ...user, ...next };
+  }
   async function saveProfile(user, b) {
     const { id } = user;
     const name = String(b.name || "").trim();
@@ -78,7 +104,8 @@ export function createApp(db, { origin: appOrigin, port }) {
     checkName(name);
     let rating = Number(b.rating),
       handle = handleOf(b.handle),
-      avatar = "";
+      avatar = "",
+      from = b.ratingFrom === "own" || !handle ? "own" : "cf";
     if (handle) {
       // Codeforces being down should not block changing a name or photo.
       const same = handle.toLowerCase() === user.handle.toLowerCase();
@@ -86,10 +113,15 @@ export function createApp(db, { origin: appOrigin, port }) {
         "user.info?handles=" + encodeURIComponent(handle),
       ).catch((e) => {
         if (!same || b.picture === "cf") throw e;
-        return [{ handle: user.handle, titlePhoto: user.avatar }];
+        return [
+          { handle: user.handle, titlePhoto: user.avatar, rating: user.rating },
+        ];
       });
       handle = a.handle;
-      rating = a.rating ?? rating;
+      if (from === "cf") {
+        if (Number.isInteger(a.rating)) rating = Math.max(0, a.rating);
+        else from = "own";
+      }
       if (
         b.picture !== "rat" &&
         /^https:\/\/userpic\.codeforces\.(org|com)\//.test(a.titlePhoto) &&
@@ -113,10 +145,12 @@ export function createApp(db, { origin: appOrigin, port }) {
       keep = true;
     }
     await sql(
-      "UPDATE users SET name=?,rating=?,handle=?,avatar=?,photo=CASE WHEN ? THEN photo ELSE ? END,photoKey=?, verified=CASE WHEN handle=? THEN verified END, challenge=CASE WHEN handle=? THEN challenge END WHERE id=?",
+      "UPDATE users SET name=?,rating=?,ratingFrom=?,ratingAt=?,handle=?,avatar=?,photo=CASE WHEN ? THEN photo ELSE ? END,photoKey=?, verified=CASE WHEN handle=? THEN verified END, challenge=CASE WHEN handle=? THEN challenge END WHERE id=?",
     ).run(
       name,
       rating,
+      from,
+      Date.now(),
       handle,
       avatar,
       keep,
@@ -211,7 +245,23 @@ export function createApp(db, { origin: appOrigin, port }) {
     // The first try may have been saved even though its answer got lost.
     if (!saved.changes && (await repeated())) return;
     check(saved.changes, "Você já registrou esse problema ou essa foto");
+    const practice = await sql(
+      "SELECT tries FROM practice WHERE id=? AND title=?",
+    ).get(id, title);
     await sql("DELETE FROM practice WHERE id=? AND title=?").run(id, title);
+    if (credited && (user.ratingFrom || (user.handle ? "cf" : "own")) === "own") {
+      const points = gain(
+        user.rating,
+        q?.r,
+        methods.indexOf(method),
+        practice?.tries,
+      );
+      if (points)
+        await sql("UPDATE users SET rating=min(5000,rating+?) WHERE id=?").run(
+          points,
+          id,
+        );
+    }
     if (credited) {
       await stats.record(id, "solved", title);
       await sql("UPDATE users SET tour=0 WHERE id=?").run(id);
@@ -397,7 +447,7 @@ export function createApp(db, { origin: appOrigin, port }) {
             "Nível inválido",
           );
           const rating = [800, 1200, 1600][b.level];
-          await sql("UPDATE users SET rating=? WHERE id=?").run(rating, id);
+          await sql("UPDATE users SET rating=?,ratingFrom='own' WHERE id=?").run(rating, id);
         }
         await sql("UPDATE users SET tour=? WHERE id=?").run(b.step, id);
       } else if (route === "review") {
@@ -427,9 +477,12 @@ export function createApp(db, { origin: appOrigin, port }) {
         ).run(b.category, Number(b.n), id);
         check(saved.changes, "Registro não encontrado");
       } else
-        check(["me", "register", "login"].includes(route), "Opção inválida");
+        check(
+          ["me", "register", "login", "password"].includes(route),
+          "Opção inválida",
+        );
       const fresh = ["me", "register", "login"].includes(route)
-        ? user
+        ? await follow(user)
         : await sql(`SELECT ${profile} FROM users WHERE id=?`).get(id);
       json(await network.summary(fresh, params));
     } catch (e) {

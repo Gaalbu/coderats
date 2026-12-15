@@ -4,7 +4,7 @@ import "@fontsource/instrument-sans/latin-700.css";
 import "@fontsource/martian-mono/latin-700.css";
 import "../extra.css";
 import "./console.css";
-import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck} from "lucide";
+import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck, ShieldAlert} from "lucide";
 import {dashboard, systemPage,chart, problemTable} from "../dashboard.js";
 import {esc} from "../views.js";
 import {logo,rat} from "../art.js";
@@ -17,10 +17,11 @@ const pages={
   inbox:["Mensagens","inbox"],
   errors:["Erros","circle-alert"],
   sessions:["Sessões","monitor-smartphone"],
+  logins:["Falhas de login","shield-alert"],
   audit:["Histórico","history"],
   system:["Servidor","hard-drive"]
 };
-const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck}});
+const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck,ShieldAlert}});
 const $=s=>document.querySelector(s), root=$("#root");
 const brand='<div class="brand">'+logo+'ACaí</div>';
 let session, page, report, ops, days, login, revision=0, timeout, note;
@@ -80,7 +81,7 @@ async function refresh(){
   content.setAttribute("aria-busy","true");
   try{
     const query=new URLSearchParams({days,login:view==="inbox"?"":login});
-    const system=["sessions","audit","system"].includes(view);
+    const system=["sessions","logins","audit","system"].includes(view);
     const [next,details]=await Promise.all([
       system?null:api("admin?"+query),
       api(system||view==="accounts"?"operations":"status")
@@ -125,7 +126,7 @@ function ask(question){
   return new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue==="ok"),{once:true}));
 }
 async function perform(button) {
-  const {do:action,id,login:target,sid,flag,panel,n,done,i}=button.dataset;
+  const {do:action,id,login:target,sid,flag,panel,n,done,i,ip}=button.dataset;
   if(action==="logout"){
     const cloud=session.mode==="cloudflare";
     try{await api("logout",{})}finally{lock();if(cloud)location.assign("/cdn-cgi/access/logout")}
@@ -148,6 +149,7 @@ async function perform(button) {
     revoke:["Encerrar esta sessão de @"+target+"?",{sid,panel:panel==="true"}],
     revokeAll:["Desconectar @"+target+" do app em todos os dispositivos?",{login:target}],
     resolve:[null,{n:+n,done:done==="0"}],
+    release:["Liberar a espera de "+ip+"?",{ip}],
     backup:["Atualizar a cópia de hoje?",{}]
   };
   const [question,body]=actions[action];

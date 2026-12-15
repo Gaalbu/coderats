@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { timingSafeEqual } from "node:crypto";
-import { check, token, digest, passwordHash, deviceName, throttle } from "./accounts.js";
+import { check, token, digest, matches, deviceName, throttle } from "./accounts.js";
+import { guard, network } from "./guard.js";
 import { mark } from "./operations.js";
 
 const mime={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css",woff:"font/woff",woff2:"font/woff2"};
@@ -21,16 +21,21 @@ async function body(req) {
 }
 
 export function adminServer(db, access, ops, stats) {
-  const {sql}=db;
-  async function login(b,device){
-    const now=Date.now();
+  const {sql}=db, watch=guard(db);
+  async function login(b,device,ip){
+    const now=Date.now(), who=String(b.login||"").trim().toLowerCase();
+    // What was typed may be a password by mistake, so only real names are kept.
+    const tried=/^[a-z0-9_]{3,24}$/.test(who)?who:"(inválido)";
+    await watch.wait(ip,tried,"painel");
     await throttle(db,"painel",6,"Aguarde um minuto antes de tentar outra vez");
     const owner=await sql("SELECT id,login,secret FROM users WHERE admin=1 AND suspended=0").get();
     const valid=typeof b.password==="string" && b.password && b.password.length<=128;
-    const [salt,expected]=owner?.secret?.split(":")||[];
-    const hash=await passwordHash(valid?b.password:"",salt||token());
-    check(valid && owner && expected?.length===128 && timingSafeEqual(hash,Buffer.from(expected,"hex")) &&
-          owner.login===String(b.login).trim().toLowerCase(),"Acesso não autorizado",401);
+    const right=await matches(valid?b.password:"",owner?.secret);
+    if(!valid || !right || owner.login!==who){
+      await watch.fail(ip,tried,"painel",device);
+      check(false,"Acesso não autorizado",401);
+    }
+    await watch.clear(ip,tried,"painel");
     const secret=token(),expires=now+30*60000;
     await sql("INSERT INTO admin_sessions VALUES(?,?,?,?,?,?,?)").run(token(),digest(secret),owner.id,device,now,now,expires);
     await ops.audit("Entrada no painel",owner.login,access.mode,device);
@@ -66,7 +71,7 @@ export function adminServer(db, access, ops, stats) {
       const action=path.slice(5), read=["admin","operations","status"].includes(action);
       check(req.method===(read?"GET":"POST"),"Método inválido",405);
       const b=read?null:await body(req);
-      if(action==="login")return json(await login(b,device));
+      if(action==="login")return json(await login(b,device,network(req.socket.remoteAddress)));
       const session=await authorize(req);
       if(action==="logout"){
         await sql("DELETE FROM admin_sessions WHERE sid=?").run(session.sid);
@@ -81,7 +86,7 @@ export function adminServer(db, access, ops, stats) {
         check(typeof b.done==="boolean" && Number.isSafeInteger(b.n),"Dados inválidos");
         await stats.manage({admin:true},action,b);
         await ops.audit(b.done?"Mensagem resolvida":"Mensagem reaberta",session.login,"#"+b.n);
-      }else if(["suspend","revoke","revokeAll"].includes(action)){
+      }else if(["suspend","revoke","revokeAll","release"].includes(action)){
         await ops.moderate(session,action,b);
       }else if(action==="backup"){
         await ops.snapshot(true,session.login);

@@ -217,6 +217,7 @@ export function social(db) {
       ),
       name,
       rating,
+      ratingFrom: user.ratingFrom || (handle ? "cf" : "own"),
       handle,
       group,
       login,

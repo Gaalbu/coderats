@@ -3,6 +3,9 @@ const columns = {
   users: {
     titleBadge: "TEXT",
     tour: "INTEGER DEFAULT 0",
+    // "cf" follows Codeforces, "own" moves with each solution.
+    ratingFrom: "TEXT",
+    ratingAt: "INTEGER",
     login: "TEXT",
     joined: "TEXT",
     verified: "TEXT",
@@ -51,7 +54,8 @@ CREATE TABLE IF NOT EXISTS feedback(n INTEGER PRIMARY KEY,id TEXT,date TEXT,time
 CREATE TABLE IF NOT EXISTS admin_sessions(sid TEXT PRIMARY KEY,hash TEXT UNIQUE NOT NULL,id TEXT NOT NULL,device TEXT,created INTEGER,seen INTEGER,expires INTEGER);
 CREATE TABLE IF NOT EXISTS audit(at INTEGER,event TEXT,actor TEXT,target TEXT,device TEXT);
 CREATE TABLE IF NOT EXISTS pulse(minute INTEGER PRIMARY KEY,failures INTEGER DEFAULT 0,loginFailures INTEGER DEFAULT 0,denied INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS attempts(who TEXT,at INTEGER)`;
+CREATE TABLE IF NOT EXISTS attempts(who TEXT,at INTEGER);
+CREATE TABLE IF NOT EXISTS strikes(ip TEXT,login TEXT,place TEXT,device TEXT,tries INTEGER,blocked INTEGER,streak INTEGER,first INTEGER,last INTEGER,until INTEGER,PRIMARY KEY(ip,login,place))`;
 const finish = `
 UPDATE logs SET recordedOn=date WHERE recordedOn IS NULL;
 UPDATE sessions SET sid=lower(hex(randomblob(16))) WHERE sid IS NULL;

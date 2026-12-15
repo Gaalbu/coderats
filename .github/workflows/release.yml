@@ -1,0 +1,22 @@
+# Publishes a GitHub release whenever public/versao.json changes. Phones with the
+# app installed look at the latest release to know there is something new.
+name: Release do app Android
+on:
+  push:
+    branches: [main]
+    paths: [public/versao.json]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name=$(jq -r .name public/versao.json)
+          gh release view "v$name" >/dev/null 2>&1 && exit 0
+          jq -r .notes public/versao.json > notas.txt
+          gh release create "v$name" public/ACai.apk public/versao.json \
+            --target "$GITHUB_SHA" --title "ACaí $name" --notes-file notas.txt

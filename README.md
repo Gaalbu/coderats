@@ -65,9 +65,10 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 </details>
 
 <details>
-<summary><b>Codeforces</b></summary>
+<summary><b>Codeforces e rating</b></summary>
 
-- Informe seu usuário no Perfil para trazer rating e foto.
+- Informe seu usuário no Perfil para trazer rating e foto. O rating acompanha o do Codeforces, consultado a cada três horas de uso.
+- Também dá para definir o rating na mão. Ele sobe a cada acerto pela fórmula Elo: um problema do seu nível vale 12 pontos, os mais difíceis valem até 24 e os que ficam mais de 200 abaixo não valem. Dica, editorial e tentativas erradas diminuem o ganho. Ele nunca cai.
 - Para confirmar que a conta é sua, coloque o código gerado pelo app no First name ou Last name do Codeforces e valide em até 30 minutos. Depois pode desfazer.
 - O app lista até 20 aceitos entre as últimas 100 submissões e confere cada um de novo ao registrar.
 
@@ -76,8 +77,9 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 <details>
 <summary><b>Privacidade e segurança</b></summary>
 
-- As senhas são guardadas com scrypt e salt individual. Contas novas usam 6 ou mais caracteres, com uma maiúscula e um símbolo. Ainda não há recuperação de senha.
+- As senhas são guardadas com scrypt e salt individual. Contas novas usam 6 ou mais caracteres, com uma maiúscula e um símbolo. Dá para trocar a senha nas Configurações, o que desconecta os outros aparelhos. Ainda não há recuperação de senha.
 - A sessão dura 30 dias.
+- Cinco erros seguidos de login na mesma conta, ou 25 na mesma rede, fazem esperar 30 segundos. A espera dobra a cada novo erro, até 15 minutos. O IP dessas falhas fica visível ao administrador e é apagado após 30 dias sem novas falhas.
 - As fotos passam por um filtro de nudez no próprio servidor, sem ir para terceiros. Nomes passam por uma lista de termos obscenos. Os filtros podem errar.
 - O app registra telas abertas, problemas abertos, tipo de aparelho e erros. Só o administrador vê esses dados, e eles não são apagados automaticamente.
 
@@ -137,7 +139,7 @@ O painel não vai para a internet. Ele roda no seu computador, só quando você 
 2. Execute `npm run admin:owner -- seu-usuario`. Só existe um administrador.
 3. Execute `npm run painel` e abra http://127.0.0.1:4174 com a mesma senha.
 
-Ele mostra acessos, retenção, denúncias, mensagens e erros. Enquanto está aberto, avisa se o app sair do ar e salva uma cópia diária do banco em `.private/nuvem-backups`, por sete dias.
+Ele mostra acessos, retenção, denúncias, mensagens, erros e falhas de login com IP. Enquanto está aberto, avisa se o app sair do ar e salva uma cópia diária do banco em `.private/nuvem-backups`, por sete dias.
 
 ## App Android
 
@@ -149,7 +151,15 @@ cd android
 ./gradlew assembleRelease
 ```
 
-O arquivo sai em `android/app/build/outputs/apk/release`. Para publicar, aumente `versionCode` e copie para `public/ACai.apk`.
+O arquivo sai em `android/app/build/outputs/apk/release`. Para lançar uma versão:
+
+1. Aumente `code` e `name` em `public/versao.json` e escreva a novidade em `notes`.
+2. Gere o APK e copie para `public/ACai.apk`.
+3. Envie os dois para a `main`. O GitHub cria a release sozinho.
+
+A partir da versão 1.2, o app procura releases novas a cada seis horas, avisa por notificação e atualiza por um botão. O Android pede a confirmação da pessoa. Mudanças só nas telas não precisam de APK: o app mostra o botão **Atualizar** para recarregar.
+
+A Play Store não aceita apps que se atualizam sozinhos. Para publicar lá, retire `AppUpdate`, `UpdateWorker` e as duas permissões indicadas no `AndroidManifest.xml`.
 
 - **Guarde uma cópia de `.private/android`.** Essa pasta tem a assinatura e não vai para o GitHub. Sem ela, não dá para atualizar o app já instalado.
 - Ao testar com `http://`, o `cap sync` libera tráfego sem HTTPS. Não envie essa mudança ao repositório.

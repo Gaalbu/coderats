@@ -1,0 +1,207 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { open } from "./db.js";
+import { migrate } from "./schema.js";
+import { createApp } from "./app.js";
+import { operations } from "./operations.js";
+import { guard, limits, network } from "./guard.js";
+import { gain } from "./rating.js";
+import { systemPage } from "./dashboard.js";
+
+async function start(t, port) {
+  const db = await open(":memory:");
+  await migrate(db);
+  const server = createServer(createApp(db, { port })).listen(
+    port,
+    "127.0.0.1",
+  );
+  await once(server, "listening");
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+    db.close();
+  });
+  const call = async (path, body, cookie = "") => {
+    const r = await fetch("http://127.0.0.1:" + port + "/api/" + path, {
+      method: body ? "POST" : "GET",
+      headers: { cookie, "Content-Type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+    return {
+      status: r.status,
+      cookie: r.headers.get("set-cookie")?.split(";")[0],
+      data: await r.json(),
+    };
+  };
+  return { db, call };
+}
+test("rating sobe mais com problemas difíceis e não sobe com fáceis demais", () => {
+  assert.equal(gain(1200, 1200), 12);
+  assert.ok(gain(1200, 1600) > gain(1200, 1200));
+  assert.ok(gain(1200, 1000) < gain(1200, 1200));
+  assert.ok(gain(800, 3500) <= 24);
+  assert.equal(gain(1500, 1200), 0);
+  assert.equal(gain(1500, null), 0);
+  assert.ok(gain(1200, 1200, 2) < gain(1200, 1200, 1));
+  assert.equal(gain(1200, 1200, 0, 99), 6);
+  // Repeating the same level slows down and stops by itself.
+  let rating = 800;
+  for (let i = 0; i < 500; i++) rating += gain(rating, 1200);
+  assert.ok(rating > 1400 && rating < 1410, rating);
+});
+test("rede IPv6 conta como uma casa só", () => {
+  assert.equal(network("::ffff:10.0.0.1"), "10.0.0.1");
+  assert.equal(network("2001:db8:1:2:3:4:5:6"), network("2001:db8:1:2::9"));
+  assert.notEqual(network("2001:db8:1:2::9"), network("2001:db8:1:3::9"));
+});
+test("a espera dobra, tem teto e pode ser liberada no painel", async (t) => {
+  const { db } = await start(t, 48750);
+  const watch = guard(db),
+    ops = operations(db);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 0, 1) });
+  const fail = () => watch.fail("10.0.0.1", "ana", "app", "Android");
+  const until = async () =>
+    (await db.sql("SELECT until FROM strikes WHERE login='ana'").get()).until -
+    Date.now();
+  for (let i = 1; i < limits.account; i++) await fail();
+  await watch.wait("10.0.0.1", "ana", "app");
+  for (const seconds of [30, 60, 120, 240, 480, 900, 900]) {
+    await fail();
+    assert.equal(await until(), seconds * 1000);
+    await assert.rejects(watch.wait("10.0.0.1", "ana", "app"), /espere/);
+    // Neither another account nor another place pays for it.
+    await watch.wait("10.0.0.1", "bia", "app");
+    await watch.wait("10.0.0.2", "ana", "app");
+    t.mock.timers.tick(seconds * 1000);
+    await watch.wait("10.0.0.1", "ana", "app");
+  }
+  await fail();
+  const session = { login: "dono", sid: "x" };
+  const { strikes } = await ops.overview(session);
+  assert.equal(strikes.find((s) => s.login === "ana").blocked, 7);
+  const html = systemPage("logins", { strikes });
+  assert.match(html, /10\.0\.0\.1/);
+  assert.match(html, /data-do="release"/);
+  await ops.moderate(session, "release", { ip: "10.0.0.1" });
+  await watch.wait("10.0.0.1", "ana", "app");
+  // Trying a different account each time also has an end.
+  for (let i = 0; i < limits.network; i++)
+    await watch.fail("10.0.0.9", "u" + i, "app", "");
+  await assert.rejects(watch.wait("10.0.0.9", "nova", "app"), /espere/);
+  // A month later nothing is left.
+  t.mock.timers.tick(31 * 86400000);
+  await watch.fail("10.0.0.3", "ana", "app", "");
+  assert.equal(
+    (await db.sql("SELECT count(*) AS n FROM strikes").get()).n,
+    2,
+  );
+});
+test("login barra a conta depois de cinco erros, mesmo com a senha certa", async (t) => {
+  const { db, call } = await start(t, 48751);
+  await call("register", { login: "ana", password: "Aa-123" });
+  const wrong = { login: "ana", password: "errada" };
+  for (let i = 0; i < limits.account; i++)
+    assert.equal((await call("login", wrong)).status, 401);
+  const right = { login: "ana", password: "Aa-123" };
+  const held = await call("login", right);
+  assert.equal(held.status, 429);
+  assert.match(held.data.error, /espere \d+ segundos/);
+  await db.sql("UPDATE strikes SET until=0").run();
+  assert.equal((await call("login", right)).status, 200);
+});
+test("troca de senha exige a atual e tira os outros aparelhos", async (t) => {
+  const { db, call } = await start(t, 48752);
+  const first = await call("register", { login: "ana", password: "Aa-123" });
+  // Accounts created under the old rule can still change their password.
+  await db.sql("UPDATE users SET admin=1").run();
+  await db.sql("INSERT INTO admin_sessions SELECT 's','h',id,'',0,0,9e15 FROM users").run();
+  const other = await call("login", { login: "ana", password: "Aa-123" });
+  const change = (current, password, cookie = first.cookie) =>
+    call("password", { current, password }, cookie);
+  assert.equal((await change("Aa-123", "Bb-456", "")).status, 401);
+  assert.equal((await change("errada", "Bb-456")).status, 400);
+  assert.equal((await change("Aa-123", "fraca1")).status, 400);
+  assert.equal((await change("Aa-123", "Aa-123")).status, 400);
+  const done = await change("Aa-123", "Bb-456");
+  assert.equal(done.status, 200);
+  assert.equal(done.data.login, "ana");
+  assert.equal((await call("me", null, first.cookie)).status, 200);
+  assert.equal((await call("me", null, other.cookie)).status, 401);
+  assert.equal(await db.sql("SELECT 1 FROM admin_sessions").get(), undefined);
+  const enter = (password) => call("login", { login: "ana", password });
+  assert.equal((await enter("Aa-123")).status, 401);
+  assert.equal((await enter("Bb-456")).status, 200);
+});
+test("rating segue o Codeforces ou anda com os acertos", async (t) => {
+  const { db, call } = await start(t, 48753);
+  const real = globalThis.fetch;
+  let rating = 1500,
+    down = false,
+    asked = 0;
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (!String(url).startsWith("https://codeforces.com/"))
+      return real(url, options);
+    asked++;
+    if (down) throw Error("fora do ar");
+    const result = String(url).includes("user.info")
+      ? [{ handle: "ana", titlePhoto: "", ...(rating && { rating }) }]
+      : [];
+    return Response.json({ status: "OK", result });
+  });
+  const { cookie } = await call("register", {
+    login: "ana",
+    password: "Aa-123",
+  });
+  const save = async (body) =>
+    (await call("profile", { name: "Ana", rating: 900, ...body }, cookie)).data;
+  const me = async () => (await call("me", null, cookie)).data;
+  const stale = () => db.sql("UPDATE users SET ratingAt=0").run();
+  let n = 0;
+  const { default: sharp } = await import("sharp");
+  const solve = async (title) => {
+    const noise = Buffer.from(
+      Array.from({ length: 48 }, (_, i) => (i * 37 + ++n * 91) % 256),
+    );
+    const photo = await sharp(noise, {
+      raw: { width: 4, height: 4, channels: 3 },
+    })
+      .resize(64)
+      .jpeg()
+      .toBuffer();
+    const r = await call(
+      "log",
+      { title, photo: "data:image/jpeg;base64," + photo.toString("base64") },
+      cookie,
+    );
+    assert.equal(r.status, 200, r.data.error);
+    return r.data;
+  };
+  let user = await save({ handle: "ana", ratingFrom: "cf" });
+  assert.deepEqual([user.rating, user.ratingFrom], [1500, "cf"]);
+  // After a contest the new value arrives, but not at every request.
+  rating = 1560;
+  const before = asked;
+  assert.equal((await me()).rating, 1500);
+  assert.equal(asked, before);
+  await stale();
+  assert.equal((await me()).rating, 1560);
+  down = true;
+  await stale();
+  assert.equal((await me()).rating, 1560);
+  down = false;
+  assert.equal((await solve("279B")).rating, 1560);
+  // Chosen by hand, it starts there and moves with the solutions.
+  user = await save({ handle: "ana", ratingFrom: "own", rating: 1400 });
+  assert.deepEqual([user.rating, user.ratingFrom], [1400, "own"]);
+  await stale();
+  assert.equal((await me()).rating, 1400);
+  assert.equal((await solve("20C")).rating, 1400 + gain(1400, 1900));
+  const now = (await me()).rating;
+  assert.equal((await solve("4A")).rating, now);
+  // Nobody is rated before the first contest.
+  rating = null;
+  user = await save({ handle: "ana", ratingFrom: "cf", rating: 1000 });
+  assert.deepEqual([user.rating, user.ratingFrom], [1000, "own"]);
+});

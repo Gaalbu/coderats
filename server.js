@@ -30,6 +30,7 @@ const ops = operations(db, {
 const mime = {
   html: "text/html; charset=utf-8",
   js: "text/javascript",
+  json: "application/json",
   css: "text/css",
   woff2: "font/woff2",
   woff: "font/woff",
@@ -43,7 +44,7 @@ async function files(path, res) {
   const file =
     { "/": "index.html", "/instalar": "instalar.html" }[path] || path.slice(1);
   const content =
-    /^((index|instalar)\.html|sw\.js|assets\/[\w.-]+)$/.test(file) &&
+    /^((index|instalar)\.html|sw\.js|versao\.json|assets\/[\w.-]+)$/.test(file) &&
     (await readFile("dist/" + file).catch(() => null));
   if (!content) return res.writeHead(404).end();
   for (const { key, value } of headers[0].headers) res.setHeader(key, value);

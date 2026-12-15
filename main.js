@@ -33,6 +33,7 @@ import {
   onLink,
   paintBars,
 } from "./native.js";
+import { newVersion } from "./update.js";
 import "./extra.css";
 import "@fontsource/instrument-sans/latin-400.css";
 import "@fontsource/instrument-sans/latin-600.css";
@@ -70,6 +71,8 @@ import {
   Plus,
   PartyPopper,
   Users,
+  KeyRound,
+  Download,
 } from "lucide";
 import { rat, balloon, logo } from "./art";
 import { shift } from "./dates";
@@ -104,6 +107,8 @@ const icons = () =>
       Plus,
       PartyPopper,
       Users,
+      KeyRound,
+      Download,
     },
   });
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
@@ -112,6 +117,7 @@ import {
   community,
   identity,
   cfUrl,
+  passwordField,
   publicProfile,
   person,
   proofForm,
@@ -472,6 +478,7 @@ function settings() {
     .join("")}</div>
  ${menuItem("editProfile", "Editar perfil", "user-round")}
  ${u.handle && !u.verified ? menuItem("verify", "Confirmar Codeforces", "shield-check") : ""}
+ ${menuItem("password", "Trocar senha", "key-round")}
  ${menuItem("bell", "Lembretes", "bell")}
  ${installable ? `<a class="menuItem" href="/instalar">${icon("smartphone")}<span>Instalar no celular</span>${icon("chevron-right")}</a>` : ""}
  ${menuItem("tourAgain", "Ver tutorial", "party-popper")}
@@ -488,7 +495,8 @@ function editProfile() {
  ${pick("rat", rat, "Pingo")}</button></div>
  <label>Nome<input required name="name" maxlength="24" value="${esc(u.name)}"></label>
  <label>Codeforces<input name="handle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.handle)}"></label>
- <label>Rating<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"></label>
+ <label>Rating<select name="ratingFrom"><option value="cf">Seguir o Codeforces</option><option value="own" ${u.ratingFrom === "own" ? "selected" : ""}>Definir na mão</option></select></label>
+ <label id="ownRating" ${u.ratingFrom === "own" ? "" : "hidden"}>Começar em<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"><small>Sobe conforme você resolve</small></label>
  <button class="primary">Salvar</button></form>`;
 }
 function registration() {
@@ -665,6 +673,12 @@ document.addEventListener("input", (e) => {
     e.target.dataset.manual = "1";
     infer();
   }
+  // Someone who just typed a Codeforces account most likely wants its rating.
+  if (e.target.matches("#profile [name=handle]") && !u.handle) {
+    const from = e.target.form.elements.ratingFrom;
+    from.value = e.target.value.trim() ? "cf" : "own";
+    $("#ownRating").hidden = from.value === "cf";
+  }
   if (e.target.id === "search") {
     search = e.target.value;
     const rows = [...document.querySelectorAll("main .player")];
@@ -689,6 +703,10 @@ document.addEventListener("change", async (e) => {
   if (t.id === "problem") {
     t.form.elements.category.dataset.settled = "1";
     infer();
+    return;
+  }
+  if (t.name === "ratingFrom") {
+    $("#ownRating").hidden = t.value === "cf";
     return;
   }
   if (t.id === "range" || t.id === "groupBy") {
@@ -860,6 +878,30 @@ async function action(a, b) {
   }
   if (a === "profileHome") return changePage(3);
   if (a === "settings") return modal("Configurações", settings());
+  if (a === "password")
+    return modal(
+      "Trocar senha",
+      `<form id="password"><input hidden name="username" autocomplete="username" value="${u.login}">${passwordField(false, "current", "Senha atual")}${passwordField(true, "password", "Senha nova")}<p class="hint">Os outros aparelhos saem da conta</p><button class="primary">Trocar senha</button></form>`,
+    );
+  if (a === "updateLater") {
+    ignored = release.name;
+    return $("#update").remove();
+  }
+  if (a === "update") {
+    b.disabled = true;
+    b.textContent = "Baixando…";
+    try {
+      await release.install((n) => 
+          (b.textContent = n < 100 ? "Baixando… " + n + "%" : "Instalando…"));
+      b.textContent = "Atualizar";
+    } catch (e) {
+      b.textContent = "Tentar de novo";
+      throw e;
+    } finally {
+      b.disabled = false;
+    }
+    return;
+  }
   if (a === "editProfile") {
     ownPhoto = "";
     return modal("Editar perfil", editProfile());
@@ -1225,6 +1267,7 @@ document.addEventListener("submit", async (e) => {
         rank: rank(),
         done: days.has(today),
         tour: u.tour,
+        rating: u.rating,
         xp: u.board.find((a) => a.me).all * 10,
       };
       b.textContent = "Enchendo o balão…";
@@ -1242,9 +1285,10 @@ document.addEventListener("submit", async (e) => {
       if (opened?.title === log?.title) remember(null);
       photo = "";
       const after = u.board.find((a) => a.me).all * 10;
+      const points = u.rating - before.rating;
       const first = log?.credited && !before.done;
       if (!log?.credited) toast("Guardado no histórico · sem XP");
-      else if (!first) toast("Mais um balão! +10 XP");
+      else if (!first) toast("Mais um balão! +10 XP" + (points > 0 ? " · Rating +" + points : ""));
       else {
         modal(
           "",
@@ -1254,6 +1298,7 @@ document.addEventListener("submit", async (e) => {
             xp: after,
             rank: rank(),
             debut: before.tour,
+            points: Math.max(0, points),
           }),
         );
         dialog.classList.add("party");
@@ -1274,7 +1319,13 @@ document.addEventListener("submit", async (e) => {
         requestAnimationFrame(tick);
       }
       if (first && page === 0) $(".now")?.classList.add("earned");
+    } else if (f.id === "password") {
+      update(await api("password", data));
+      dialog.close();
+      toast("Senha trocada!");
     } else if (f.id === "profile") {
+      if (data.ratingFrom === "cf" && !data.handle.trim())
+        throw Error("Coloque seu usuário do Codeforces pra seguir o rating de lá");
       const user = await api("profile", {
         ...data,
         photo: data.picture === "own" ? ownPhoto : "",
@@ -1387,7 +1438,23 @@ async function init() {
   }
 }
 init();
+// A strip at the bottom of the screen, gone after one tap.
+let release,
+  ignored = "";
+async function lookForUpdate() {
+  const found = await newVersion().catch(() => null);
+  if (!found || found.name === ignored || $("#update")) return;
+  release = found;
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `<aside id="update" role="status"><b>Saiu versão nova!${found.notes ? `<small>${esc(found.notes)}</small>` : ""}</b><button class="primary" data-do="update">Atualizar</button><button data-do="updateLater" aria-label="Agora não">${icon("x")}</button></aside>`,
+  );
+  icons();
+}
+lookForUpdate();
+setInterval(() => !document.hidden && lookForUpdate(), 1800000).unref?.();
 document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) lookForUpdate();
   if (!document.hidden && u && !dialog.open)
     api("me")
       .then((data) => {

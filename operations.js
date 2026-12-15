@@ -43,6 +43,7 @@ export function operations(db, { backupDir, appUrl } = {}) {
       ["DELETE FROM pulse WHERE minute<=?", tick() - 1440],
       ["DELETE FROM admin_sessions WHERE expires<=?", Date.now()],
       ["DELETE FROM audit WHERE at<?", Date.now() - 90 * 86400000],
+      ["DELETE FROM strikes WHERE last<?", Date.now() - 30 * 86400000],
     ]);
   const copies = {
     enabled: !!backupDir,
@@ -143,7 +144,7 @@ export function operations(db, { backupDir, appUrl } = {}) {
     if (denied)
       alerts.push(denied + " acesso(s) recusado(s) ao painel em 10 min");
     if (attempts >= 5)
-      alerts.push(attempts + " falhas de login no app em 10 min");
+      alerts.push(attempts + " logins recusados no app em 10 min");
     if (faults) alerts.push(faults + " erro(s) do servidor em 10 min");
     if (copies.failed)
       alerts.push("Falha no backup. Verifique o armazenamento.");
@@ -161,7 +162,7 @@ export function operations(db, { backupDir, appUrl } = {}) {
       `SELECT sid,login,device,created,seen,expires FROM ${table} JOIN users USING(id) WHERE expires>? ORDER BY seen DESC`,
       Date.now(),
     ];
-    const [info, [users, panel, app, history]] = await Promise.all([
+    const [info, [users, panel, app, history, strikes]] = await Promise.all([
       status(),
       db.read([
         [
@@ -170,6 +171,9 @@ export function operations(db, { backupDir, appUrl } = {}) {
         active("admin_sessions"),
         active("sessions"),
         ["SELECT * FROM audit ORDER BY rowid DESC LIMIT 120"],
+        [
+          "SELECT ip,login,place,device,tries,blocked,first,last,until,EXISTS(SELECT 1 FROM users WHERE users.login=strikes.login) AS known FROM strikes ORDER BY last DESC,login DESC LIMIT 200",
+        ],
       ]),
     ]);
     return {
@@ -183,11 +187,19 @@ export function operations(db, { backupDir, appUrl } = {}) {
         ...app.rows,
       ],
       audit: history.rows,
+      strikes: strikes.rows,
       ...info,
     };
   }
   // Each change is saved together with its line in the history.
   async function moderate(session, action, b) {
+    if (action === "release") {
+      await db.batch([
+        ["UPDATE strikes SET streak=0,until=0 WHERE ip=?", String(b.ip)],
+        entry("Espera liberada", session.login, String(b.ip).slice(0, 60)),
+      ]);
+      return;
+    }
     if (action === "revoke") {
       const table = b.panel === true ? "admin_sessions" : "sessions";
       const s = await sql(
