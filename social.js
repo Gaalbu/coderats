@@ -1,0 +1,222 @@
+﻿import sharp from "sharp";
+import { check, token } from "./accounts.js";
+import { day, streak } from "./dates.js";
+export function social(db) {
+  const sql = (q) => db.prepare(q);
+  const users = () =>
+    sql(
+      "SELECT id,login,name,handle,avatar,rating,room FROM users WHERE login IS NOT NULL",
+    ).all();
+  db.exec(`CREATE TABLE IF NOT EXISTS invites(key TEXT PRIMARY KEY,sender TEXT,room TEXT,expires INTEGER);
+ CREATE TABLE IF NOT EXISTS teams(code TEXT PRIMARY KEY,owner TEXT,name TEXT,badge BLOB);
+ INSERT OR IGNORE INTO teams(code,owner,name) SELECT room,min(id),'Equipe de '||min(name) FROM users WHERE room IS NOT NULL AND login IS NOT NULL GROUP BY room;`);
+  async function team(user, b) {
+    let badge;
+    if ((b.create || b.edit) && b.badge) {
+      check(
+        typeof b.badge === "string" &&
+          b.badge.startsWith("data:image/jpeg;base64,"),
+        "Foto inválida.",
+      );
+      badge = await sharp(Buffer.from(b.badge.split(",")[1], "base64"), {
+        limitInputPixels: 5000000,
+      })
+        .resize(192, 192)
+        .jpeg()
+        .toBuffer()
+        .catch(() => null);
+      check(badge, "Imagem inválida.");
+    }
+    const { id } = user,
+      { room } = sql("SELECT room FROM users WHERE id=?").get(id);
+    const name = String(b.name ?? "Equipe de " + user.name).trim();
+    check(name && name.length <= 40, "Digite um nome de até 40 caracteres.");
+    if (b.edit) {
+      check(
+        sql(
+          "UPDATE teams SET name=?,badge=CASE WHEN ? THEN NULL ELSE coalesce(?,badge) END WHERE code=? AND owner=?",
+        ).run(name, b.remove ? 1 : 0, badge || null, room, id).changes,
+        "Apenas o capitão pode editar a equipe.",
+        403,
+      );
+      return;
+    }
+    if (b.leave) {
+      sql("UPDATE users SET room=NULL WHERE id=?").run(id);
+      sql("DELETE FROM invites WHERE sender=? AND room=?").run(id, room);
+      const next = sql(
+        "SELECT id FROM users WHERE room=? AND login IS NOT NULL ORDER BY rowid LIMIT 1",
+      ).get(room);
+      if (next)
+        sql("UPDATE teams SET owner=? WHERE code=? AND owner=?").run(
+          next.id,
+          room,
+          id,
+        );
+      else sql("DELETE FROM teams WHERE code=?").run(room);
+      return;
+    }
+    const code = b.create
+      ? token().slice(0, 8).toUpperCase()
+      : String(b.code || "")
+          .trim()
+          .toUpperCase();
+    const n = sql(
+      "SELECT count(*) AS n FROM users WHERE room=? AND login IS NOT NULL",
+    ).get(code).n;
+    check(!room, "Saia da equipe atual primeiro.");
+    check(b.create ? !n : n > 0, "Confira o código da equipe.");
+    check(n < 3, "Esta equipe já tem 3 integrantes.");
+    if (b.create)
+      sql("INSERT INTO teams VALUES(?,?,?,?)").run(
+        code,
+        id,
+        name,
+        badge || null,
+      );
+    sql("UPDATE users SET room=? WHERE id=?").run(code, id);
+  }
+  function friend(user, b) {
+    const other = sql("SELECT id FROM users WHERE login=?").get(
+      String(b.login),
+    )?.id;
+    const id = user.id;
+    check(other && id !== other, "Usuário inválido.");
+    const rel = sql(
+      "SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",
+    ).get(id, other, other, id);
+    if (b.action === "request") {
+      check(!rel, "Pedido já registrado.");
+      sql("INSERT INTO friends(sender,recipient) VALUES(?,?)").run(id, other);
+    } else if (b.action === "accept") {
+      check(rel?.recipient === id, "Pedido não encontrado.");
+      sql("UPDATE friends SET accepted=1 WHERE sender=? AND recipient=?").run(
+        other,
+        id,
+      );
+    } else if (b.action === "remove" && rel)
+      sql("DELETE FROM friends WHERE sender=? AND recipient=?").run(
+        rel.sender,
+        rel.recipient,
+      );
+    else check(false, "Ação inválida.");
+  }
+  function history(id) {
+    return sql(
+      "SELECT rowid AS n,date,title,category,tags,source,level,url FROM logs WHERE id=? ORDER BY rowid DESC",
+    )
+      .all(id)
+      .map((l) => ({ ...l, tags: JSON.parse(l.tags) }));
+  }
+  function summary(user, local, params) {
+    const today = day(),
+      month = today.slice(0, 7);
+    const from = params?.get("from") || month + "-01",
+      to = params?.get("to") || today;
+    const teams = new Map(
+      sql(
+        "SELECT rowid AS num,code,owner,name,badge IS NOT NULL AS image FROM teams",
+      )
+        .all()
+        .map((t) => [t.code, t]),
+    );
+    const relations = new Map(
+      sql("SELECT * FROM friends WHERE sender=? OR recipient=?")
+        .all(user.id, user.id)
+        .map((r) => [
+          r.sender === user.id ? r.recipient : r.sender,
+          r.accepted ? "friends" : r.sender === user.id ? "sent" : "received",
+        ]),
+    );
+    const board = users()
+      .map(({ id, room, ...info }) => {
+        const logs = sql("SELECT date,category FROM logs WHERE id=?").all(id);
+        const monthly = logs.filter((l) => l.date >= from && l.date <= to);
+        const counts = new Map();
+        for (const l of logs)
+          counts.set(l.category, (counts.get(l.category) || 0) + 1);
+        const categories = [...counts].sort(
+          (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt"),
+        );
+        return {
+          ...info,
+          team: teams.get(room)?.name,
+          teamId: teams.get(room)?.num,
+          badge: !!teams.get(room)?.image,
+          captain: teams.get(room)?.owner === id,
+          me: id === user.id,
+          teammate: !!room && room === user.room,
+          relation: relations.get(id),
+          streak: streak(new Set(logs.map((l) => l.date)), today),
+          categories,
+          all: logs.length,
+          days: new Set(monthly.map((l) => l.date)).size,
+          total: monthly.length,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.days - a.days ||
+          b.total - a.total ||
+          a.name.localeCompare(b.name, "pt"),
+      );
+    const { name, rating, handle, room: group, login, avatar, admin } = user;
+    return {
+      name,
+      rating,
+      handle,
+      group,
+      login,
+      avatar,
+      admin: !!admin,
+      canClaim: local && !sql("SELECT 1 FROM users WHERE admin=1").get(),
+      logs: history(user.id),
+      board,
+      today,
+    };
+  }
+  async function invite(user, b) {
+    const now = Date.now();
+    sql("DELETE FROM invites WHERE expires<?").run(now);
+    if (b.make) {
+      const room = b.make === "team" ? user.room : null;
+      check(b.make === "friend" || room, "Entre em uma equipe.");
+      if (room)
+        check(
+          sql(
+            "SELECT count(*) AS n FROM users WHERE room=? AND login IS NOT NULL",
+          ).get(room).n < 3,
+          "Equipe completa.",
+        );
+      const key = token();
+      sql("INSERT INTO invites VALUES(?,?,?,?)").run(
+        key,
+        user.id,
+        room,
+        now + 7 * 86400000,
+      );
+      return { key };
+    }
+    const invitation = sql(
+      "SELECT invites.*,login FROM invites JOIN users ON users.id=sender WHERE key=? AND (invites.room IS NULL OR invites.room=users.room)",
+    ).get(String(b.key));
+    check(invitation, "Convite expirado ou indisponível.");
+    const { login, sender, room } = invitation;
+    check(sender !== user.id, "Este é seu próprio convite.");
+    if (!b.accept) return { login, team: !!room };
+    if (room) await team(user, { code: room });
+    else {
+      const exists = sql(
+        "SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",
+      ).get(sender, user.id, user.id, sender);
+      if (exists)
+        sql("UPDATE friends SET accepted=1 WHERE sender=? AND recipient=?").run(
+          exists.sender,
+          exists.recipient,
+        );
+      else sql("INSERT INTO friends VALUES(?,?,1)").run(sender, user.id);
+    }
+    return { accepted: true };
+  }
+  return { team, friend, summary, invite };
+}

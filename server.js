@@ -1,0 +1,340 @@
+﻿import { networkInterfaces } from "node:os";
+import { reports } from "./reports.js";
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import sharp from "sharp";
+import { day } from "./dates.js";
+import { accounts, check, digest } from "./accounts.js";
+import { social } from "./social.js";
+import { problemIndex, handleOf, categories, tags } from "./classify.js";
+const db = new DatabaseSync(process.env.DB || "treino.sqlite");
+db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT,room TEXT,rating INTEGER,handle TEXT);
+CREATE TABLE IF NOT EXISTS logs(id TEXT,date TEXT,title TEXT,photo BLOB,hash TEXT, UNIQUE(id,title), UNIQUE(id,hash));`);
+const sql = (q) => db.prepare(q),
+  authenticate = accounts(db),
+  network = social(db),
+  stats = reports(db);
+const port = Number(process.env.PORT || 4173);
+let catalog = [],
+  expires = 0,
+  lookup = problemIndex(),
+  loading;
+async function cf(path) {
+  const r = await fetch("https://codeforces.com/api/" + path, {
+    signal: AbortSignal.timeout(9000),
+  });
+  check(
+    r.ok || r.status === 400,
+    "Codeforces indisponível. Tente novamente em instantes.",
+  );
+  const data = await r.json();
+  check(
+    data.status === "OK",
+    "Confira o perfil do Codeforces e tente novamente.",
+  );
+  return data.result;
+}
+async function refresh() {
+  if (Date.now() < expires) return;
+  if (!loading)
+    loading = cf("problemset.problems")
+      .then(({ problems }) => {
+        const all = problems
+          .filter((p) => p.contestId)
+          .map((p) => {
+            const labels = tags(p.tags);
+            return [
+              p.name,
+              p.rating || 0,
+              p.contestId,
+              p.index,
+              labels[0] || "Outros",
+              labels,
+            ];
+          });
+        lookup = problemIndex(all);
+        catalog = all;
+        expires = Date.now() + 3600000;
+      })
+      .finally(() => {
+        loading = null;
+      });
+  return loading;
+}
+async function saveProfile({ id }, b) {
+  const name = String(b.name || "").trim();
+  check(name && name.length <= 24, "Digite seu nome.");
+  let rating = Number(b.rating),
+    handle = handleOf(b.handle),
+    avatar = "";
+  if (handle) {
+    const [a] = await cf("user.info?handles=" + encodeURIComponent(handle));
+    handle = a.handle;
+    rating = a.rating ?? rating;
+    if (
+      b.picture !== "rat" &&
+      /^https:\/\/userpic\.codeforces\.(org|com)\//.test(a.titlePhoto) &&
+      !a.titlePhoto.includes("no-title")
+    )
+      avatar = a.titlePhoto;
+  }
+  check(
+    Number.isInteger(rating) && rating >= 0 && rating <= 5000,
+    "Confira o rating.",
+  );
+  sql("UPDATE users SET name=?,rating=?,handle=?,avatar=? WHERE id=?").run(
+    name,
+    rating,
+    handle,
+    avatar,
+    id,
+  );
+}
+async function saveLog({ id }, b) {
+  const input = String(b.title || "")
+    .trim()
+    .replace(/\s+/g, " ");
+  check(input && input.length <= 220, "Informe o exercício.");
+  check(
+    typeof b.photo === "string" &&
+      b.photo.startsWith("data:image/jpeg;base64,"),
+    "Anexe uma foto ou captura.",
+  );
+  const photo = await sharp(Buffer.from(b.photo.split(",")[1], "base64"), {
+    limitInputPixels: 5000000,
+  })
+    .jpeg({ quality: 85 })
+    .toBuffer()
+    .catch(() => null);
+  check(photo, "Imagem inválida.");
+  if (!lookup(input) && Date.now() > expires) await refresh().catch(() => {});
+  const q = lookup(input);
+  const category = b.category || q?.tag;
+  check(categories.includes(category), "Selecione a categoria do exercício.");
+  const title = q?.title || input;
+  const saved = sql(
+    "INSERT OR IGNORE INTO logs(id,date,title,photo,hash,category,tags,url,level,source) VALUES(?,?,?,?,?,?,?,?,?,?)",
+  ).run(
+    id,
+    day(),
+    title,
+    photo,
+    digest(photo),
+    category,
+    JSON.stringify(q?.tags || []),
+    q?.url || "",
+    q?.r || null,
+    q?.s || "Manual",
+  );
+  check(saved.changes, "Esse exercício ou essa foto já foi registrado.");
+  stats.record(id, "solved", title);
+}
+const mime = {
+  html: "text/html; charset=utf-8",
+  js: "text/javascript",
+  css: "text/css",
+  woff2: "font/woff2",
+  woff: "font/woff",
+  svg: "image/svg+xml",
+};
+createServer(async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader(
+    "Content-Security-Policy",
+    "default-src 'self'; img-src 'self' data: https://userpic.codeforces.org https://userpic.codeforces.com; frame-ancestors 'none'; base-uri 'none'",
+  );
+  const json = (obj) => {
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify(obj));
+  };
+  let actor, route;
+  const params = new URLSearchParams(req.url.split("?")[1]);
+  try {
+    const path = req.url.split("?")[0];
+    if (!path.startsWith("/api/")) {
+      const file = path === "/" ? "index.html" : path.slice(1);
+      if (!/^(index.html|assets\/[\w.-]+)$/.test(file)) {
+        res.writeHead(404).end();
+        return;
+      }
+      res.setHeader(
+        "Content-Type",
+        mime[file.split(".").pop()] || "application/octet-stream",
+      );
+      res.end(readFileSync("dist/" + file));
+      return;
+    }
+    route = path.slice(5);
+    const local =
+      ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(
+        req.socket.remoteAddress,
+      ) &&
+      ["localhost:" + port, "127.0.0.1:" + port].includes(req.headers.host);
+    let b = {};
+    if (
+      !["me", "catalog", "admin", "recent"].includes(route) &&
+      !route.startsWith("photo/") &&
+      !route.startsWith("badge/")
+    ) {
+      check(
+        req.method === "POST" &&
+          req.headers["content-type"] === "application/json" &&
+          (!req.headers.origin ||
+            req.headers.origin === "http://" + req.headers.host),
+        "Requisição inválida.",
+      );
+      const parts = [];
+      let size = 0;
+      for await (const p of req) {
+        size += p.length;
+        check(
+          size < (["log", "room"].includes(route) ? 5000000 : 8192),
+          "Conteúdo muito grande.",
+        );
+        parts.push(p);
+      }
+      b = JSON.parse(Buffer.concat(parts).toString());
+    }
+    const user = await authenticate(req, res, route, b);
+    if (route === "logout") return json({});
+    check(user, "Entre na sua conta.", 401);
+    const { id } = user;
+    actor = id;
+    if (route === "invite") {
+      const result = await network.invite(user, b);
+      if (result.key && local) {
+        const lan = Object.values(networkInterfaces())
+          .flat()
+          .find(
+            (ip) =>
+              ip.family === "IPv4" &&
+              !ip.internal &&
+              /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip.address),
+          );
+        if (lan) result.origin = "http://" + lan.address + ":" + port;
+      }
+      return json(result);
+    }
+    if (route === "track") {
+      stats.track(id, b, req.headers["user-agent"]);
+      return json({});
+    }
+    if (route === "feedback" || route === "resolve") {
+      stats.manage(user, route, b);
+      return json({});
+    }
+    if (route.startsWith("badge/")) {
+      const row = sql("SELECT badge FROM teams WHERE rowid=?").get(
+        Number(route.split("/")[1]),
+      );
+      check(row?.badge, "Imagem não encontrada.", 404);
+      res.setHeader("Content-Type", "image/jpeg");
+      res.end(row.badge);
+      return;
+    }
+    if (route === "catalog") {
+      await refresh();
+      return json(catalog);
+    }
+    if (route === "recent") {
+      check(user.handle, "Vincule o Codeforces no perfil.");
+      const recent = await cf(
+        "user.status?handle=" + encodeURIComponent(user.handle) + "&count=100",
+      );
+      const ids = recent
+        .filter((s) => s.verdict === "OK" && s.problem.contestId)
+        .map((s) => s.problem.contestId + s.problem.index);
+      return json([...new Set(ids)].slice(0, 20));
+    }
+    if (route.startsWith("photo/")) {
+      const row = sql("SELECT photo FROM logs WHERE id=? AND rowid=?").get(
+        id,
+        Number(route.split("/").pop()),
+      );
+      check(row, "Registro não encontrado.", 404);
+      res.setHeader("Content-Type", "image/jpeg");
+      res.end(row.photo);
+      return;
+    }
+    if (route === "admin") {
+      check(user.admin, "Acesso restrito.", 403);
+      return json(
+        stats.dashboard(
+          Number(params.get("days") || 30),
+          params.get("login") || "",
+        ),
+      );
+    }
+    if (route === "claim") {
+      check(
+        local && req.headers.origin === "http://" + req.headers.host,
+        "Ative no computador do servidor.",
+        403,
+      );
+      check(
+        sql(
+          "UPDATE users SET admin=1 WHERE id=? AND NOT EXISTS(SELECT 1 FROM users WHERE admin=1)",
+        ).run(id).changes,
+        "Já existe um administrador.",
+        403,
+      );
+    } else if (route === "profile") await saveProfile(user, b);
+    else if (route === "room") await network.team(user, b);
+    else if (route === "friend") network.friend(user, b);
+    else if (route === "log") await saveLog(user, b);
+    else if (route === "category") {
+      check(categories.includes(b.category), "Categoria inválida.");
+      check(
+        sql("UPDATE logs SET category=? WHERE rowid=? AND id=?").run(
+          b.category,
+          Number(b.n),
+          id,
+        ).changes,
+        "Registro não encontrado.",
+      );
+    } else
+      check(["me", "register", "login"].includes(route), "Opção inválida.");
+    json(
+      network.summary(
+        sql("SELECT * FROM users WHERE id=?").get(id),
+        local,
+        params,
+      ),
+    );
+  } catch (e) {
+    res.statusCode = e.status || 400;
+    if (
+      actor &&
+      [
+        "catalog",
+        "recent",
+        "profile",
+        "log",
+        "category",
+        "me",
+        "admin",
+        "room",
+        "friend",
+        "feedback",
+        "resolve",
+      ].includes(route)
+    ) {
+      const message = e.status
+        ? e.message.slice(0, 110)
+        : e.name + " " + (e.code || "");
+      stats.record(
+        actor,
+        "error",
+        route + " · " + res.statusCode + " · " + message,
+      );
+    }
+    json({
+      error:
+        e.status || e.message.startsWith("Use um nome")
+          ? e.message
+          : "Serviço indisponível. Tente novamente.",
+    });
+  }
+}).listen(port, process.env.HOST || "0.0.0.0");

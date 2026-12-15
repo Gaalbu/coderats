@@ -1,0 +1,108 @@
+import { choices } from "./problems.js";
+const translations = {
+  "2-sat": "2-SAT",
+  "binary search": "Busca binária",
+  bitmasks: "Máscaras de bits",
+  "brute force": "Força bruta",
+  "chinese remainder theorem": "Teoria dos números",
+  combinatorics: "Combinatória",
+  "constructive algorithms": "Construção",
+  "data structures": "Estruturas de dados",
+  "dfs and similar": "Busca em grafos",
+  "divide and conquer": "Divisão e conquista",
+  dp: "Programação dinâmica",
+  dsu: "Conjuntos disjuntos",
+  "expression parsing": "Análise sintática",
+  fft: "FFT",
+  flows: "Fluxo em grafos",
+  games: "Teoria dos jogos",
+  geometry: "Geometria",
+  "graph matchings": "Emparelhamento",
+  graphs: "Grafos",
+  greedy: "Guloso",
+  hashing: "Hashing",
+  implementation: "Implementação",
+  interactive: "Interativo",
+  math: "Matemática",
+  matrices: "Matrizes",
+  "meet-in-the-middle": "Meet in the middle",
+  "number theory": "Teoria dos números",
+  probabilities: "Probabilidade",
+  schedules: "Escalonamento",
+  "shortest paths": "Caminhos mínimos",
+  sortings: "Ordenação",
+  "string suffix structures": "Estruturas de sufixos",
+  strings: "Strings",
+  "ternary search": "Busca ternária",
+  trees: "Árvores",
+  "two pointers": "Dois ponteiros",
+};
+export const categories = [
+  ...new Set([
+    ...Object.values(translations),
+    "Pilha",
+    "Fila",
+    "Simulação",
+    "Seleção",
+    "Recursão",
+    "Outros",
+  ]),
+].sort((a, b) => a.localeCompare(b, "pt-BR"));
+export function tags(list) {
+  return [
+    ...new Set(
+      list
+        .map((k) => translations[k] || k)
+        .filter((k) => categories.includes(k)),
+    ),
+  ];
+}
+const clean = (s) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+export function problemIndex(remote = []) {
+  const byText = new Map(),
+    byName = new Map();
+  const key = (s) =>
+    clean(s)
+      .replace(/^https?:\/\/(www\.)?/, "")
+      .split(/[?#]/)[0]
+      .replace(/\/$/, "");
+  for (const q of choices({ rating: 800, logs: [] }, "Todos", remote)) {
+    const add = (s) => byText.set(key(s), q);
+    add(q.url);
+    add(q.title);
+    add(q.s + " " + q.id);
+    add(q.id);
+    if (q.s === "Codeforces") {
+      const [, c, i] = q.id.match(/^(\d+)(.+)$/) || [];
+      add("cf " + q.id);
+      add("cf" + q.id);
+      add("codeforces.com/contest/" + c + "/problem/" + i);
+    } else if (q.s === "AtCoder") {
+      add(q.id.replace(" ", "_"));
+      add(q.id.replace(" ", ""));
+    } else {
+      add("bee " + q.id);
+      add("judge.beecrowd.com/en/problems/view/" + q.id);
+    }
+    const name = clean(q.name);
+    byName.set(name, byName.has(name) ? null : q);
+  }
+  return (input) => byText.get(key(input)) || byName.get(clean(input));
+}
+export function handleOf(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  const handle =
+    raw.match(
+      /^(?:https?:\/\/)?(?:www\.)?codeforces\.com\/profile\/([\w.-]+)\/?(?:[?#].*)?$/i,
+    )?.[1] || raw;
+  if (!/^[\w.-]{1,24}$/.test(handle) || /^\.+$/.test(handle))
+    throw Error("Use um nome ou URL de perfil do Codeforces.");
+  return handle;
+}

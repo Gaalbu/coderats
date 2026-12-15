@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.sqlite*
+*.log
+qr.png
+demo.html
+.env
+.env.*
+*.pem
+*.key
