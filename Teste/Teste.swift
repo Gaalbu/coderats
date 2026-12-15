@@ -29,6 +29,7 @@ final class Teste: XCTestCase {
   }
   func testInstalar() throws {
     continueAfterFailure = true
+    for f in (try? FileManager.default.contentsOfDirectory(atPath: "/tmp/fotos")) ?? [] where f != "log.txt" { try? FileManager.default.removeItem(atPath: "/tmp/fotos/" + f) }
     safari.launch()
     Thread.sleep(forTimeInterval: 3)
     let key = String(repeating: "ab", count: 24)

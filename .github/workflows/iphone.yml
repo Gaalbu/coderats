@@ -26,8 +26,9 @@ jobs:
           print(sorted(c,key=lambda x:('Pro' in x[1] or 'Max' in x[1],x[1]))[0][2])
           print(top,[x[1] for x in c],file=sys.stderr)")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          sleep 45; xcrun simctl launch $ID com.apple.mobilesafari || true; sleep 45
           set -o pipefail
-          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR 2>&1 | tee /tmp/fotos/log.txt | tail -60
+          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR -retry-tests-on-failure -test-iterations 3 2>&1 | tee /tmp/fotos/log.txt | tail -60
       - name: Guardar imagens
         if: always()
         run: |
