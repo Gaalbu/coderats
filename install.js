@@ -18,15 +18,25 @@ const inside =
   matchMedia("(display-mode: standalone)").matches ||
   navigator.standalone ||
   !!window.Capacitor?.isNativePlatform?.();
-if (inside) location.replace(home);
+// The iPhone icon may open this same address every time. As a query, an
+// invitation already answered is not asked again.
+if (inside) location.replace(code && !location.hash ? "/?convite=" + code : home);
 
+// The iPhone keeps the first manifest it sees, so there is none in the page and
+// the right one is added here, only once.
+const manifest = document.createElement("link");
+manifest.rel = "manifest";
+manifest.href =
+  ios && code ? "/api/manifest?convite=" + code : "/assets/app.webmanifest";
+if (ios && code && !inside)
+  history.replaceState(null, "", location.pathname + "?convite=" + code);
+document.head.append(manifest);
 $("#enter").href = home;
 if (code) {
   // Chrome shares this storage with the installed app. The iPhone does not, so
   // there the invitation goes inside the icon itself.
   keepInvite(code);
   $("#lead").textContent = "Você recebeu um convite, instale pra aceitar!";
-  if (ios) $("[rel=manifest]").href = "/api/manifest?convite=" + code;
 }
 const say = (text) => ($("#status").textContent = text);
 for (const button of document.querySelectorAll("[data-copy]"))
