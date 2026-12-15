@@ -15,7 +15,7 @@ export function auth(create) {
  <form id="${create ? "register" : "login"}">
  ${create ? '<label>Nome no ranking<input name="name" maxlength="24" autocomplete="name" required placeholder="Como te chamam na maratona?"></label>' : ""}
  <label>Usuário<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" placeholder="seu_usuario"></label>
- <label>Senha<input required name="password" type="password" autocomplete="${create ? "new" : "current"}-password" minlength="8" maxlength="128" placeholder="Pelo menos 8 caracteres"></label>
+ <label>Senha<input required name="password" type="password" autocomplete="${create ? "new" : "current"}-password" maxlength="128" ${create ? `pattern="(?=.*\\p{Lu})(?=.*[^\\p{L}\\p{N}\\s]).{6,}" title="Use 6 ou mais caracteres, com uma maiúscula e um símbolo" placeholder="6 ou mais, com maiúscula e símbolo"` : 'placeholder="Sua senha"'}></label>
  ${create ? '<p class="hint">Seu perfil aparece no ranking e suas fotos ficam privadas<br>O admin vê acessos, problemas abertos e erros</p>' : ""}
  <button class="primary">${create ? "Criar conta" : "Entrar"}</button></form>`;
 }

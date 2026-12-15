@@ -26,7 +26,7 @@ export function adminServer(db, access, ops, stats) {
     const now=Date.now();
     await throttle(db,"painel",6,"Aguarde um minuto antes de tentar outra vez");
     const owner=await sql("SELECT id,login,secret FROM users WHERE admin=1 AND suspended=0").get();
-    const valid=typeof b.password==="string" && b.password.length>=8 && b.password.length<=128;
+    const valid=typeof b.password==="string" && b.password && b.password.length<=128;
     const [salt,expected]=owner?.secret?.split(":")||[];
     const hash=await passwordHash(valid?b.password:"",salt||token());
     check(valid && owner && expected?.length===128 && timingSafeEqual(hash,Buffer.from(expected,"hex")) &&

@@ -47,7 +47,7 @@ test("produção exige HTTPS no navegador e não deixa a sessão do jogador aces
   t.after(()=>child.kill());
   await once(child,"message");
   const url="http://127.0.0.1:48735/api/";
-  const signup=origin=>fetch(url+"register",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({login:"aluno",password:"test-only-password"})});
+  const signup=origin=>fetch(url+"register",{method:"POST",headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({login:"aluno",password:"Test-only"})});
   assert.equal((await signup("http://127.0.0.1:48735")).status,400);
   const r=await signup(env.APP_ORIGIN);
   assert.equal(r.status,200);

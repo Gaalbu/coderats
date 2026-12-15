@@ -160,7 +160,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
       method: body ? "POST" : "GET",
       body: body ? JSON.stringify(body) : undefined,
     });
-  const password = "random.test." + Math.random();
+  const password = "Random.test." + Math.random();
   async function client(login, path = "register") {
     const r = await call(path, { login, password });
     assert.equal(r.status, 200);
@@ -168,6 +168,22 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
     return (path, body) => call(path, body, cookie);
   }
   assert.equal((await call("me")).status, 401);
+  // The field in the form and the server follow the same rule.
+  const field = JSDOM.fragment(auth(true)).querySelector("[type=password]");
+  const pattern = new RegExp("^(?:" + field.getAttribute("pattern") + ")$", "v");
+  for (const weak of ["Aa-12", "aaa-123", "Aaa1234", "AAA 123"]) {
+    assert.equal(pattern.test(weak), false, weak);
+    assert.equal(
+      (await call("register", { login: "fraca", password: weak })).status,
+      400,
+    );
+  }
+  assert.ok(pattern.test("Aa-123"));
+  assert.ok(pattern.test("É_fácil"));
+  assert.equal(
+    JSDOM.fragment(auth(false)).querySelector("[type=password]").pattern,
+    "",
+  );
   const a = await client("alice"),
     b = await client("bruno"),
     c = await client("carol"),

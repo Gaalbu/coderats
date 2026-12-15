@@ -62,8 +62,16 @@ export function accounts(db, secure = false) {
         "Usuário de 3 a 24 caracteres: letras sem acento, números ou _",
       );
       check(
-        typeof pass === "string" && pass.length >= 8 && pass.length <= 128,
-        "A senha precisa ter de 8 a 128 caracteres",
+        typeof pass === "string" && pass && pass.length <= 128,
+        "Digite a senha, com até 128 caracteres",
+      );
+      // Only new passwords: accounts from before this rule still sign in.
+      check(
+        path === "login" ||
+          (pass.length >= 6 &&
+            /\p{Lu}/u.test(pass) &&
+            /[^\p{L}\p{N}\s]/u.test(pass)),
+        "A senha precisa de 6 ou mais caracteres, com uma maiúscula e um símbolo",
       );
       const row = await sql(
         "SELECT id,secret,suspended FROM users WHERE login=?",

@@ -141,7 +141,7 @@ test("nuvem: importa o banco local, atende pela função e abre o painel à part
       body: body && JSON.stringify(body),
     });
   assert.equal((await call("healthz")).status, 200);
-  const password = "somente-teste";
+  const password = "Aa-123";
   const joined = await call("api/register", { login: "bia", password });
   assert.equal(joined.status, 200);
   const cookie = joined.headers.get("set-cookie").split(";")[0];

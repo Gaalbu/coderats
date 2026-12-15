@@ -183,7 +183,7 @@ test("API só libera registro sem foto com propriedade confirmada e aceite do me
       cookie = r.headers.get("set-cookie").split(";")[0];
     return r;
   };
-  await call("register", { login: "tester", password: "testing-only" });
+  await call("register", { login: "tester", password: "Testing-only" });
   await call("profile", { name: "Tester", handle: "tester", rating: 800 });
   assert.equal((await call("log", { title: "4A", submission: 1 })).status, 400);
   const code = (await (await call("verify", { start: true })).json()).challenge;
