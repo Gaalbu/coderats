@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   closeInvite,
   inviteIn,
@@ -38,4 +39,14 @@ test("convite sobrevive à instalação e só volta a aparecer se o link for toc
   assert.equal(inviteKey(iphone), "");
   takeInvite({ hash: "#convite=" + code, search: "", pathname: "/" }, iphone);
   assert.equal(inviteKey(iphone), code);
+});
+test("o Android reconhece o app como dono dos links de convite", () => {
+  const [{ target }] = JSON.parse(
+    readFileSync("public/.well-known/assetlinks.json", "utf8"),
+  );
+  assert.equal(target.package_name, "io.github.gaalbu.coderats");
+  assert.match(
+    target.sha256_cert_fingerprints[0],
+    /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/,
+  );
 });

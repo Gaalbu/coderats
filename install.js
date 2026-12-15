@@ -84,7 +84,8 @@ if (ios) {
   addEventListener("appinstalled", () => {
     $("#android").hidden = true;
     $("#enter").hidden = true;
-    say("Pronto! O Pingo já tá na sua tela inicial");
+    $("#lead").hidden = true;
+    say("Pronto! Em instantes o Pingo aparece na sua tela inicial");
   });
 } else $("#desktop").hidden = false;
 if ("serviceWorker" in navigator)

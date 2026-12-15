@@ -4,7 +4,9 @@
     "target": {
       "namespace": "android_app",
       "package_name": "io.github.gaalbu.coderats",
-      "sha256_cert_fingerprints": [""]
+      "sha256_cert_fingerprints": [
+        "5C:1D:C2:3A:BF:9D:F3:7B:DF:BC:5A:25:E4:C8:2D:BA:DB:A4:7D:66:F8:0C:98:A7:4D:FC:15:4D:FB:0F:44:24"
+      ]
     }
   }
 ]
