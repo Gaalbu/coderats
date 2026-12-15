@@ -310,7 +310,10 @@ createServer(async (req, res) => {
     if (route === "reminder") {
       const file = reminder(user.login, params.get("time"), req.headers.host);
       res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-      res.setHeader("Content-Disposition", 'inline; filename="CodeRats.ics"');
+      res.setHeader(
+        "Content-Disposition",
+        "inline; filename=\"ACai.ics\"; filename*=UTF-8''ACa%C3%AD.ics",
+      );
       res.end(file);
       return;
     }

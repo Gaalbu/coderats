@@ -11,7 +11,7 @@ export const native = Capacitor.isNativePlatform();
 const DAYS = 30;
 const lines = [
   "Cadê o AC de hoje?",
-  "O rato tá esperando com o terminal aberto",
+  "O Pingo tá com o terminal aberto",
   "Um problema e tá pago!",
   "Bora encher o balão de hoje?",
   "Sua sequência mandou lembranças",
@@ -79,7 +79,7 @@ export async function setReminder(login, time, today, done) {
   if (time) {
     const { display } = await LocalNotifications.requestPermissions();
     if (display !== "granted")
-      throw Error("Libere as notificações do CodeRats nos ajustes do celular");
+      throw Error("Libere as notificações do ACaí nos ajustes do celular");
     localStorage.setItem(key(login), time);
   } else localStorage.removeItem(key(login));
   await syncReminder(login, today, done);

@@ -7,7 +7,7 @@ export function codeforces(db, cf) {
     check(user.handle, "Salve o perfil do Codeforces antes de confirmar");
     if (start) {
       const challenge =
-        "Rats" +
+        "Acai" +
         Array.from({ length: 12 }, () =>
           String.fromCharCode(97 + randomInt(26)),
         ).join("");

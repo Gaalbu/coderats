@@ -1,11 +1,10 @@
 // Address the app opens. Use the public https one for Play Store builds.
-const url = process.env.CODERATS_URL;
-if (!url)
-  throw Error("Defina CODERATS_URL com o endereço do servidor do CodeRats");
+const url = process.env.ACAI_URL || process.env.CODERATS_URL;
+if (!url) throw Error("Defina ACAI_URL com o endereço do servidor do ACaí");
 
 export default {
   appId: "io.github.gaalbu.coderats",
-  appName: "CodeRats",
+  appName: "ACaí",
   webDir: "shell",
   backgroundColor: "#241a33",
   server: {

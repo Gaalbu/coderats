@@ -9,7 +9,7 @@ export const esc = (s) =>
     .replaceAll('"', "&quot;");
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
 export function auth(create) {
-  return `<header><button disabled>${logo}CodeRats</button></header>
+  return `<header><button disabled>${logo}ACaí</button></header>
  <div class="welcome"><div><h1>Um problema<br>por dia!</h1><div class="bunch">${["math", "text", "graph"].map(balloon).join("")}</div></div>${rat}</div>
  <div class="switch"><button class="${create ? "active" : ""}" data-do="register">Criar conta</button><button class="${create ? "" : "active"}" data-do="login">Entrar</button></div>
  <form id="${create ? "register" : "login"}">

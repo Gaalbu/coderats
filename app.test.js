@@ -1,6 +1,8 @@
 ﻿import { problemIndex, handleOf, categories, family } from "./classify.js";
 import { decent, indecent } from "./moderation.js";
 import { plan } from "./native.js";
+import { share } from "./extras.js";
+import { auth } from "./views.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -80,10 +82,29 @@ test("barra nomes obscenos sem pegar nomes comuns", () => {
   ])
     assert.equal(decent(name), true, name);
 });
+test("ACaí aparece na instalação, no login e nos convites de amigos e equipe", () => {
+  const manifest = JSON.parse(
+    readFileSync("dist/assets/app.webmanifest", "utf8"),
+  );
+  assert.equal(manifest.name, "ACaí");
+  assert.equal(manifest.short_name, "ACaí");
+  assert.equal(
+    JSDOM.fragment(auth(false)).querySelector("header").textContent,
+    "ACaí",
+  );
+  const url = "https://example.org/?invite=123";
+  for (const team of [false, true]) {
+    const html = share({ name: "Lia", team: "Trio" }, team, url);
+    const link = JSDOM.fragment(html).querySelector("a").href;
+    const message = new URL(link).searchParams.get("text");
+    assert.ok(message.endsWith(" no ACaí! " + url));
+  }
+});
 test("lembrete do app pula o dia treinado e horários que já passaram", () => {
   const at = (hour) => new Date("2026-03-10T" + hour + ":00");
   const fresh = plan("18:00", "2026-03-10", false, at("09:00"));
   assert.equal(fresh.length, 30);
+  assert.ok(fresh.some((n) => n.body.includes("Pingo")));
   assert.equal(+fresh[0].schedule.at, +at("18:00"));
   assert.equal(plan("18:00", "2026-03-10", true, at("09:00"))[0].id, 2);
   assert.equal(plan("18:00", "2026-03-10", false, at("19:00"))[0].id, 2);
@@ -284,7 +305,10 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.equal((await b("room", { transfer: "alice" })).status, 200);
   const calendar = await a("reminder?time=18:00");
   assert.match(calendar.headers.get("content-type"), /text\/calendar/);
-  assert.match(await calendar.text(), /DTSTART:\d{8}T180000/);
+  const event = await calendar.text();
+  assert.match(event, /DTSTART:\d{8}T180000/);
+  assert.match(event, /SUMMARY:ACaí · Hora do balão/);
+  assert.match(event, /UID:daily-alice@coderats/);
   assert.equal((await a("reminder?time=25:00")).status, 400);
   for (const file of ["app.webmanifest", "icon-192.png"])
     assert.equal((await fetch(host + "/assets/" + file)).status, 200);
@@ -388,7 +412,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
     td.querySelector(s).click();
     await wait(60);
   };
-  assert.equal(bubble(), "Qual seu nível?");
+  assert.equal(bubble(), "Sou o Pingo! Qual seu nível?");
   assert.equal(td.querySelector("nav"), null);
   assert.match(
     td.querySelector('.level[data-i="2"]').textContent,
@@ -420,6 +444,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
     Response.json(path.includes("catalog") ? [] : me),
   );
   const doc = w.document;
+  assert.equal(doc.querySelector("header button").textContent, "ACaí");
   assert.equal(doc.querySelector("main h1").textContent, "Resolveu?");
   const title = doc.querySelector("#log [name=title]"),
     category = doc.querySelector("#log select");
@@ -460,6 +485,10 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.equal(doc.documentElement.dataset.theme, "dark");
   doc.querySelector("[data-do=editProfile]").click();
   assert.ok(doc.querySelector("#profile"));
+  assert.equal(
+    doc.querySelector('#profile [data-v="rat"]').textContent.trim(),
+    "Pingo",
+  );
   doc.querySelector("dialog").close();
   doc.querySelector("nav .register").click();
   assert.equal(doc.querySelector("#log"), form);

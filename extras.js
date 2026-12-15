@@ -50,7 +50,7 @@ export function teamForm(me, edit, others = []) {
     .join("");
   return (
     (people && `<section class="members">${people}</section>`) +
-    `<form id="team"><input type="hidden" name="mode" value="${edit ? "edit" : "create"}"><label>Nome da equipe<input name="name" value="${edit ? esc(me.team) : ""}" maxlength="40" required placeholder="Ex.: Ratos do Segfault"></label><label class="upload"><input type="file" accept="image/*" id="teamPhoto"><img hidden alt="Foto da equipe"><span>Escolher foto da equipe</span></label>${edit && me.badge ? '<label class="remove"><input type="checkbox" name="remove"> Remover foto</label>' : ""}<p class="hint">Nome e foto aparecem pra todo mundo</p><button class="primary">${edit ? "Salvar equipe" : "Criar equipe"}</button></form>`
+    `<form id="team"><input type="hidden" name="mode" value="${edit ? "edit" : "create"}"><label>Nome da equipe<input name="name" value="${edit ? esc(me.team) : ""}" maxlength="40" required placeholder="Ex.: Trio do Segfault"></label><label class="upload"><input type="file" accept="image/*" id="teamPhoto"><img hidden alt="Foto da equipe"><span>Escolher foto da equipe</span></label>${edit && me.badge ? '<label class="remove"><input type="checkbox" name="remove"> Remover foto</label>' : ""}<p class="hint">Nome e foto aparecem pra todo mundo</p><button class="primary">${edit ? "Salvar equipe" : "Criar equipe"}</button></form>`
   );
 }
 // Both ask twice: the safe answer is always one tap away.
@@ -67,7 +67,7 @@ export function confirmMember(a, kick) {
   );
 }
 export function star() {
-  return `<div class="invite starry">${rat}<p>Uma estrela no GitHub ajuda mais maratonistas a achar o projeto, e deixa o rato bem feliz!</p></div><a class="primary" target="_blank" rel="noopener noreferrer" href="https://github.com/Gaalbu/coderats"><i data-lucide="star"></i> Dar uma estrela no GitHub</a><button class="center" data-do="close">Agora não</button>`;
+  return `<div class="invite starry">${rat}<p>Uma estrela ajuda a galera a descobrir o ACaí. O Pingo agradece!</p></div><a class="primary" target="_blank" rel="noopener noreferrer" href="https://github.com/Gaalbu/coderats"><i data-lucide="star"></i> Dar uma estrela no GitHub</a><button class="center" data-do="close">Agora não</button>`;
 }
 const times = [
   ["07:00", "Cedinho"],
@@ -81,7 +81,7 @@ export function alarm(first, native, current, late) {
   const listed = times.some(([t]) => t === current);
   const custom = current && !listed;
   const chosen = listed ? current : custom ? "" : "18:00";
-  return `<form id="alarm"><p>${first ? "O rato te cutuca todo dia, pra sequência não zerar" : native ? "O rato só cutuca se você ainda não treinou no dia" : "Escolha a hora e confirme na agenda do celular"}</p>
+  return `<form id="alarm"><p>${first ? "O Pingo te lembra de treinar todo dia" : native ? "O Pingo só avisa se você ainda não treinou" : "Escolha a hora e confirme na agenda do celular"}</p>
  <div class="times" role="radiogroup" aria-label="Horário">${times.map(([t, name]) => `<label><input type="radio" name="time" value="${t}" ${t === chosen ? "checked" : ""}><span><b>${t}</b>${name}</span></label>`).join("")}<label class="other"><input type="radio" name="time" value="" ${custom ? "checked" : ""}><span>Outro horário</span></label></div>
  <label id="customTime" ${custom ? "" : "hidden"}>Seu horário<input type="time" name="custom" value="${custom ? current : "19:00"}"></label>
  <button class="primary">${current ? "Salvar horário" : "Quero o lembrete!"}</button>${current && late ? '<button type="button" class="center" data-do="alarmExact">Chegar na hora exata</button>' : ""}${current ? '<button type="button" class="center" data-do="alarmOff">Desligar lembrete</button>' : ""}${first ? '<button type="button" class="center" data-do="close">Agora não</button>' : ""}</form>`;
@@ -90,7 +90,7 @@ export function share(me, team, link) {
   const message =
     me.name +
     (team ? " chamou você pra equipe " + me.team : " quer treinar com você") +
-    " no CodeRats! " +
+    " no ACaí! " +
     link;
   return `<div class="invite">${team ? badge(me) : avatar(me)}<h2>${esc(team ? me.team : me.name)}</h2><p>${team ? "Falta você no trio!" : "Bora treinar junto?"}</p></div><p class="hint">Vale por 7 dias, na mesma rede · Mande só pra quem você conhece</p><input readonly id="shareUrl" value="${esc(link)}"><a class="primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(message)}">Mandar no WhatsApp ↗</a><button class="center" data-do="copy">Copiar link</button>`;
 }
@@ -100,7 +100,7 @@ const milestones = {
   14: "Duas semanas sem dar TLE!",
   30: "Um mês! Isso é maratona de verdade",
   50: "Meia centena, respeito!",
-  100: "Três dígitos! Que rato é esse?",
+  100: "Três dígitos! O Pingo tá de festa!",
   200: "O juiz já te conhece pelo nome",
   365: "Um ano! Pode emoldurar o teclado",
 };

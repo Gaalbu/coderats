@@ -10,7 +10,7 @@ const card = (q) =>
 export function tour(step, q) {
   const body = {
     1: () =>
-      say("Qual seu nível?") +
+      say("Sou o Pingo! Qual seu nível?") +
       levels
         .map(
           (name, i) =>

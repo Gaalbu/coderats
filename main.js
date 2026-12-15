@@ -227,7 +227,7 @@ function scene() {
         ? daily([
             "Falta o de hoje",
             "Cadê o AC de hoje?",
-            "O rato tá esperando",
+            "O Pingo tá esperando",
           ])
         : "Bora pro primeiro?",
   }[st];
@@ -425,7 +425,7 @@ function ranking() {
     (page === 4
       ? u.group
         ? ""
-        : tip("turma", "Chame mais dois ratos!")
+        : tip("turma", "Chame mais dois pro trio!")
       : tip("ranking", "Aqui sobe quem aparece mais!")) + list
   );
 }
@@ -467,7 +467,7 @@ function editProfile() {
   return `<form id="profile"><input type="hidden" name="picture" value="${u.picture}"><div class="pics">
  ${pick("own", `${icon("image-plus")}<img alt="" ${own ? `src="${esc(u.avatar)}"` : "hidden"}>`, own ? "Trocar foto" : "Sua foto", "label")}<input id="ownPhoto" type="file" accept="image/*"></label>
  ${u.handle ? pick("cf", u.cfPhoto ? `<img alt="" referrerpolicy="no-referrer" src="${esc(u.cfPhoto)}">` : icon("code-xml"), "Codeforces") + "</button>" : ""}
- ${pick("rat", rat, "Ratinho")}</button></div>
+ ${pick("rat", rat, "Pingo")}</button></div>
  <label>Nome<input required name="name" maxlength="24" value="${esc(u.name)}"></label>
  <label>Codeforces<input name="handle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.handle)}"></label>
  <label>Rating<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"></label>
@@ -494,7 +494,7 @@ function render() {
   }
   const changed = previousPage !== page;
   previousPage = page;
-  app.innerHTML = `<header><button data-do="0">${logo}CodeRats</button><button class="starLink" aria-label="Dar uma estrela no GitHub" data-do="star">${icon("star")}</button><button aria-label="Lembrete" data-do="bell">${icon("bell")}</button></header>
+  app.innerHTML = `<header><button data-do="0">${logo}ACaí</button><button class="starLink" aria-label="Dar uma estrela no GitHub" data-do="star">${icon("star")}</button><button aria-label="Lembrete" data-do="bell">${icon("bell")}</button></header>
 
  <main class="${changed ? "enter" : ""}">${[home, calendar, ranking, profile, ranking, registration][page]()}</main>
 
@@ -773,7 +773,7 @@ async function action(a, b) {
     );
   }
   if (a === "pic") return pickPicture(b.dataset.v);
-  if (a === "star") return modal("Curtiu o CodeRats?", star());
+  if (a === "star") return modal("Curtiu o ACaí?", star());
   if (a === "kick" || a === "transfer")
     return modal(
       a === "kick" ? "Remover do trio?" : "Passar a liderança?",
@@ -1228,7 +1228,7 @@ document.addEventListener("submit", async (e) => {
       if (native) {
         await setReminder(u.login, time, today, days.has(today));
         dialog.close();
-        toast("Combinado! O rato te chama às " + time);
+        toast("O Pingo te chama às " + time);
         return;
       }
       // The phone opens calendar files served by address; blobs only download.

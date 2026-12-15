@@ -22,7 +22,7 @@ export function sampleWeek(u, native) {
       ["Posição semanal", w.rank + "º"],
       ["Maior sequência", u.habit.best + " d"],
     ];
-  return `<section class="hero recap"><small>CODERATS · ${br(w.start)} – ${br(w.end)}</small><h2>${esc(u.name)}</h2><p>${esc(w.favorite === "—" ? "Bora estrear a semana?" : w.favorite)}</p><div class="stats">${values.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</div></section><button class="primary" data-do="shareWeek">Compartilhar resumo</button>${native ? "" : '<button class="center" data-do="saveWeek">Baixar cartão PNG</button>'}`;
+  return `<section class="hero recap"><small>ACaí · ${br(w.start)} – ${br(w.end)}</small><h2>${esc(u.name)}</h2><p>${esc(w.favorite === "—" ? "Bora estrear a semana?" : w.favorite)}</p><div class="stats">${values.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</div></section><button class="primary" data-do="shareWeek">Compartilhar resumo</button>${native ? "" : '<button class="center" data-do="saveWeek">Baixar cartão PNG</button>'}`;
 }
 export async function shareWeek(u, send) {
   const w = u.week,
@@ -45,7 +45,7 @@ export async function shareWeek(u, send) {
     ctx.font = "700 " + size + 'px "' + font + '"';
     ctx.fillText(String(t), x, y, max);
   };
-  text(">_ CodeRats", 72, 112, 52, "#b6d4ff");
+  text(">_ ACaí", 72, 112, 52, "#b6d4ff");
   text(br(w.start) + " – " + br(w.end), 72, 190, 34);
   text(u.name, 72, 330, 66, "white", "Martian Mono");
   text(
@@ -73,10 +73,10 @@ export async function shareWeek(u, send) {
     text(label, x + 26, y + 57, 32, "#b6d4ff");
     text(value, x + 26, y + 145, 54, "white", "Martian Mono", 390);
   });
-  if (native)
-    return shareImage("coderats-" + w.start + ".png", c.toDataURL("image/png"));
+  const filename = `ACaí-${w.start}.png`;
+  if (native) return shareImage(filename, c.toDataURL("image/png"));
   const blob = await new Promise((resolve) => c.toBlob(resolve, "image/png"));
-  const file = new File([blob], "coderats-" + w.start + ".png", {
+  const file = new File([blob], filename, {
     type: "image/png",
   });
   if (send && navigator.canShare?.({ files: [file] })) {

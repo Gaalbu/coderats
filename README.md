@@ -1,6 +1,6 @@
-# CodeRats
+# ACaí
 
-<img src="public/assets/icon-192.png" width="96" alt="Ratinho dentro de um terminal, o ícone do CodeRats">
+<img src="public/assets/icon-192.png" width="96" alt="Pingo, o ratinho do ACaí, dentro de um terminal">
 
 Um treino diário de programação competitiva para praticar com amigos. Escolha um desafio, registre sua solução e acompanhe o progresso individual e do trio.
 
@@ -45,7 +45,7 @@ Uma solução do dia vale 10 XP. Aceites antigos identificados ficam no calendá
 
 ### Fotos e nomes
 
-O perfil aceita uma foto própria, a do Codeforces ou o ratinho. Toda foto enviada passa por um filtro de nudez que roda no próprio servidor, sem mandar a imagem para fora, e fotos de uma cor só também são recusadas. Nomes de conta, usuário e equipe passam por uma lista de termos obscenos. O filtro pode errar nos dois sentidos e não reconhece violência.
+O perfil aceita uma foto própria, a do Codeforces ou o Pingo, mascote do ACaí. Toda foto enviada passa por um filtro de nudez que roda no próprio servidor, sem mandar a imagem para fora, e fotos de uma cor só também são recusadas. Nomes de conta, usuário e equipe passam por uma lista de termos obscenos. O filtro pode errar nos dois sentidos e não reconhece violência.
 
 ### Sequência
 
@@ -53,15 +53,17 @@ A cada sete dias ativos distintos, você ganha uma proteção automática, até 
 
 ## App Android
 
+O identificador Android permanece `io.github.gaalbu.coderats` para atualizar instalações existentes sem perder dados. A variável antiga `CODERATS_URL` continua funcionando quando `ACAI_URL` estiver ausente.
+
 O app usa [Capacitor](https://capacitorjs.com) e abre o endereço do seu servidor. É preciso ter o Android Studio instalado.
 
 ```sh
-CODERATS_URL=https://seu-servidor npx cap sync android
+ACAI_URL=https://seu-servidor npx cap sync android
 cd android
 ./gradlew assembleDebug
 ```
 
-O APK fica em `android/app/build/outputs/apk/debug`. Para testar na rede local, use `CODERATS_URL=http://IP-do-computador:4173`. O `cap sync` libera tráfego sem HTTPS nesse caso, então não envie essa mudança ao repositório.
+O APK fica em `android/app/build/outputs/apk/debug`. Para testar na rede local, use `ACAI_URL=http://IP-do-computador:4173`. O `cap sync` libera tráfego sem HTTPS nesse caso, então não envie essa mudança ao repositório.
 
 - O lembrete é agendado no próprio aparelho, para os próximos 30 dias, e renovado sempre que o app abre.
 - O Android pode atrasar o aviso em até uma hora. **Chegar na hora exata**, no sino, abre a permissão que evita isso.
