@@ -4,25 +4,25 @@
   min-height: 50px;
 }
 #app nav .register {
-  color: #174fb9;
+  color: var(--accent);
 }
 #app nav .register svg {
-  background: #164cb5;
-  color: white;
+  background: var(--fill);
+  color: var(--on-fill);
   width: 44px;
   height: 44px;
   margin-top: -14px;
   padding: 9px;
-  box-shadow: 0 3px 0 #0b327a;
-  border: 2px solid white;
+  box-shadow: 0 3px 0 var(--fill-edge);
+  border: 2px solid var(--surface);
   border-radius: 16px;
 }
 .notice {
   position: absolute;
   right: 12%;
   top: 0;
-  background: #184ba4;
-  color: white;
+  background: var(--fill);
+  color: var(--on-fill);
   font-size: 11px;
   border-radius: 50%;
   min-width: 16px;
@@ -32,13 +32,13 @@
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: #36507e;
+  color: var(--soft);
   font-weight: 600;
   margin: -8px 0 4px;
 }
 .progressLine button {
   gap: 4px;
-  color: #124196;
+  color: var(--accent);
   min-height: 40px;
 }
 .progressLine svg {
@@ -46,24 +46,24 @@
 }
 .scene.zero small svg {
   animation: none;
-  fill: #c1cde3;
-  color: #607796;
+  fill: var(--edge);
+  color: var(--soft);
 }
 .scene.risk small svg {
   animation-duration: 0.8s;
-  color: #b64600;
-  fill: #ffc575;
+  color: var(--flame);
+  fill: var(--flame-fill);
 }
 .scene.safe small svg {
   animation: none;
-  fill: #c4e2ff;
-  color: #184bb2;
+  fill: var(--sky);
+  color: var(--accent);
 }
 .scene.done small svg {
   animation-duration: 2.8s;
 }
 .scene.risk span {
-  color: #8c3400;
+  color: var(--flame);
 }
 .scene h1 {
   font-size: clamp(31px, 9vw, 43px);
@@ -87,17 +87,17 @@
 }
 .week b.kept,
 .grid button.kept {
-  background: #b7deff;
-  color: #11438c;
+  background: var(--sky);
+  color: var(--accent);
 }
 .kept svg {
   width: 18px;
 }
 .grid button.archived {
-  border: 1px dashed #154bad;
+  border: 1px dashed var(--accent);
 }
 .place {
-  background: #eaf3ff;
+  background: var(--tint);
   display: flex;
   align-items: center;
   gap: 16px;
@@ -106,8 +106,8 @@
   font-size: 13px;
 }
 .place b {
-  font: 700 28px "Source Serif 4";
-  color: #1748ae;
+  font: 700 22px/1.2 var(--display);
+  color: var(--accent);
 }
 .prep {
   margin: 24px 0 12px;
@@ -117,7 +117,7 @@
 }
 .badgeText,
 .verified {
-  color: #164aa5;
+  color: var(--accent);
   font-weight: 700;
 }
 .recap h2 {
@@ -128,7 +128,7 @@
   row-gap: 16px;
 }
 #logError {
-  color: #953a14;
+  color: var(--danger);
 }
 #logError:empty {
   display: none;
@@ -137,8 +137,8 @@
   text-align: center;
 }
 .reward h2 svg {
-  color: #b64600;
-  fill: #ffac4b;
+  color: var(--flame);
+  fill: var(--flame-fill);
 }
 .watch {
   opacity: 0;
@@ -196,7 +196,7 @@ body:has(dialog[open]) .scene * {
   animation-play-state: paused;
 }
 :focus-visible {
-  outline: 3px solid #2260cf;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 @media (max-width: 375px) {

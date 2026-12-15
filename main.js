@@ -9,16 +9,23 @@ import {
   teamForm,
   share,
   invitation,
+  party,
 } from "./extras.js";
+import { tour, say } from "./tour.js";
 import { dashboard, chart, problemTable } from "./dashboard.js";
 import "./extra.css";
-import "@fontsource/dm-sans/latin-400.css";
-import "@fontsource/dm-sans/latin-600.css";
-import "@fontsource/dm-sans/latin-700.css";
-import "@fontsource/source-serif-4/latin-700.css";
+import "@fontsource/instrument-sans/latin-400.css";
+import "@fontsource/instrument-sans/latin-600.css";
+import "@fontsource/instrument-sans/latin-700.css";
+import "@fontsource/martian-mono/latin-700.css";
 import "./style.css";
+import "./minimal.css";
+import "./theme.css";
 import {
   createIcons,
+  Settings,
+  Info,
+  RefreshCw,
   ShieldCheck,
   Clock,
   House,
@@ -43,12 +50,15 @@ import {
   PartyPopper,
   Users,
 } from "lucide";
-import { rat, melon } from "./art";
+import { rat, balloon } from "./art";
 import { shift } from "./dates";
 import { choices } from "./problems";
 const icons = () =>
   createIcons({
     icons: {
+      Settings,
+      Info,
+      RefreshCw,
       ShieldCheck,
       Clock,
       House,
@@ -86,7 +96,7 @@ import {
   esc,
   options,
 } from "./views.js";
-import { problemIndex } from "./classify.js";
+import { problemIndex, family } from "./classify.js";
 let section = 1,
   lookup = problemIndex(),
   photoVersion = 0;
@@ -102,10 +112,39 @@ let u,
   site = "Todos",
   pool = [],
   remote = [],
-  page = 0,
+  page = 5,
   photo = "",
   timer;
-const tabs = ["Hoje", "Calendário", "Ranking", "Perfil", "Turma"];
+// System theme unless the person picked one on this device.
+const night = window.matchMedia?.("(prefers-color-scheme: dark)");
+function theme(next) {
+  let pref = "system";
+  try {
+    if (next) localStorage.setItem("theme", next);
+    pref = localStorage.getItem("theme") || pref;
+  } catch {
+    pref = next || pref;
+  }
+  const dark = pref === "dark" || (pref === "system" && night?.matches);
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("meta[name=theme-color]").content = dark ? "#241a33" : "#ffffff";
+  return pref;
+}
+theme();
+night?.addEventListener?.("change", () => theme());
+// One-line tips, shown once per account on this device.
+function tip(key, text) {
+  try {
+    const seen = localStorage.getItem("tips:" + u.login) || "";
+    if (seen.split(",").includes(key)) return "";
+  } catch {
+    return "";
+  }
+  return `<button class="tip" data-do="tip" data-key="${key}">${say(text, "span")}${icon("x")}</button>`;
+}
+// While true, the tutorial lets the person use the normal screens.
+let roaming = false;
+const tabs = ["Hoje", "Calendário", "Ranking", "Perfil", "Turma", "Solução"];
 let mode = 1,
   search = "",
   attempt,
@@ -114,6 +153,8 @@ let mode = 1,
   profilePage = 3,
   previousPage = -1;
 const positions = new Map();
+let draft = null,
+  teamPhoto = "";
 function changePage(next) {
   positions.set(page, window.scrollY);
   page = next;
@@ -126,16 +167,16 @@ function remember(q) {
   opened = q;
   try {
     if (q)
-      sessionStorage.setItem(
+      localStorage.setItem(
         "opened:" + u.login,
         JSON.stringify({ title: q.title, today }),
       );
-    else sessionStorage.removeItem("opened:" + u.login);
+    else localStorage.removeItem("opened:" + u.login);
   } catch {}
 }
 function restore() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem("opened:" + u.login));
+    const saved = JSON.parse(localStorage.getItem("opened:" + u.login));
     if (saved?.today === today)
       opened = pool.find((q) => q.title === saved.title);
   } catch {}
@@ -160,15 +201,19 @@ function scene() {
   const returning = h.losses.length && count > 0 && count < 3;
   const text = {
     done: returning
-      ? "Retomada · " + count + " de 3 dias"
-      : "Meta de hoje batida!",
-    risk: "Em risco · treine até 0h",
-    safe: "Ontem protegido",
+      ? "Voltando! " + count + " de 3 dias"
+      : daily(["Tá pago por hoje!", "Accepted do dia!", "Meta batida!"]),
+    risk: "Corre! TLE à meia-noite",
+    safe: "O escudo salvou ontem!",
     pending: lost
-      ? "Recomece com 3 dias"
+      ? "Bora voltar? Meta: 3 dias"
       : count
-        ? "Falta treinar hoje"
-        : "Comece hoje!",
+        ? daily([
+            "Falta o de hoje",
+            "Cadê o AC de hoje?",
+            "O rato tá esperando",
+          ])
+        : "Bora pro primeiro?",
   }[st];
   const mood =
     st === "done"
@@ -180,15 +225,18 @@ function scene() {
           : lost
             ? "lost"
             : "typing";
-  return `<div class="scene ${st} ${mood} ${!count ? "zero" : ""}"><div><small>${icon(st === "safe" ? "shield-check" : st === "risk" ? "clock" : "flame")} SEQUÊNCIA</small><h1>${count} ${plural(count)}</h1><span>${text}</span></div>${rat}</div>
- <div class="progressLine"><span>Recorde · ${h.best} d</span><span>${h.active} ativos</span><button data-do="shields">${icon("shield-check")} ${h.balance}/2</button></div>`;
+  const shield = h.balance || h.active >= 7;
+  return `<div class="scene ${st} ${mood} ${!count ? "zero" : ""}"><div><h1>${count}<small>${icon(st === "safe" ? "shield-check" : st === "risk" ? "clock" : "flame")}${plural(count)}</small></h1><span>${text}</span></div>${rat}</div>
+ ${h.active ? `<div class="progressLine"><span>Recorde · ${h.best}</span>${shield ? `<button data-do="shields" aria-label="${h.balance} de 2 escudos">${icon("shield-check").repeat(h.balance) || icon("shield-check") + " 0"}</button>` : ""}</div>` : ""}`;
 }
+const colorOf = (d) =>
+  family(u.logs.find((l) => l.credited && l.date === d).category);
 function weekCell(d) {
   const kept = u.habit.protectedDays.includes(d);
   return kept
     ? icon("shield-check")
     : days.has(d)
-      ? icon("check")
+      ? balloon(colorOf(d))
       : Number(d.slice(-2));
 }
 function shielded(d) {
@@ -202,6 +250,8 @@ const label = (d) =>
     year: "numeric",
     timeZone: "UTC",
   });
+// Lines seen every day rotate so the joke does not wear out.
+const daily = (list) => list[Number(today.slice(-2)) % list.length];
 const plural = (n) => (n === 1 ? "dia" : "dias");
 let report, inviteTeam;
 const inviteKey = () => location.hash.match(/^#convite=([a-f0-9]{48})$/)?.[1];
@@ -241,7 +291,7 @@ async function welcome() {
     inviteTeam = data.team;
     update(await api("me"));
     modal(
-      "Você recebeu um convite",
+      "Chegou convite!",
       invitation(
         u.board.find((a) => a.login === data.login),
         data.team,
@@ -282,7 +332,9 @@ async function api(route, body) {
           body: JSON.stringify(body),
         }
       : {},
-  );
+  ).catch(() => {
+    throw Error("Sem conexão com o servidor");
+  });
   const data = await res.json();
   if (res.status === 401 && u) {
     signOut();
@@ -308,33 +360,34 @@ function update(user) {
   p =
     pool.find((q) => q.title === p?.title) ||
     opened ||
-    recommend(pool, u.rating, mode);
+    recommend(pool, u.rating, u.tour ? 0 : mode);
   render();
 }
 const weekNames = ["S", "T", "Q", "Q", "S", "S", "D"];
 function home() {
   const done = days.has(today);
   const start = monday(today);
-  return `<section class="hero">${scene()}
+  const started = p && opened?.title === p.title;
+  return `${u.habit.balance ? tip("shield", "Escudo! Segura um dia de folga") : ""}<section class="hero">${scene()}
  <button aria-label="Abrir calendário" class="week" data-do="1">${weekNames
    .map((w, i) => {
      const d = shift(start, i);
-     return `<span class="${d === today ? "now" : ""}">${w}<b class="${shielded(d) ? "kept" : days.has(d) ? "hit" : ""}">${weekCell(d)}</b></span>`;
+     return `<span class="${d === today ? "now" : ""}"><b class="${shielded(d) ? "kept" : days.has(d) ? "hit" : ""}">${weekCell(d)}</b>${w}</span>`;
    })
    .join("")}</button></section>
- <div class="heading"><h2>${done ? "Treino extra" : "Desafio do dia"}</h2><button data-do="swap">${icon("shuffle")} Trocar</button></div>
+ <div class="heading"><h2>${done ? "Saideira?" : "Desafio do dia"}</h2><button data-do="swap">${icon("shuffle")} Trocar</button></div>
  <div class="switch modes">${["Aquecimento", "Treino", "Desafio"].map((m, i) => `<button data-do="mode" data-i="${i}" class="${i === mode ? "active" : ""}">${m}</button>`).join("")}</div>
  ${opened && opened.title !== p?.title ? `<button class="center" data-do="resumeOpened">Retomar · ${esc(opened.name)}</button>` : ""}
- ${u.practice.length || u.logs.some((l) => l.reviewOn && l.reviewOn <= today) ? '<button class="center" data-do="study">Ver tentativas e revisões</button>' : ""}
+ ${u.practice.length || u.logs.some((l) => l.reviewOn && l.reviewOn <= today) ? '<button class="center" data-do="study">Abrir caderno</button>' : ""}
  ${
    p
-     ? `<section class="card challenge"><div class="row"><div class="art">${p.name === "Watermelon" ? melon : icon("code-xml")}</div><div><small>${esc(p.s)} · ${p.id}</small><h3>${esc(p.name)}</h3></div></div>
+     ? `<section class="card challenge"><div class="row">${balloon(family(p.tag))}<div><small>${esc(p.s)} · ${p.id}</small><h3>${esc(p.name)}</h3></div></div>
  <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} +10 XP</span></div>
- <a data-do="open" class="external" target="_blank" rel="noopener" href="${p.url}">Abrir no ${p.s} ${icon("arrow-up-right")}</a></section>`
-     : "<p>Você terminou esta seleção. Troque de plataforma ou registre outro exercício.</p>"
+ <a data-do="open" class="${started ? "external" : "primary"}" target="_blank" rel="noopener" href="${p.url}">${started ? "Abrir de novo" : "Resolver"} ${icon("arrow-up-right")}</a>
+ <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
+     : "<p>Zerou a lista! Troque de plataforma</p>"
  }
- <button class="primary" data-do="proof">${icon("camera")} Registrar solução</button>
- <button class="center" data-do="other">Resolvi outro problema</button>`;
+`;
 }
 function calendar() {
   const start = (date(month).getUTCDay() + 6) % 7,
@@ -342,41 +395,84 @@ function calendar() {
   let cells = "<span></span>".repeat(start);
   for (let d = month; d.slice(0, 7) === month.slice(0, 7); d = shift(d, 1)) {
     const has = logs.some((l) => l.date === d);
-    cells += `<button aria-label="${br(d)} ${shielded(d) ? "protegido" : days.has(d) ? "treinado" : has ? "histórico" : ""}" class="${shielded(d) ? "kept" : days.has(d) ? "hit" : has ? "archived" : ""} ${d === today ? "current" : ""}" data-do="date" data-day="${d}" ${has || shielded(d) ? "" : "disabled"}>${shielded(d) ? icon("shield-check") : Number(d.slice(-2))}</button>`;
+    cells += `<button aria-label="${br(d)} ${shielded(d) ? "protegido" : days.has(d) ? "treinado" : has ? "histórico" : ""}" class="${shielded(d) ? "kept" : days.has(d) ? "hit" : has ? "archived" : ""} ${d === today ? "current" : ""}" data-do="date" data-day="${d}" ${has || shielded(d) ? "" : "disabled"}>${shielded(d) ? icon("shield-check") : `${Number(d.slice(-2))}${days.has(d) ? balloon(colorOf(d)) : ""}`}</button>`;
   }
-  return `<button class="center" data-do="profileHome">← Voltar ao perfil</button><h1>Calendário</h1><section class="card"><div class="heading"><button aria-label="Mês anterior" data-do="prev">${icon("chevron-left")}</button><strong>${label(month)}</strong><button aria-label="Mês seguinte" data-do="next">${icon("chevron-right")}</button></div><div class="grid">${weekNames.map((n) => "<b>" + n + "</b>").join("")}${cells}</div></section><h2>Treinos do mês</h2><p>${new Set(logs.filter((l) => l.credited).map((l) => l.date)).size} dias ativos · ${logs.filter((l) => l.credited).length * 10} XP</p><p class="hint">✓ Treinado · Escudo = protegido · Contorno pontilhado = só histórico</p>${logs.map((l) => `<button class="line" data-do="view" data-id="${l.n}"><span>${l.date.slice(-2)} · ${esc(l.title)}<em>${esc(l.category)} · ${l.verifiedBy ? "Verificado" : "Declarado com foto"}${l.credited ? "" : " · Histórico"}</em></span> ${icon(l.hasPhoto ? "camera" : "check")}</button>`).join("") || "<p>Seus registros vão aparecer aqui.</p>"}`;
+  return `<button class="center" data-do="profileHome">← Perfil</button><h1>Calendário</h1><section class="card"><div class="heading"><button aria-label="Mês anterior" data-do="prev">${icon("chevron-left")}</button><strong>${label(month)}</strong><button aria-label="Mês seguinte" data-do="next">${icon("chevron-right")}</button></div><div class="grid">${weekNames.map((n) => "<b>" + n + "</b>").join("")}${cells}</div></section><h2>Treinos do mês</h2><p>${new Set(logs.filter((l) => l.credited).map((l) => l.date)).size} dias ativos · ${logs.filter((l) => l.credited).length * 10} XP</p>${logs.map((l) => `<button class="line" data-do="view" data-id="${l.n}"><span>${l.date.slice(-2)} · ${esc(l.title)}<em>${esc(l.category)} · ${l.verifiedBy ? "Verificado" : "Foto"}${l.credited ? "" : " · Histórico"}</em></span> ${icon(l.hasPhoto ? "camera" : "check")}</button>`).join("") || "<p>Mês zerado por enquanto</p>"}`;
 }
 function ranking() {
-  return community(u, page === 4 ? section : 0, {
+  const list = community(u, page === 4 ? section : 0, {
     ...filter,
     ...bounds(today),
   });
+  return (
+    (page === 4
+      ? tip("turma", "Chame mais dois ratos!")
+      : tip("ranking", "Aqui sobe quem aparece mais!")) + list
+  );
+}
+function menuItem(action, label, svg) {
+  return `<button class="menuItem" data-do="${action}">${icon(svg)}<span>${label}</span>${icon("chevron-right")}</button>`;
 }
 function profile() {
-  return `<div class="heading"><h1>Perfil</h1><button data-do="logout">Sair</button></div>
-${u.admin ? '<button class="external space" data-do="admin">Painel do administrador</button>' : u.canClaim ? '<button class="external space" data-do="claim">Ativar meu acesso de administrador</button>' : ""}
-<div class="switch"><button data-do="1">Calendário</button><button data-do="study">Caderno</button><button data-do="week">Resumo</button></div>
-${identity(u.board.find((a) => a.me))}
-<button class="external" data-do="titles">Títulos e conquistas</button>
-<div class="switch"><button data-do="goFriends">Amigos</button><button data-do="goTeam">Minha equipe</button></div>
-<section class="card"><small>${icon("star")} ${u.logs.filter((l) => l.credited).length * 10} XP · ${days.size} DIAS ATIVOS</small><h2>${count >= 30 ? "Maratonista" : count >= 7 ? "Uma semana firme" : days.size ? "Primeiro passo" : "Primeira conquista"}</h2>${!days.size ? "Registre sua primeira solução." : count < 7 ? "Próxima meta · 7 dias seguidos" : count < 30 ? "Próxima meta · 30 dias seguidos" : "30 dias de treino conquistados!"}</section>
- <button class="center" data-do="feedback">Feedback e GitHub ↗</button><form id="profile"><label>Seu nome no ranking<input required name="name" maxlength="24" value="${esc(u.name)}"></label>
- <label>Perfil do Codeforces (opcional)<input name="handle" autocapitalize="none" placeholder="https://codeforces.com/profile/…" value="${u.handle ? esc(cfUrl(u)) : ""}"></label>
-${u.verified ? '<p class="verified">✓ Propriedade confirmada</p>' : u.handle ? '<button type="button" data-do="verify" class="external">Confirmar conta do Codeforces</button>' : '<p class="hint">Salve o usuário para confirmar sua conta.</p>'}
-<label>Foto pública<select name="picture"><option value="cf">Foto do Codeforces</option><option value="rat" ${u.handle && !u.avatar ? "selected" : ""}>Ratinho do CodeRats</option></select></label>
- <label>Rating de treino<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"></label>
- <p>Comece com 800 se for iniciante. Ao salvar, o rating público do Codeforces tem prioridade, se disponível. Os níveis de AtCoder e beecrowd são estimativas.</p>
- <button class="primary">Salvar perfil</button></form><button class="center" data-do="bell">${icon("bell")} Lembrete diário</button>`;
+  return `<div class="pageHead"><h1>Perfil</h1><button data-do="settings" aria-label="Configurações">${icon("settings")}</button></div>
+ ${identity(u.board.find((a) => a.me))}
+ <section class="profileMenu">${menuItem("1", "Calendário", "calendar-days")}${menuItem("study", "Caderno", "code-xml")}${menuItem("week", "Resumo semanal", "chart-no-axes-column")}${menuItem("titles", "Conquistas", "trophy")}</section>`;
+}
+function settings() {
+  const now = theme();
+  return `<div class="switch" role="group" aria-label="Tema">${[
+    ["system", "Auto"],
+    ["light", "Claro"],
+    ["dark", "Escuro"],
+  ]
+    .map(
+      ([v, t]) =>
+        `<button data-do="theme" data-v="${v}" aria-pressed="${now === v}" class="${now === v ? "active" : ""}">${t}</button>`,
+    )
+    .join("")}</div>
+ ${menuItem("editProfile", "Editar perfil", "user-round")}
+ ${u.handle && !u.verified ? menuItem("verify", "Confirmar Codeforces", "shield-check") : ""}
+ ${menuItem("bell", "Lembretes", "bell")}
+ ${menuItem("tourAgain", "Ver tutorial", "party-popper")}
+ ${menuItem("feedback", "Feedback e GitHub", "star")}
+ ${u.admin ? menuItem("admin", "Painel do administrador", "chart-no-axes-column") : u.canClaim ? menuItem("claim", "Ativar administrador", "shield-check") : ""}
+ <button class="center" data-do="logout">Sair da conta</button>`;
+}
+function editProfile() {
+  return `<form id="profile"><label>Nome<input required name="name" maxlength="24" value="${esc(u.name)}"></label>
+ <label>Codeforces<input name="handle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.handle)}"></label>
+ <label>Foto<select name="picture"><option value="cf">Codeforces</option><option value="rat" ${u.handle && !u.avatar ? "selected" : ""}>Ratinho</option></select></label>
+ <label>Rating<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"></label>
+ <button class="primary">Salvar</button></form>`;
+}
+function registration() {
+  if (u.tour)
+    return `${say("Cole o problema e mande a foto!")}<div id="formSlot"></div>`;
+  return `<div class="entry"><div><h1>${days.has(today) ? "Mais um?" : "Resolveu?"}</h1><button data-do="1" class="fire">${icon("flame")}${count} ${plural(count)}</button></div>${rat}</div>
+ <div id="formSlot"></div>
+ <button class="suggestLink" data-do="0">${days.has(today) ? "Saideira?" : "Desafio do dia"} ${icon("chevron-right")}</button>`;
+}
+function navigation(coach) {
+  const pending = u.board.filter((a) => a.relation === "received").length;
+  return `<nav class="${coach ? "coach" : ""}">${[0, 2, -1, 4, 3].map((i) => (i === -1 ? `<button class="register ${page === 5 ? "active" : ""} ${coach ? "pulse" : ""}" data-do="quick">${icon("plus")}Registrar</button>` : `<button ${coach ? "disabled" : ""} data-do="${i}" class="${page === i || (page === 1 && i === 3) ? "active" : ""}">${icon(["house", "", "trophy", "user-round", "users"][i])}${tabs[i]}${i === 4 && pending ? `<b class="notice">${pending}</b>` : ""}</button>`)).join("")}</nav>`;
 }
 function render() {
+  if (u.tour && !roaming) {
+    previousPage = -1;
+    app.innerHTML =
+      tour(u.tour, opened || p) + (u.tour === 3 ? navigation(true) : "");
+    icons();
+    return;
+  }
   const changed = previousPage !== page;
   previousPage = page;
-  const pending = u.board.filter((a) => a.relation === "received").length;
   app.innerHTML = `<header><button data-do="0">${icon("square-terminal")}CodeRats</button><button aria-label="Lembrete" data-do="bell">${icon("bell")}</button></header>
 
- <main class="${changed ? "enter" : ""}">${[home, calendar, ranking, profile, ranking][page]()}</main>
+ <main class="${changed ? "enter" : ""}">${[home, calendar, ranking, profile, ranking, registration][page]()}</main>
 
- <nav>${[0, 2, -1, 4, 3].map((i) => (i === -1 ? `<button class="register" data-do="quick">${icon("plus")}Registrar</button>` : `<button data-do="${i}" class="${page === i || (page === 1 && i === 3) ? "active" : ""}">${icon(["house", "", "trophy", "user-round", "users"][i])}${tabs[i]}${i === 4 && pending ? `<b class="notice">${pending}</b>` : ""}</button>`)).join("")}</nav>`;
+ ${navigation()}`;
+
+  if (page === 5) mountForm();
   icons();
   if ($("#search") && search) {
     $("#search").value = search;
@@ -385,6 +481,7 @@ function render() {
 }
 function modal(title, body) {
   document.body.append(document.querySelector("output"));
+  dialog.classList.remove("party");
   dialog.classList.toggle("expanded", title === "Painel do administrador");
   dialog.innerHTML = `<div class="heading"><h2>${title}</h2><button data-do="close" aria-label="Fechar">${icon("x")}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
@@ -399,60 +496,103 @@ function infer() {
   const q = lookup(value);
   const select = f.elements.category;
   if (!select.dataset.manual) select.value = q?.tag || "";
-  $("#match").textContent = q
-    ? q.title +
-      " · " +
-      (q.r || "Nível livre") +
-      " · " +
-      [...new Set([q.tag, ...q.tags])].join(", ")
-    : "Ex.: 4A, ABC086 A ou beecrowd 1001. Se não encontrarmos, escolha a categoria.";
+  // The category list only shows up when the problem is unknown.
+  select.hidden = q
+    ? !select.dataset.manual
+    : !value || !select.dataset.settled;
+  const tag = select.value || q?.tag;
+  $("#found").hidden = !q;
+  $("#found").innerHTML = q
+    ? `${balloon(family(tag))}<div><b>${esc(q.name)}</b><em>${esc(tag)}${q.r ? " · " + q.r : ""}</em></div>${select.hidden ? '<button type="button" data-do="recat">Trocar</button>' : ""}`
+    : "";
 }
 function evidence() {
   const f = $("#log");
   if (!f) return;
   const canSkip = accepted && u.verified;
   $("#evidence").textContent =
-    (accepted
-      ? "Aceite de " +
-        br(accepted.date) +
-        (accepted.date !== today
-          ? " · Só histórico, sem XP ou sequência. "
-          : " · Hoje. ")
-      : "") +
-    (canSkip
-      ? "Conta confirmada. Foto opcional."
-      : "Foto obrigatória. Só você vê a imagem.");
+    accepted && accepted.date !== today
+      ? "Aceite de " + br(accepted.date) + " · Só histórico"
+      : canSkip
+        ? "✓ AC confirmado · foto opcional"
+        : "";
   const btn = f.querySelector(".primary");
   btn.disabled = !canSkip && !photo;
   btn.textContent =
     accepted && accepted.date !== today
       ? "Guardar no histórico"
-      : "Concluir treino · +10 XP";
+      : "Registrar · +10 XP";
 }
-function proof(other, custom) {
-  track("view", "Solução");
+function mountForm() {
+  const slot = $("#formSlot");
+  if (draft) {
+    slot.append(draft);
+    const recentButton = draft.querySelector('[data-do="recent"]');
+    if (recentButton) recentButton.hidden = !u.handle;
+    evidence();
+    return;
+  }
+  slot.innerHTML = proofForm(opened, true);
+  slot.querySelector('[data-do="recent"]').hidden = !u.handle;
+  draft = $("#log");
   attempt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
   track("form", attempt);
   accepted = null;
   photo = "";
-  const q = custom || (other ? null : p);
-  modal("Registrar solução", proofForm(q, u.handle));
   infer();
-  if (q?.category && !$("#log").elements.category.value)
-    $("#log").elements.category.value = q.category;
   evidence();
-  const known = q && lookup(q.title);
-  if (known?.s === "Codeforces" && u.handle) loadAccepts($("#log"), known.id);
+  if (opened?.s === "Codeforces" && u.handle) loadAccepts(draft, opened.id);
+}
+function resetDraft() {
+  draft = null;
+  accepted = null;
+  photo = "";
+  attempt = null;
+}
+function proof(other, custom) {
+  const q = custom || (other ? null : p);
+  if (dialog.open) dialog.close();
+  if (
+    q &&
+    draft &&
+    draft.elements.title.value !== q.title &&
+    draft.elements.title.value.trim() &&
+    photo
+  ) {
+    changePage(5);
+    toast("Termine este registro primeiro");
+    return;
+  }
+
+  changePage(5);
+  if (q) {
+    const f = $("#log");
+    f.elements.title.value = q.title;
+    accepted = null;
+    delete f.elements.category.dataset.manual;
+    f.elements.category.dataset.settled = "1";
+    infer();
+    evidence();
+    if (!f.elements.category.value && q.category)
+      f.elements.category.value = q.category;
+    const known = lookup(q.title);
+    if (known?.s === "Codeforces" && u.handle) loadAccepts(f, known.id);
+  }
 }
 async function loadAccepts(form, code) {
   const target = $("#matches");
   if (!target) return;
-  target.textContent = "Conferindo aceites…";
+  target.textContent = "Perguntando pro Codeforces…";
   try {
     const list = await api("recent");
-    if (!form.isConnected) return;
+    if (
+      !form.isConnected ||
+      form !== draft ||
+      (code && lookup(form.elements.title.value)?.id !== code)
+    )
+      return;
     const matches = code ? list.filter((a) => a.code === code) : list;
     target.innerHTML =
       matches
@@ -461,28 +601,31 @@ async function loadAccepts(form, code) {
             `<button class="line" type="button" data-do="pick" data-code="${esc(a.code)}" data-date="${a.date}" data-id="${a.id}">${esc(a.code + " · " + a.name)} · ${br(a.date)}</button>`,
         )
         .join("") ||
-      '<p class="hint">Sem aceite correspondente nas últimas 100 submissões.</p>';
+      `<p class="hint">Nenhum AC ${code ? "desse problema " : ""}nas últimas 100 submissões</p>`;
     if (code && matches.length) target.querySelector("button").click();
   } catch (e) {
     if (form.isConnected)
-      target.textContent = "Falha ao consultar o Codeforces. Tente novamente.";
+      target.textContent = "O Codeforces não respondeu, tente de novo";
   }
 }
 document.addEventListener("input", (e) => {
   if (e.target.matches("#log [name=title]")) {
     accepted = null;
+    $("#matches").innerHTML = "";
     delete $("#log").elements.category.dataset.manual;
     infer();
     evidence();
   }
-  if (e.target.matches("#log select[name=category]"))
+  if (e.target.matches("#log select[name=category]")) {
     e.target.dataset.manual = "1";
+    infer();
+  }
   if (e.target.id === "search") {
     search = e.target.value;
     const rows = [...document.querySelectorAll("main .player")];
     rows.forEach(
       (r) =>
-        (r.hidden = !r.textContent
+        (r.hidden = !(r.dataset.search || r.textContent)
           .toLowerCase()
           .includes(e.target.value.toLowerCase().trim())),
     );
@@ -498,6 +641,11 @@ document.addEventListener(
 );
 document.addEventListener("change", async (e) => {
   const t = e.target;
+  if (t.id === "problem") {
+    t.form.elements.category.dataset.settled = "1";
+    infer();
+    return;
+  }
   if (t.id === "problemOrder") {
     $("#problemRows").innerHTML = problemTable(report, t.selectedIndex === 1);
     return;
@@ -508,6 +656,11 @@ document.addEventListener("change", async (e) => {
   }
   if (t.id === "range" || t.id === "groupBy") {
     if (t.id === "range") {
+      if (t.value === "Intervalo") {
+        t.value = filter.mode;
+        action("dates", t);
+        return;
+      }
       filter.mode = t.value;
       filter.anchor = "";
       filter.end = "";
@@ -521,7 +674,8 @@ document.addEventListener("change", async (e) => {
   const version = ++photoVersion;
   const file = e.target.files[0],
     form = e.target.form;
-  photo = "";
+  if (form.id === "team") teamPhoto = "";
+  else photo = "";
   form.querySelector(".primary").disabled = true;
   form.querySelector("img").hidden = true;
   if (!file) return;
@@ -539,12 +693,14 @@ document.addEventListener("change", async (e) => {
       file !== e.target.files[0]
     )
       return;
-    photo = c.toDataURL("image/jpeg", 0.85);
-    Object.assign(form.querySelector("img"), { src: photo, hidden: false });
+    const src = c.toDataURL("image/jpeg", 0.85);
+    if (form.id === "team") teamPhoto = src;
+    else photo = src;
+    Object.assign(form.querySelector("img"), { src, hidden: false });
     form.querySelector(".primary").disabled = false;
   } catch {
     track("error", "Imagem 0:0");
-    toast("Use uma imagem JPG ou PNG válida.");
+    toast("Essa imagem não abriu, use JPG ou PNG");
   }
 });
 async function action(a, b) {
@@ -555,8 +711,73 @@ async function action(a, b) {
     render();
     return;
   }
+  if (a === "theme") {
+    theme(b.dataset.v);
+    return modal("Configurações", settings());
+  }
+  if (a === "tip") {
+    try {
+      const key = "tips:" + u.login;
+      localStorage.setItem(
+        key,
+        [localStorage.getItem(key), b.dataset.key].filter(Boolean).join(),
+      );
+    } catch {}
+    b.remove();
+    return;
+  }
+  if (a === "recat") {
+    const select = $("#log").elements.category;
+    select.dataset.manual = "1";
+    infer();
+    select.focus();
+    return;
+  }
+  if (a === "tourLevel") {
+    b.disabled = true;
+    const user = await api("tour", { step: 2, level: Number(b.dataset.i) });
+    p = null;
+    return update(user);
+  }
+  if (a === "tourOpen") {
+    remember(p);
+    track("open", p.title);
+    return update(await api("tour", { step: 3 }));
+  }
+  if (a === "tourReady") {
+    roaming = true;
+    page = 5;
+    return update(await api("tour", { step: 3 }));
+  }
+  if (a === "tourSkip") {
+    page = 5;
+    return update(await api("tour", { step: 0 }));
+  }
+  if (a === "tourAgain") {
+    dialog.close();
+    roaming = false;
+    return update(await api("tour", { step: 2 }));
+  }
   if (a === "profileHome") return changePage(3);
-  if (a === "quick") return proof(!opened, opened);
+  if (a === "settings") return modal("Configurações", settings());
+  if (a === "editProfile") return modal("Editar perfil", editProfile());
+  if (a === "rankingInfo")
+    return modal(
+      "Ranking",
+      "<p>Sobe quem treina em mais dias, e as soluções desempatam</p><p>A equipe soma os treinos de quem está nela, até os de antes de entrar</p><p>XP e sequência são sempre totais</p>",
+    );
+  if (a === "dates") {
+    const d = bounds(today),
+      custom = b.id === "range" || filter.mode === "Intervalo";
+    return modal(
+      "Período",
+      `<form id="dates"><label>${custom ? "De" : "Data"}<input required type="date" name="anchor" max="${today}" value="${d.anchor}"></label>${custom ? `<label>Até<input required type="date" name="end" max="${today}" value="${d.end}"></label>` : ""}<button class="primary">Aplicar</button></form>`,
+    );
+  }
+  if (a === "quick") {
+    roaming = true;
+    return proof(true, opened && !draft?.elements.title.value ? opened : null);
+  }
   if (a === "resumeOpened") return proof(false, opened);
   if (a === "resume") return proof(false, u.practice[Number(b.dataset.i)]);
   if (a === "practice") {
@@ -564,9 +785,13 @@ async function action(a, b) {
     if (!f.elements.title.reportValidity()) return;
     b.disabled = true;
     try {
-      update(await api("practice", Object.fromEntries(new FormData(f))));
+      const saved = await api("practice", Object.fromEntries(new FormData(f)));
+      resetDraft();
+      page = 0;
+      update(saved);
+      window.scrollTo(0, 0);
       dialog.close();
-      toast("Tentativa guardada no caderno.");
+      toast("Tá no caderno, a revanche vem aí!");
     } finally {
       b.disabled = false;
     }
@@ -578,7 +803,7 @@ async function action(a, b) {
     if (a === "reviewDone") modal("Caderno", study(u));
     else {
       dialog.close();
-      toast("Revisão agendada para daqui a 3 dias.");
+      toast("Revisão marcada pra daqui a 3 dias");
     }
     return;
   }
@@ -591,24 +816,24 @@ async function action(a, b) {
   if (a === "titles")
     return modal(
       "Títulos e conquistas",
-      `<p>Recorde de ${u.habit.best} dias · ${days.size} dias ativos</p><form id="titles"><label>Título público<select name="title"><option value="">Sem título</option>${u.titles.map((t) => `<option ${u.board.find((a) => a.me).titleBadge === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><p class="hint">Primeiro passo · 1 solução<br>Maratonista · 30 dias ativos<br>Centenário · 100 soluções<br>Explorador de Grafos · 20 de grafos<br>Mestre das Strings · 30 de strings<br>Especialista em DP · 25 de programação dinâmica</p><button class="primary">Exibir no ranking</button></form>`,
+      `<p>Recorde de ${u.habit.best} dias · ${days.size} dias ativos</p><form id="titles"><label>Título público<select name="title"><option value="">Sem título</option>${u.titles.map((t) => `<option ${u.board.find((a) => a.me).titleBadge === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><details><summary>Como desbloquear</summary><p class="hint">Primeiro passo · 1 solução<br>Maratonista · 30 dias ativos<br>Centenário · 100 soluções<br>Explorador de Grafos · 20 de grafos<br>Mestre das Strings · 30 de strings<br>Especialista em DP · 25 de programação dinâmica</p></details><button class="primary">Exibir no ranking</button></form>`,
     );
   if (a === "shields")
     return modal(
-      "Proteção de sequência",
-      `<h3>${u.habit.balance} de 2 proteções</h3><p>Você ganha uma a cada 7 dias de treino. Se faltar, uma proteção é usada automaticamente. O dia protegido preserva a sequência sem somar dias ativos, XP ou pontos no ranking.</p><p>${u.habit.balance === 2 ? "Reserva cheia." : "Próxima proteção em " + u.habit.untilNext + " dias ativos."}</p>`,
+      "Escudos",
+      `<h3>${u.habit.balance} de 2 escudos</h3><p>Cada 7 dias de treino valem um escudo</p><p>Faltou um dia? Ele entra sozinho e segura a sequência, mas não soma dia ativo, XP nem ranking</p><p>${u.habit.balance === 2 ? "Estoque cheio!" : "Próximo em " + u.habit.untilNext + (u.habit.untilNext === 1 ? " dia" : " dias") + " de treino"}</p>`,
     );
   if (a === "verify") {
     const { challenge } = await api("verify", { start: true });
     return modal(
       "Confirmar Codeforces",
-      `<p>Na conta <b>${esc(u.handle)}</b>, coloque este código temporariamente no campo público First name ou Last name e salve.</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://codeforces.com/settings/social" target="_blank" rel="noopener">Editar perfil no Codeforces ↗</a><p>O código vale por 30 minutos. Após confirmar, restaure seu nome original.</p><button class="primary" data-do="checkCF">Confirmar propriedade</button>`,
+      `<p>Na conta <b>${esc(u.handle)}</b>, cole este código em First name ou Last name e salve</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://codeforces.com/settings/social" target="_blank" rel="noopener">Editar perfil no Codeforces ↗</a><p>Vale por 30 minutos, e depois de confirmar você já pode voltar seu nome</p><button class="primary" data-do="checkCF">Já salvei, confirmar</button>`,
     );
   }
   if (a === "checkCF") {
     update(await api("verify", {}));
     dialog.close();
-    toast("Conta confirmada. Restaure seu nome no Codeforces.");
+    toast("Conta confirmada! Já pode voltar seu nome no Codeforces");
     return;
   }
 
@@ -621,9 +846,9 @@ async function action(a, b) {
   if (a === "claim")
     return modal(
       "Administração",
-      "<p>Vincular o único painel administrativo à conta @" +
+      "<p>Só existe um painel de administrador, e a escolha fica salva no servidor</p><p>Ligar o painel à conta @" +
         u.login +
-        '? Essa escolha fica salva no servidor.</p><button class="primary" data-do="activate">Confirmar minha conta</button>',
+        '?</p><button class="primary" data-do="activate">Confirmar minha conta</button>',
     );
   if (a === "activate") {
     update(await api("claim", {}));
@@ -663,6 +888,8 @@ async function action(a, b) {
       sceneNode.classList.add("cube");
     }
     track("open", p.title);
+    // Let the link open before the buttons swap places.
+    setTimeout(() => u && page === 0 && render(), 400);
     return;
   }
   if (a === "roster") {
@@ -670,7 +897,7 @@ async function action(a, b) {
     return modal(esc(members[0].team), members.map((v) => person(v)).join(""));
   }
   if (a === "create" || a === "editTeam") {
-    photo = "";
+    teamPhoto = "";
     return modal(
       a === "create" ? "Criar equipe" : "Editar equipe",
       teamForm(
@@ -683,7 +910,7 @@ async function action(a, b) {
     const team = a === "shareTeam",
       invite = await api("invite", { make: team ? "team" : "friend" });
     return modal(
-      team ? "Convidar para a equipe" : "Convite de amizade",
+      team ? "Chame pro trio" : "Chame a galera",
       share(
         u.board.find((v) => v.me),
         team,
@@ -699,7 +926,7 @@ async function action(a, b) {
       else if (!document.execCommand("copy")) throw Error();
       toast("Link copiado!");
     } catch {
-      toast("Link selecionado. Use a opção Copiar do celular.");
+      toast("Link selecionado, agora toque em Copiar");
     }
     return;
   }
@@ -712,11 +939,12 @@ async function action(a, b) {
     }
     history.replaceState(null, "", location.pathname);
     dialog.close();
-    if (a === "acceptLink") toast("Convite aceito!");
+    if (a === "acceptLink") toast("Convite aceito, bora treinar!");
     return;
   }
   if (a === "section" || a === "goFriends" || a === "goTeam") {
     section = a === "section" ? Number(b.dataset.i) : a === "goFriends" ? 1 : 2;
+
     if (!section) {
       section = 1;
       changePage(2);
@@ -740,15 +968,16 @@ async function action(a, b) {
     dialog.close();
     toast(
       b.dataset.action === "request"
-        ? "Pedido enviado."
+        ? "Pedido enviado!"
         : b.dataset.action === "accept"
-          ? "Amizade confirmada!"
-          : "Lista atualizada.",
+          ? "Agora vocês são amigos!"
+          : "Lista atualizada",
     );
     return;
   }
   if (a === "recent") {
     const f = $("#log");
+
     return loadAccepts(
       f,
       f.elements.title.readOnly ? lookup(f.elements.title.value)?.id : null,
@@ -759,6 +988,7 @@ async function action(a, b) {
     accepted = { id: Number(b.dataset.id), date: b.dataset.date };
     if (!f.elements.title.readOnly) f.elements.title.value = b.dataset.code;
     $("#matches").innerHTML = "";
+    f.elements.category.dataset.settled = "1";
     infer();
     evidence();
     return;
@@ -776,18 +1006,17 @@ async function action(a, b) {
   else if (a === "swap") {
     modal(
       "Trocar desafio",
-      `<p>Escolha uma plataforma para receber outra sugestão perto do seu rating de ${u.rating}.</p>` +
-        ["Todos", "Codeforces", "AtCoder", "beecrowd"]
-          .map(
-            (s) =>
-              `<button class="line" data-do="choose" data-site="${s}">${s} ${icon("chevron-right")}</button>`,
-          )
-          .join(""),
+
+      ["Todos", "Codeforces", "AtCoder", "beecrowd"]
+        .map(
+          (s) =>
+            `<button class="line" data-do="choose" data-site="${s}">${s} ${icon("chevron-right")}</button>`,
+        )
+        .join(""),
     );
   } else if (a === "choose") {
     const next = choices(u, b.dataset.site, remote);
-    if (!next.length)
-      return toast("Seleção concluída. Escolha outra plataforma.");
+    if (!next.length) return toast("Você zerou essa! Escolha outra plataforma");
     site = b.dataset.site;
     pool = next;
     p = recommend(pool, u.rating, mode, p?.title);
@@ -796,7 +1025,7 @@ async function action(a, b) {
   } else if (a === "bell")
     modal(
       "Lembrete diário",
-      `<form id="alarm"><p>Escolha um horário e importe o arquivo na agenda do celular para receber um alerta todos os dias.</p><label>Horário<input type="time" name="time" required value="19:00"></label><button class="primary">Baixar lembrete (.ics)</button></form>`,
+      `<form id="alarm"><p>Baixe e abra na agenda do celular, que o rato te cutuca todo dia</p><label>Horário<input type="time" name="time" required value="19:00"></label><button class="primary">Baixar lembrete</button></form>`,
     );
   else if (a === "prev" || a === "next") {
     month = shift(month, a === "prev" ? -1 : 31).slice(0, 7) + "-01";
@@ -826,11 +1055,11 @@ async function action(a, b) {
     );
   else if (a === "refresh") {
     update(await api("me"));
-    toast("Ranking atualizado.");
+    toast("Ranking atualizado");
   } else if (a === "leave")
     modal(
       "Sair da equipe?",
-      `<p>Seu histórico pessoal será mantido. Se você for o último integrante, o código deixará de funcionar.</p><button class="primary" data-do="confirm">Sair</button>`,
+      `<p>Seus treinos continuam com você</p><p>Se você for a última pessoa, a equipe acaba e o código para de funcionar</p><button class="primary" data-do="confirm">Sair</button>`,
     );
   else if (a === "confirm") {
     update(await api("room", { leave: true }));
@@ -851,19 +1080,21 @@ document.addEventListener("submit", async (e) => {
     if (f.id === "titles") {
       update(await api("title", data));
       dialog.close();
-      toast("Título atualizado.");
+      toast("Título atualizado!");
     } else if (f.id === "dates") {
-      if (filter.mode === "Intervalo" && data.anchor > data.end)
-        throw Error("Escolha uma data final após a inicial.");
+      if (data.end && data.anchor > data.end)
+        throw Error("A data final não pode vir antes da inicial");
+      if (data.end) filter.mode = "Intervalo";
       filter.anchor = data.anchor;
       filter.end = data.end || "";
       update(await api("me"));
+      dialog.close();
     } else if (f.id === "team") {
       update(
         await api("room", {
           [data.mode]: true,
           name: data.name,
-          badge: photo,
+          badge: teamPhoto,
           remove: !!data.remove,
         }),
       );
@@ -871,9 +1102,10 @@ document.addEventListener("submit", async (e) => {
     } else if (f.id === "feedback") {
       await api("feedback", data);
       dialog.close();
-      toast("Obrigado pelo feedback!");
+      toast("Valeu pelo feedback!");
     } else if (["register", "login"].includes(f.id)) {
       const account = await api(f.id, data);
+      roaming = false;
       update(account);
       welcome();
       loadCatalog();
@@ -881,7 +1113,7 @@ document.addEventListener("submit", async (e) => {
     } else if (f.id.startsWith("edit")) {
       update(await api("category", data));
       dialog.close();
-      toast("Categoria atualizada.");
+      toast("Categoria atualizada");
     } else if (f.id === "alarm") {
       const start =
         today.replaceAll("-", "") + "T" + data.time.replace(":", "") + "00";
@@ -897,12 +1129,12 @@ document.addEventListener("submit", async (e) => {
         "DTSTART:" + start,
         "DURATION:PT15M",
         "RRULE:FREQ=DAILY",
-        "SUMMARY:CodeRats · Hora do desafio",
+        "SUMMARY:CodeRats · Hora do balão",
         "URL:" + location.origin,
         "BEGIN:VALARM",
         "TRIGGER:PT0M",
         "ACTION:DISPLAY",
-        "DESCRIPTION:Resolva um exercício hoje!",
+        "DESCRIPTION:Bora pro problema de hoje!",
         "END:VALARM",
         "END:VEVENT",
         "END:VCALENDAR",
@@ -915,15 +1147,15 @@ document.addEventListener("submit", async (e) => {
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       dialog.close();
     } else if (f.id === "log") {
-      if (!photo && !(accepted && u.verified))
-        throw Error("Escolha uma imagem.");
+      if (!photo && !(accepted && u.verified)) throw Error("Faltou a foto");
       const rank = () => u.board.findIndex((a) => a.me) + 1;
       const before = {
         rank: rank(),
-        count,
+        done: days.has(today),
+        tour: u.tour,
         xp: u.board.find((a) => a.me).all * 10,
       };
-      b.textContent = "Salvando…";
+      b.textContent = "Enchendo o balão…";
       const updated = await api("log", {
         ...data,
         photo,
@@ -931,19 +1163,31 @@ document.addEventListener("submit", async (e) => {
         submission: accepted?.id,
       });
       const log = updated.logs.find((l) => l.attempt === attempt);
+      resetDraft();
+      page = 0;
       update(updated);
+      window.scrollTo(0, 0);
       if (opened?.title === log?.title) remember(null);
       photo = "";
       const after = u.board.find((a) => a.me).all * 10;
-      const first = count > before.count;
-      modal(
-        log?.credited ? "Parabéns! +10 XP" : "Guardado no histórico",
-        log?.credited
-          ? `<div class="reward">${rat}<h2>${icon("flame")} ${before.count} → ${count} ${plural(count)}</h2><p>${first ? "✓ Dia concluído" : "Treino extra concluído"} · ${before.xp} → <b class="xpCount">${after}</b> XP</p><p>Posição individual (${filter.mode}) · ${before.rank}º → ${rank()}º</p></div><button class="primary" data-do="close">Continuar</button><button class="center" data-do="week">Ver minha semana</button>`
-          : '<p>Aceite de outro dia. Sua sequência, XP e classificação continuam iguais.</p><button class="primary" data-do="close">Fechar</button>',
-      );
+      const first = log?.credited && !before.done;
+      if (!log?.credited) toast("Guardado no histórico · sem XP");
+      else if (!first) toast("Mais um balão! +10 XP");
+      else {
+        modal(
+          "",
+          party({
+            category: log.category,
+            count,
+            xp: after,
+            rank: rank(),
+            debut: before.tour,
+          }),
+        );
+        dialog.classList.add("party");
+      }
       if (
-        log?.credited &&
+        first &&
         window.requestAnimationFrame &&
         !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
       ) {
@@ -962,14 +1206,21 @@ document.addEventListener("submit", async (e) => {
       const user = await api("profile", data);
       p = null;
       site = "Todos";
+      const changed = user.handle !== u.handle;
       update(user);
-      toast("Perfil salvo. Sugestões ajustadas!");
+      if (changed) {
+        accepted = null;
+        draft?.querySelector("#matches")?.replaceChildren();
+      }
+      if (changed && user.handle && !user.verified)
+        modal("Configurações", settings());
+      else dialog.close();
+      toast("Perfil salvo!");
     } else update(await api("room", data));
   } catch (err) {
     if (f.id === "log" && f.isConnected) {
-      $("#logError").textContent =
-        err.message + " Sua imagem e seus dados continuam aqui.";
-      b.textContent = "Tentar novamente";
+      $("#logError").textContent = err.message;
+      b.textContent = "Tentar de novo";
     } else toast(err.message);
   } finally {
     b.disabled = false;
@@ -980,16 +1231,19 @@ function showAuth(create) {
   if (inviteKey())
     $(".welcome").insertAdjacentHTML(
       "afterend",
-      '<p class="card">Você recebeu um convite do CodeRats. Crie uma conta ou entre para ver e aceitar.</p>',
+      '<p class="card">Você tem um convite! Entre pra aceitar</p>',
     );
   icons();
 }
 function signOut() {
   u = null;
   report = null;
+  resetDraft();
+  teamPhoto = "";
   today = null;
   Object.assign(filter, { mode: "Mês", team: false, anchor: "", end: "" });
-  page = 0;
+  roaming = false;
+  page = 5;
   section = 1;
   profilePage = 3;
   opened = null;
@@ -1011,7 +1265,7 @@ dialog.addEventListener("close", () => {
       history.replaceState(null, "", location.pathname);
     document.body.append(outputNode);
     dialog.innerHTML = "";
-    photo = "";
+    teamPhoto = "";
   }
 });
 async function loadCatalog() {
@@ -1022,22 +1276,24 @@ async function loadCatalog() {
       ([, r, , , , labels]) => r && !labels.includes("Interativo"),
     );
     if (!u) return;
-    if (
-      $("#log")?.isConnected &&
-      dialog.open &&
-      !$("#log").elements.category.dataset.manual
-    )
+    if ($("#log")?.isConnected && !$("#log").elements.category.dataset.manual)
       infer();
     if (!opened) {
       restore();
-      if (opened) p = opened;
+      if (opened) {
+        p = opened;
+        if (page === 5 && draft && !draft.elements.title.value) {
+          draft.elements.title.value = p.title;
+          infer();
+        }
+      }
     }
     if (!dialog.open && page === 0 && (!p || p.distance > 0 || opened)) {
       p = null;
       update(u);
     }
   } catch {
-    if (u) toast("Usando a seleção local de problemas.");
+    if (u) toast("Catálogo fora do ar, usando a lista reserva");
   }
 }
 async function init() {
@@ -1046,10 +1302,10 @@ async function init() {
     welcome();
     loadCatalog();
   } catch (e) {
-    if (e.message === "Entre na sua conta.") showAuth(true);
+    if (e.message === "Entre na sua conta") showAuth(true);
     else
       app.innerHTML =
-        '<p>Sem conexão com o servidor. <a href="/">Tentar de novo</a></p>';
+        '<p>Cadê o servidor? Sem conexão agora · <a href="/">Tentar de novo</a></p>';
   }
 }
 init();

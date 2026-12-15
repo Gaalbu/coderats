@@ -24,8 +24,11 @@ Conecte o aparelho à mesma rede e use o endereço IPv4 do computador com a port
 
 ## Como treinar
 
+- Contas novas passam por um tutorial de quatro passos que termina com o primeiro registro de verdade. Dá para pular e rever em **Perfil → Configurações → Ver tutorial**.
+- Cada tipo de problema tem uma cor de balão, que aparece no desafio, na semana e no calendário. O primeiro registro do dia abre a comemoração.
+- Em **Perfil → Configurações**, escolha o tema Auto, Claro ou Escuro.
 - Em **Hoje**, escolha Aquecimento, Treino ou Desafio. O app busca um problema próximo do seu rating com ajuste de −200, 0 ou +200 pontos, limitado ao catálogo disponível. Toque na semana para abrir o calendário.
-- **Registrar** recupera o último exercício aberto na sessão. Para outro exercício, use o link, código ou nome único. Exemplos incluem 4A, ABC086 A e beecrowd 1001.
+- **Registrar** recupera o último exercício aberto no aparelho. Para outro exercício, use o link, código ou nome único. A categoria é reconhecida pelo catálogo, e a lista só aparece quando o problema é desconhecido. Exemplos incluem 4A, ABC086 A e beecrowd 1001.
 - Ainda não resolveu? Use **Guardar tentativa**. O Caderno mantém a contagem de tentativas e o atalho para retomar. Tentativas e revisões não geram XP nem dias ativos.
 - Ao registrar, escolha se resolveu sozinho, com dica ou com editorial. O app agenda revisão para dali a sete dias após uma dica e três dias após um editorial ou pedido de revisão. O calendário também permite reagendar e corrigir a categoria.
 - No **Perfil**, encontre o calendário, o caderno, títulos desbloqueáveis e o resumo semanal. Compartilhe o cartão usando os recursos do dispositivo ou baixe o PNG. Para receber lembretes, importe o evento no sino. Ele toca mesmo após cumprir a meta.
@@ -62,4 +65,4 @@ O arquivo local `treino.sqlite` guarda perfis, fotos, sessões, eventos e mensag
 
 ## Integrações
 
-Interface em Vite com Lucide, SVG, Source Serif 4 e DM Sans. Servidor Node com SQLite. A [API do Codeforces](https://codeforces.com/apiHelp/methods) fornece perfis, submissões e catálogo de problemas. Há cache do catálogo por uma hora e uma seleção local para uso em caso de falha. As sugestões de AtCoder e beecrowd usam níveis estimados.
+Interface em Vite com Lucide, SVG, Martian Mono e Instrument Sans. Servidor Node com SQLite. A [API do Codeforces](https://codeforces.com/apiHelp/methods) fornece perfis, submissões e catálogo de problemas. Há cache do catálogo por uma hora e uma seleção local para uso em caso de falha. As sugestões de AtCoder e beecrowd usam níveis estimados.

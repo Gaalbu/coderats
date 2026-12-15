@@ -1,0 +1,569 @@
+/* Both themes share layout, type and art. Only these colors change.
+   main.js sets data-theme. */
+:root {
+  --display: "Martian Mono", ui-monospace, monospace;
+  --page: #edf2fa;
+  --surface: #fff;
+  --tint: #edf4ff;
+  --sky: #b7d4ff;
+  --sky-bg: #dceaff;
+  --den: #c3d9fb;
+  --ink: #0c2554;
+  --soft: #496183;
+  --accent: #174fb9;
+  --fill: #174fb9;
+  --on-fill: #fff;
+  --fill-edge: #0b3483;
+  --border: #dbe4f3;
+  --edge: #b7cbea;
+  --flame: #a9460d;
+  --flame-fill: #ffab45;
+  --flame-bg: #fff1df;
+  --danger: #953a14;
+  --chart: #3977e0;
+  --veil: #061d47a6;
+  --rat: #102c64;
+  --rat-2: #2861ca;
+  --rat-3: #a8caff;
+  --rat-floor: #c0d8ff;
+  --balloon-line: #0c2554;
+  --balloon-string: #0c2554;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --page: #1a1226;
+  --surface: #241a33;
+  --tint: #352747;
+  --sky: #574470;
+  --sky-bg: #1c1429;
+  --den: #120c1c;
+  --ink: #f7f0ff;
+  --soft: #b9a9cf;
+  --accent: #ffc93c;
+  --fill: #ffc93c;
+  --on-fill: #2b1b05;
+  --fill-edge: #a87400;
+  --border: #3d2f50;
+  --edge: #574470;
+  --flame: #ffbd6e;
+  --flame-fill: #ff8a3c;
+  --flame-bg: #43291f;
+  --danger: #ff9d85;
+  --chart: #ffc93c;
+  --veil: #0a0612c7;
+  --rat: #0f0a18;
+  --rat-2: #8a5cc7;
+  --rat-3: #d9bdf7;
+  --rat-floor: #3d2f50;
+  --balloon-line: #0f0a18;
+  --balloon-string: #a48fc4;
+  color-scheme: dark;
+}
+[hidden] {
+  display: none !important;
+}
+dialog {
+  background: var(--surface);
+}
+::placeholder {
+  color: var(--soft);
+  opacity: 0.8;
+}
+textarea {
+  font: 400 16px "Instrument Sans";
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+
+/* Display type */
+header button:first-child,
+h1,
+h2,
+h3,
+.bubble {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: -0.04em !important;
+}
+h1,
+.entry h1,
+.pageHead h1 {
+  font-size: 26px;
+}
+h2 {
+  font-size: 19px;
+}
+h3 {
+  font-size: 17px;
+}
+.welcome h1 {
+  font-size: clamp(19px, 5.5vw, 25px);
+}
+.player > b:first-child,
+.compactStats b {
+  font: 700 17px/1.2 var(--display);
+}
+
+/* Balloons */
+.balloon {
+  width: 22px;
+  height: auto;
+}
+.math {
+  color: #f2545b;
+}
+.graph {
+  color: #2f7df6;
+}
+.text {
+  color: #f7b32b;
+}
+.dp {
+  color: #8f5be8;
+}
+.data {
+  color: #12a5b8;
+}
+.code {
+  color: #22a06b;
+}
+.bunch {
+  display: flex;
+  gap: 2px;
+}
+.welcome .bunch {
+  margin-top: 12px;
+}
+.welcome .bunch .balloon {
+  width: 26px;
+}
+
+/* Today */
+.hero {
+  border: 0;
+}
+.recap {
+  padding-top: 18px;
+}
+.scene h1 {
+  font-size: 58px;
+  line-height: 0.9;
+  color: var(--accent);
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.scene h1 small {
+  font: 700 15px/1 "Instrument Sans";
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+}
+.progressLine {
+  margin: -4px 0 6px;
+  min-height: 24px;
+}
+.progressLine button {
+  min-height: 32px;
+}
+.week {
+  align-items: end;
+}
+.week b {
+  background: none;
+  height: 42px;
+  aspect-ratio: auto;
+  color: var(--soft);
+  font-weight: 600;
+}
+.week .hit,
+.week .now .hit {
+  background: none;
+  outline: 0;
+}
+.week .now b:not(.hit) {
+  background: var(--surface);
+  color: var(--accent);
+  border-radius: 12px;
+}
+.week .balloon {
+  width: 27px;
+}
+.enter .week .balloon {
+  animation: bob 1.8s ease-in-out 2;
+}
+.enter .week span:nth-child(2n) .balloon {
+  animation-delay: -0.9s;
+}
+.challenge > .row > .balloon {
+  width: 42px;
+}
+.challenge .primary {
+  margin-top: 0;
+}
+.challenge .external + .primary {
+  margin-top: 12px;
+}
+.challenge .center {
+  padding-bottom: 0;
+}
+
+/* Calendar */
+.grid button {
+  border-radius: 12px;
+  background: none;
+}
+.grid button.hit {
+  color: var(--ink);
+  background: var(--tint);
+  font-size: 11px;
+  line-height: 1;
+  align-content: center;
+  gap: 2px;
+}
+.grid .balloon {
+  width: 14px;
+}
+
+/* Register */
+.found,
+#found {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  background: var(--tint);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.found .balloon,
+#found .balloon {
+  width: 30px;
+}
+#found div {
+  flex: 1;
+}
+#found button {
+  color: var(--accent);
+  font-size: 14px;
+  min-height: 44px;
+}
+#log .upload {
+  flex: 1;
+}
+#log .gallery {
+  flex: 0 0 84px;
+  display: grid;
+  place-items: center;
+}
+#log:has(> img:not([hidden])) .upload {
+  padding: 10px 0;
+}
+#log:has(> img:not([hidden])) .upload span {
+  flex-direction: row;
+}
+
+/* Trio */
+.slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+.slots > button {
+  flex-direction: column;
+  justify-content: start;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.slots .avatar,
+.slots .free {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.slots .free {
+  border: 2px dashed var(--edge);
+  color: var(--accent);
+}
+.code {
+  text-align: center;
+}
+p.code {
+  color: var(--soft);
+}
+.empty {
+  text-align: center;
+  padding: 18px 0 4px;
+}
+.topics .balloon,
+.topic .balloon {
+  width: 17px;
+}
+.topic span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The rat speaks: tutorial and one-time tips */
+.say {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.say .rat {
+  width: 41%;
+  max-width: 160px;
+  flex: none;
+  margin: 0;
+}
+.say:has(+ #formSlot) {
+  margin-bottom: 16px;
+}
+.bubble {
+  position: relative;
+  flex: 1;
+  margin: 0;
+  padding: 16px 14px;
+  background: var(--tint);
+  border-radius: 6px;
+  font-size: 18px;
+  line-height: 1.25;
+  text-align: left;
+}
+.bubble:before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: var(--tint);
+}
+.tip {
+  width: 100%;
+  margin: 4px 0 14px;
+  animation: arrive 0.3s ease-out;
+}
+.tip .rat {
+  width: 84px;
+}
+.tip .bubble {
+  font-size: 14px;
+  padding: 12px;
+}
+.tip > svg {
+  width: 18px;
+  color: var(--soft);
+}
+.tour {
+  padding-top: 22px;
+  display: grid;
+  gap: 18px;
+}
+.tour .primary {
+  margin: 0;
+}
+.tour .found {
+  margin: 0;
+}
+.steps,
+.steps div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.steps div {
+  flex: 1;
+}
+.steps i {
+  flex: 1;
+  height: 8px;
+  background: var(--border);
+}
+.steps .on {
+  background: var(--fill);
+}
+.steps button {
+  min-height: 44px;
+  padding-left: 12px;
+  color: var(--soft);
+  font-size: 14px;
+}
+.level {
+  width: 100%;
+  min-height: 72px;
+  justify-content: start;
+  gap: 14px;
+  padding: 10px 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 16px;
+  font-size: 16px;
+  text-align: left;
+}
+.level .bunch {
+  width: 80px;
+  flex: none;
+}
+.level .balloon {
+  width: 25px;
+}
+.level:is(:hover, :active) {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.coach button:disabled {
+  opacity: 0.3;
+}
+#app .pulse:not(.register),
+#app .register.pulse svg {
+  animation: pulse 1.5s infinite;
+}
+#app nav .register.pulse svg {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+
+/* First solution of the day */
+dialog.party {
+  width: 100%;
+  max-width: 480px;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  padding: 24px;
+  background: var(--sky-bg);
+}
+dialog.party .heading {
+  display: none;
+}
+dialog.party[open] {
+  display: flex;
+  flex-direction: column;
+}
+.party .reward {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+}
+.party h2 {
+  font-size: 24px;
+  margin: 0;
+}
+.party h2 b {
+  display: block;
+  font-size: 92px;
+  line-height: 1;
+  color: var(--accent);
+}
+.lift {
+  display: flex;
+  align-items: flex-end;
+  animation: float 2.6s ease-in-out 1s 2;
+}
+.lift .balloon {
+  width: 104px;
+  transform-origin: 50% 100%;
+  animation: inflate 0.8s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.milestone .lift .balloon {
+  width: 54px;
+}
+.milestone .lift .balloon:nth-child(3) {
+  width: 88px;
+}
+.milestone .lift .balloon:nth-child(2n) {
+  animation-delay: 0.2s;
+}
+.milestone .lift .balloon:nth-child(5),
+.milestone .lift .balloon:first-child {
+  animation-delay: 0.35s;
+}
+.party .stage {
+  position: relative;
+  width: 210px;
+}
+.party .stage .rat {
+  width: 100%;
+  margin: 0;
+}
+.party .mouse {
+  transform-origin: 50px 68px;
+}
+
+/* The rat lives in a burrow and gets cheese */
+.rat .cloud {
+  display: none;
+}
+:is(.scene, .entry, .welcome) > .rat {
+  background: var(--den);
+  border-radius: 999px 999px 0 0;
+  padding: 10px 12px 0;
+  border-bottom: 4px solid var(--edge);
+}
+.party .cheese {
+  position: absolute;
+  width: 52px;
+  left: -34px;
+  bottom: 4px;
+  animation: drop 0.5s cubic-bezier(0.4, 1.5, 0.6, 1) 0.7s both;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes inflate {
+  from {
+    transform: scale(0.08);
+  }
+}
+@keyframes drop {
+  from {
+    transform: translateY(-420px);
+  }
+}
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--fill) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 18px transparent;
+  }
+}
+@media (max-width: 370px), (max-height: 700px) {
+  .scene h1 {
+    font-size: 46px;
+  }
+  .bubble {
+    font-size: 16px;
+  }
+  .lift .balloon {
+    width: 76px;
+  }
+  .party h2 b {
+    font-size: 70px;
+  }
+  .party .stage {
+    width: 160px;
+  }
+}

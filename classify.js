@@ -48,6 +48,48 @@ export const categories = [
     "Outros",
   ]),
 ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+// Balloon color of each category. Anything not listed is implementation.
+const families = {
+  graph: [
+    "2-SAT",
+    "Árvores",
+    "Busca em grafos",
+    "Caminhos mínimos",
+    "Conjuntos disjuntos",
+    "Emparelhamento",
+    "Fluxo em grafos",
+    "Grafos",
+  ],
+  math: [
+    "Combinatória",
+    "FFT",
+    "Geometria",
+    "Matemática",
+    "Matrizes",
+    "Probabilidade",
+    "Teoria dos jogos",
+    "Teoria dos números",
+  ],
+  text: ["Análise sintática", "Estruturas de sufixos", "Hashing", "Strings"],
+  dp: [
+    "Divisão e conquista",
+    "Máscaras de bits",
+    "Meet in the middle",
+    "Programação dinâmica",
+    "Recursão",
+  ],
+  data: [
+    "Busca binária",
+    "Busca ternária",
+    "Dois ponteiros",
+    "Estruturas de dados",
+    "Fila",
+    "Ordenação",
+    "Pilha",
+  ],
+};
+export const family = (category) =>
+  Object.keys(families).find((k) => families[k].includes(category)) || "code";
 export function tags(list) {
   return [
     ...new Set(
@@ -103,6 +145,6 @@ export function handleOf(value) {
       /^(?:https?:\/\/)?(?:www\.)?codeforces\.com\/profile\/([\w.-]+)\/?(?:[?#].*)?$/i,
     )?.[1] || raw;
   if (!/^[\w.-]{1,24}$/.test(handle) || /^\.+$/.test(handle))
-    throw Error("Use um nome ou URL de perfil do Codeforces.");
+    throw Error("Use um nome ou link de perfil do Codeforces");
   return handle;
 }

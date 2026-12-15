@@ -30,12 +30,12 @@ async function cf(path) {
   });
   check(
     r.ok || r.status === 400,
-    "Codeforces indisponível. Tente novamente em instantes.",
+    "O Codeforces caiu, tente de novo daqui a pouco",
   );
   const data = await r.json();
   check(
     data.status === "OK",
-    "Confira o perfil do Codeforces e tente novamente.",
+    "Não achei esse perfil no Codeforces, confira e tente de novo",
   );
   return data.result;
 }
@@ -68,7 +68,7 @@ async function refresh() {
 }
 async function saveProfile({ id }, b) {
   const name = String(b.name || "").trim();
-  check(name && name.length <= 24, "Digite seu nome.");
+  check(name && name.length <= 24, "Digite um nome de até 24 caracteres");
   let rating = Number(b.rating),
     handle = handleOf(b.handle),
     avatar = "";
@@ -85,7 +85,7 @@ async function saveProfile({ id }, b) {
   }
   check(
     Number.isInteger(rating) && rating >= 0 && rating <= 5000,
-    "Confira o rating.",
+    "O rating vai de 0 a 5000",
   );
   sql(
     "UPDATE users SET name=?,rating=?,handle=?,avatar=?, verified=CASE WHEN handle=? THEN verified END, challenge=CASE WHEN handle=? THEN challenge END WHERE id=?",
@@ -96,7 +96,7 @@ async function saveLog(user, b) {
   const input = String(b.title || "")
     .trim()
     .replace(/\s+/g, " ");
-  check(input && input.length <= 220, "Informe o exercício.");
+  check(input && input.length <= 220, "Faltou dizer qual problema");
   const attempt = /^[a-f0-9]{32}$/.test(b.attempt) ? b.attempt : null;
   if (
     attempt &&
@@ -108,7 +108,7 @@ async function saveLog(user, b) {
     check(
       typeof b.photo === "string" &&
         b.photo.startsWith("data:image/jpeg;base64,"),
-      "Envie uma imagem JPEG.",
+      "Essa imagem não serve, use JPG ou PNG",
     );
     photo = await sharp(Buffer.from(b.photo.split(",")[1], "base64"), {
       limitInputPixels: 5000000,
@@ -116,9 +116,9 @@ async function saveLog(user, b) {
       .jpeg({ quality: 85 })
       .toBuffer()
       .catch(() => null);
-    check(photo, "Imagem inválida.");
+    check(photo, "Essa imagem não abriu, tente outra");
   }
-  check(photo || user.verified, "Anexe uma foto ou captura.");
+  check(photo || user.verified, "Faltou a foto");
   if (!lookup(input) && Date.now() > expires) await refresh().catch(() => {});
   let q = lookup(input),
     accepted;
@@ -130,11 +130,11 @@ async function saveLog(user, b) {
     if (b.submission) {
       check(
         accepted && (!q || (q.s === "Codeforces" && q.id === accepted.code)),
-        "Aceite não encontrado. Selecione novamente.",
+        "Não achei esse AC, escolha de novo",
       );
       const [, contest, index] =
         accepted.code.match(/^(\d+)([A-Za-z].*)$/) || [];
-      check(contest, "Problema inválido.");
+      check(contest, "Problema inválido");
       q = lookup(accepted.code) || {
         title: "Codeforces " + accepted.code + " · " + accepted.name,
         s: "Codeforces",
@@ -145,11 +145,14 @@ async function saveLog(user, b) {
     }
   }
   const current = sql("SELECT handle,verified FROM users WHERE id=?").get(id);
-  check(current.handle === user.handle, "O perfil mudou. Reabra o registro.");
+  check(
+    current.handle === user.handle,
+    "Seu perfil mudou, abra o registro de novo",
+  );
   const now = day(),
     { date, credited, verifiedBy } = credit(current, accepted, now, photo);
   const category = b.category || q?.tag;
-  check(categories.includes(category), "Selecione a categoria do exercício.");
+  check(categories.includes(category), "Escolha a categoria do problema");
   const title = q?.title || input;
   const method = methods.includes(b.method) ? b.method : methods[0];
   const review =
@@ -176,9 +179,12 @@ async function saveLog(user, b) {
     method,
     review,
   );
-  check(saved.changes, "Este exercício, aceite ou imagem já foi registrado.");
+  check(saved.changes, "Você já registrou esse problema ou essa foto");
   sql("DELETE FROM practice WHERE id=? AND title=?").run(id, title);
-  if (credited) stats.record(id, "solved", title);
+  if (credited) {
+    stats.record(id, "solved", title);
+    sql("UPDATE users SET tour=0 WHERE id=?").run(id);
+  }
   if (attempt) stats.record(id, "submitted", attempt);
 }
 const mime = {
@@ -234,7 +240,7 @@ createServer(async (req, res) => {
           req.headers["content-type"] === "application/json" &&
           (!req.headers.origin ||
             req.headers.origin === "http://" + req.headers.host),
-        "Requisição inválida.",
+        "Requisição inválida",
       );
       const parts = [];
       let size = 0;
@@ -242,7 +248,7 @@ createServer(async (req, res) => {
         size += p.length;
         check(
           size < (["log", "room"].includes(route) ? 5000000 : 8192),
-          "Conteúdo muito grande.",
+          "Arquivo grande demais",
         );
         parts.push(p);
       }
@@ -250,7 +256,7 @@ createServer(async (req, res) => {
     }
     const user = await authenticate(req, res, route, b);
     if (route === "logout") return json({});
-    check(user, "Entre na sua conta.", 401);
+    check(user, "Entre na sua conta", 401);
     const { id } = user;
     actor = id;
     if (route === "invite") {
@@ -280,7 +286,7 @@ createServer(async (req, res) => {
       const row = sql("SELECT badge FROM teams WHERE rowid=?").get(
         Number(route.split("/")[1]),
       );
-      check(row?.badge, "Imagem não encontrada.", 404);
+      check(row?.badge, "Imagem não encontrada", 404);
       res.setHeader("Content-Type", "image/jpeg");
       res.end(row.badge);
       return;
@@ -298,13 +304,13 @@ createServer(async (req, res) => {
         id,
         Number(route.split("/").pop()),
       );
-      check(row?.photo, "Registro não encontrado.", 404);
+      check(row?.photo, "Registro não encontrado", 404);
       res.setHeader("Content-Type", "image/jpeg");
       res.end(row.photo);
       return;
     }
     if (route === "admin") {
-      check(user.admin, "Acesso restrito.", 403);
+      check(user.admin, "Acesso restrito", 403);
       return json(
         stats.dashboard(
           Number(params.get("days") || 30),
@@ -315,11 +321,11 @@ createServer(async (req, res) => {
     if (route === "practice") {
       const title = String(b.title || "").trim(),
         q = lookup(title);
-      check(title && title.length <= 220, "Informe o exercício.");
+      check(title && title.length <= 220, "Faltou dizer qual problema");
       const canonical = q?.title || title;
       check(
         !sql("SELECT 1 FROM logs WHERE id=? AND title=?").get(id, canonical),
-        "Problema já registrado. Use a revisão.",
+        "Esse você já resolveu, use a revisão",
       );
       const category = categories.includes(b.category)
         ? b.category
@@ -327,6 +333,15 @@ createServer(async (req, res) => {
       sql(
         "INSERT INTO practice VALUES(?,?,?,?,?,1) ON CONFLICT(id,title) DO UPDATE SET tries=tries+1,last=excluded.last,category=excluded.category",
       ).run(id, canonical, category, q?.url || "", day());
+    } else if (route === "tour") {
+      // 1 level, 2 solve, 3 register, 0 finished or skipped.
+      check([0, 2, 3].includes(b.step), "Passo inválido");
+      if (b.level !== undefined) {
+        check(user.tour === 1 && [0, 1, 2].includes(b.level), "Nível inválido");
+        const rating = [800, 1200, 1600][b.level];
+        sql("UPDATE users SET rating=? WHERE id=?").run(rating, id);
+      }
+      sql("UPDATE users SET tour=? WHERE id=?").run(b.step, id);
     } else if (route === "review") {
       check(
         sql("UPDATE logs SET reviewOn=? WHERE id=? AND rowid=?").run(
@@ -334,27 +349,27 @@ createServer(async (req, res) => {
           id,
           Number(b.n),
         ).changes,
-        "Treino não encontrado.",
+        "Treino não encontrado",
       );
     } else if (route === "title") {
       check(
         !b.title ||
           network.summary(user, local, params).titles.includes(b.title),
-        "Título ainda bloqueado.",
+        "Esse título ainda está bloqueado",
       );
       sql("UPDATE users SET titleBadge=? WHERE id=?").run(b.title || null, id);
     } else if (route === "verify") await judge.verify(user, false);
     else if (route === "claim") {
       check(
         local && req.headers.origin === "http://" + req.headers.host,
-        "Ative no computador do servidor.",
+        "Ative no computador do servidor",
         403,
       );
       check(
         sql(
           "UPDATE users SET admin=1 WHERE id=? AND NOT EXISTS(SELECT 1 FROM users WHERE admin=1)",
         ).run(id).changes,
-        "Já existe um administrador.",
+        "Já existe um administrador",
         403,
       );
     } else if (route === "profile") await saveProfile(user, b);
@@ -362,17 +377,16 @@ createServer(async (req, res) => {
     else if (route === "friend") network.friend(user, b);
     else if (route === "log") await saveLog(user, b);
     else if (route === "category") {
-      check(categories.includes(b.category), "Categoria inválida.");
+      check(categories.includes(b.category), "Categoria inválida");
       check(
         sql("UPDATE logs SET category=? WHERE rowid=? AND id=?").run(
           b.category,
           Number(b.n),
           id,
         ).changes,
-        "Registro não encontrado.",
+        "Registro não encontrado",
       );
-    } else
-      check(["me", "register", "login"].includes(route), "Opção inválida.");
+    } else check(["me", "register", "login"].includes(route), "Opção inválida");
     json(
       network.summary(
         sql("SELECT * FROM users WHERE id=?").get(id),
@@ -411,7 +425,7 @@ createServer(async (req, res) => {
       error:
         e.status || e.message.startsWith("Use um nome")
           ? e.message
-          : "Serviço indisponível. Tente novamente.",
+          : "Deu ruim aqui no servidor, tente de novo",
     });
   }
 }).listen(port, process.env.HOST || "0.0.0.0");

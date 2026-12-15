@@ -46,22 +46,12 @@ export function weekly(logs, today) {
 }
 export function distance(rows, index) {
   if (index < 0) return "";
-  if (index === 0) return "Você lidera este período.";
+  if (!index) return "No topo! Agora segura";
   const prev = rows[index - 1],
-    me = rows[index];
-  const diff = prev.days - me.days;
+    me = rows[index],
+    diff = prev.days - me.days;
   if (diff > 0)
-    return (
-      "Para empatar em dias ativos, faltam " +
-      diff +
-      (diff === 1 ? " dia." : " dias.") +
-      " O volume desempata."
-    );
+    return diff + (diff === 1 ? " dia ativo" : " dias ativos") + " pra empatar";
   const n = prev.total - me.total + 1;
-  return (
-    "Com os mesmos dias ativos, " +
-    n +
-    (n === 1 ? " solução a mais basta" : " soluções a mais bastam") +
-    " para passar."
-  );
+  return n + (n === 1 ? " solução" : " soluções") + " pra passar";
 }

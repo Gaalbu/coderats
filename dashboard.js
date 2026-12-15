@@ -1,7 +1,7 @@
 ﻿import { esc } from "./views.js";
 const fmt = (d) =>
   d.slice(0, 10).split("-").reverse().join("/") + d.slice(10, 16);
-const empty = '<p class="hint">Sem registros neste período.</p>';
+const empty = '<p class="hint">Nada por aqui nesse período</p>';
 function table(headers, rows) {
   return rows.length
     ? `<div class="scroll"><table><thead><tr>${headers
@@ -36,7 +36,7 @@ export function chart(d, i = 1) {
     })
     .join(
       "",
-    )}</div><p class="hint" id="point">${metrics[i]} · Pico diário de ${max === 1 && !d.series.some((a) => a[field]) ? 0 : max}. Toque em um dia para ver o valor.</p>`;
+    )}</div><p class="hint" id="point">${metrics[i]} · Pico diário de ${max === 1 && !d.series.some((a) => a[field]) ? 0 : max} · Toque em um dia para ver o valor</p>`;
 }
 export function problemTable(d, rate = false) {
   const list = rate
@@ -70,7 +70,7 @@ function habitReports(r) {
           ...c.rates.map((v) => ratio([v.back, v.eligible])),
         ]),
       ) +
-        '<p class="hint">Acesso no dia exato após o cadastro. Só entram dias completos e cadastros datados no período.</p>',
+        '<p class="hint">Acesso no dia exato após o cadastro<br>Só entram dias completos e cadastros datados no período</p>',
       true,
     ) +
     box(
@@ -80,7 +80,7 @@ function habitReports(r) {
         ["Formulários enviados entre os abertos", ratio(r.forms)],
         ["Retomadas em até 7 dias após uma perda", ratio(r.returns)],
       ]) +
-        '<p class="hint">Ativo = visita ou treino no período. Cada perda precisa de sete dias completos de observação.</p>',
+        '<p class="hint">Ativo = visita ou treino no período<br>Cada perda precisa de sete dias completos de observação</p>',
     ) +
     box(
       "Jornada de novos usuários",
@@ -94,7 +94,7 @@ function habitReports(r) {
           "Atingiu 7 dias",
         ].map((name, i) => [name, r.journey[i]]),
       ) +
-        '<p class="hint">Etapas independentes entre os cadastrados no período. É possível registrar sem abrir o enunciado pelo app.</p>',
+        '<p class="hint">Etapas independentes entre os cadastrados no período<br>É possível registrar sem abrir o enunciado pelo app</p>',
     ) +
     box(
       "Onde o treino parou",
@@ -109,7 +109,7 @@ function habitReports(r) {
           ratio(r.dropoff[2]),
         ],
       ]) +
-        '<p class="hint">Indicadores de possível abandono. Consideram cadastros do período com a janela completa e formulários do período.</p>',
+        '<p class="hint">Indicadores de possível abandono<br>Consideram cadastros do período com a janela completa e formulários do período</p>',
       true,
     )
   );
@@ -147,7 +147,7 @@ export function dashboard(d) {
    ),
    true,
  )}
- ${box("Problemas", `<select id="problemOrder" aria-label="Ordenar problemas"><option>Mais resolvidos</option><option>Maior taxa de conclusão</option></select><p class="hint">Cada pessoa conta uma vez. A taxa considera quem abriu pelo app e registrou a solução depois, no período selecionado.</p><div id="problemRows">${problemTable(d)}</div>`, true)}
+ ${box("Problemas", `<select id="problemOrder" aria-label="Ordenar problemas"><option>Mais resolvidos</option><option>Maior taxa de conclusão</option></select><p class="hint">Cada pessoa conta uma vez<br>A taxa considera quem abriu pelo app e registrou a solução depois, no período selecionado</p><div id="problemRows">${problemTable(d)}</div>`, true)}
  ${bars("Categorias", d.categories)}${bars("Plataformas", d.sources)}${bars("Telas visitadas", d.screens)}${bars("Dispositivos por visualização", d.devices)}
  ${box("Feedback · " + d.feedback.filter((f) => !f.done).length + " em aberto", `<p class="hint">Todos os períodos</p>` + d.feedback.map((f) => `<article><small>${f.kind} · @${f.login} · ${fmt(f.date)}</small><p>${esc(f.message)}</p><button data-do="resolve" data-n="${f.n}" data-done="${f.done}">${f.done ? "Reabrir" : "Marcar como resolvido"}</button></article>`).join(""), true)}
  ${box("Erros e requisições recusadas", eventRows(d.issues), true)}
@@ -165,5 +165,5 @@ export function dashboard(d) {
    ),
    true,
  )}
- </div><p class="hint">Acessos, aberturas e erros são medidos desde a atualização. Dias anteriores sem medição aparecem zerados.</p>`;
+ </div><p class="hint">Acessos, aberturas e erros são medidos desde a atualização<br>Dias anteriores sem medição aparecem zerados</p>`;
 }

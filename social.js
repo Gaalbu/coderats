@@ -17,7 +17,7 @@ export function social(db) {
       check(
         typeof b.badge === "string" &&
           b.badge.startsWith("data:image/jpeg;base64,"),
-        "Foto inválida.",
+        "Essa foto não serve, use JPG ou PNG",
       );
       badge = await sharp(Buffer.from(b.badge.split(",")[1], "base64"), {
         limitInputPixels: 5000000,
@@ -26,18 +26,18 @@ export function social(db) {
         .jpeg()
         .toBuffer()
         .catch(() => null);
-      check(badge, "Imagem inválida.");
+      check(badge, "Essa imagem não abriu, tente outra");
     }
     const { id } = user,
       { room } = sql("SELECT room FROM users WHERE id=?").get(id);
     const name = String(b.name ?? "Equipe de " + user.name).trim();
-    check(name && name.length <= 40, "Digite um nome de até 40 caracteres.");
+    check(name && name.length <= 40, "Digite um nome de até 40 caracteres");
     if (b.edit) {
       check(
         sql(
           "UPDATE teams SET name=?,badge=CASE WHEN ? THEN NULL ELSE coalesce(?,badge) END WHERE code=? AND owner=?",
         ).run(name, b.remove ? 1 : 0, badge || null, room, id).changes,
-        "Apenas o capitão pode editar a equipe.",
+        "Só quem é capitão edita a equipe",
         403,
       );
       return;
@@ -65,9 +65,9 @@ export function social(db) {
     const n = sql(
       "SELECT count(*) AS n FROM users WHERE room=? AND login IS NOT NULL",
     ).get(code).n;
-    check(!room, "Saia da equipe atual primeiro.");
-    check(b.create ? !n : n > 0, "Confira o código da equipe.");
-    check(n < 3, "Esta equipe já tem 3 integrantes.");
+    check(!room, "Saia da equipe atual primeiro");
+    check(b.create ? !n : n > 0, "Não achei essa equipe, confira o código");
+    check(n < 3, "Essa equipe já tem 3 pessoas");
     if (b.create)
       sql("INSERT INTO teams VALUES(?,?,?,?)").run(
         code,
@@ -82,15 +82,15 @@ export function social(db) {
       String(b.login),
     )?.id;
     const id = user.id;
-    check(other && id !== other, "Usuário inválido.");
+    check(other && id !== other, "Usuário inválido");
     const rel = sql(
       "SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",
     ).get(id, other, other, id);
     if (b.action === "request") {
-      check(!rel, "Pedido já registrado.");
+      check(!rel, "Esse pedido já foi feito");
       sql("INSERT INTO friends(sender,recipient) VALUES(?,?)").run(id, other);
     } else if (b.action === "accept") {
-      check(rel?.recipient === id, "Pedido não encontrado.");
+      check(rel?.recipient === id, "Pedido não encontrado");
       sql("UPDATE friends SET accepted=1 WHERE sender=? AND recipient=?").run(
         other,
         id,
@@ -100,7 +100,7 @@ export function social(db) {
         rel.sender,
         rel.recipient,
       );
-    else check(false, "Ação inválida.");
+    else check(false, "Ação inválida");
   }
   function history(id) {
     return sql(
@@ -193,6 +193,7 @@ export function social(db) {
       login,
       avatar,
       admin: !!admin,
+      tour: user.tour,
       canClaim: local && !sql("SELECT 1 FROM users WHERE admin=1").get(),
       logs,
       board,
@@ -204,13 +205,13 @@ export function social(db) {
     sql("DELETE FROM invites WHERE expires<?").run(now);
     if (b.make) {
       const room = b.make === "team" ? user.room : null;
-      check(b.make === "friend" || room, "Entre em uma equipe.");
+      check(b.make === "friend" || room, "Entre em uma equipe primeiro");
       if (room)
         check(
           sql(
             "SELECT count(*) AS n FROM users WHERE room=? AND login IS NOT NULL",
           ).get(room).n < 3,
-          "Equipe completa.",
+          "O trio já está completo",
         );
       const key = token();
       sql("INSERT INTO invites VALUES(?,?,?,?)").run(
@@ -224,9 +225,9 @@ export function social(db) {
     const invitation = sql(
       "SELECT invites.*,login FROM invites JOIN users ON users.id=sender WHERE key=? AND (invites.room IS NULL OR invites.room=users.room)",
     ).get(String(b.key));
-    check(invitation, "Convite expirado ou indisponível.");
+    check(invitation, "Esse convite expirou ou não vale mais");
     const { login, sender, room } = invitation;
-    check(sender !== user.id, "Este é seu próprio convite.");
+    check(sender !== user.id, "Esse convite é seu, mande pra alguém!");
     if (!b.accept) return { login, team: !!room };
     if (room) await team(user, { code: room });
     else {

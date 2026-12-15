@@ -1,0 +1,269 @@
+﻿.entry,
+.pageHead,
+.fieldHead,
+.menuItem,
+.periodBar,
+.who,
+.topic,
+.topics summary,
+.topics summary span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.entry {
+  background: var(--sky-bg);
+  border-radius: 20px;
+  padding: 12px 20px;
+  margin: 4px 0 22px;
+}
+.entry h1,
+.pageHead h1 {
+  margin: 0;
+  font-size: 32px;
+}
+.entry .rat {
+  width: 38%;
+  max-width: 132px;
+  margin: 0;
+}
+.entry .fire {
+  font-size: 14px;
+  padding: 6px 10px;
+  margin-top: 10px;
+}
+.entry .paw {
+  animation: type 0.55s steps(2, end) 5;
+}
+.fieldHead label,
+.fieldHead button {
+  margin: 0;
+  font-size: 14px;
+}
+.fieldHead button,
+.periodBar button,
+.suggestLink {
+  font-size: 14px;
+  color: var(--accent);
+}
+.fieldHead svg,
+.suggestLink svg,
+.periodBar svg {
+  width: 17px;
+}
+#log input[name="title"],
+#log select {
+  margin: 9px 0 5px;
+  height: 48px;
+  padding: 0 13px;
+}
+#log .hint:empty {
+  display: none;
+}
+#log .hint {
+  margin: 6px 0;
+}
+#log .captures {
+  margin-top: 14px;
+  gap: 12px;
+}
+#log .upload {
+  border: 1.5px dashed var(--edge);
+  padding: 20px 2px;
+  margin: 0;
+  background: var(--tint);
+}
+#log .upload span {
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+#log .upload svg {
+  width: 26px;
+  height: 26px;
+}
+#log .upload:focus-within {
+  outline: 2px solid var(--accent);
+}
+#log img {
+  width: 100%;
+  border-radius: 12px;
+  margin-top: 10px;
+}
+summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 14px 0;
+}
+.logOptions {
+  margin: 8px auto;
+  text-align: center;
+  color: var(--soft);
+}
+.logOptions label {
+  margin: 0;
+  text-align: left;
+}
+.suggestLink {
+  width: 100%;
+  padding: 17px;
+  border-top: 1px solid var(--border);
+}
+.pageHead {
+  margin: 12px 0 22px;
+}
+.pageHead button,
+.periodBar button:last-child {
+  width: 42px;
+  height: 42px;
+  color: var(--accent);
+}
+.who {
+  justify-content: flex-start;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.who .avatar {
+  height: 68px;
+  width: 68px;
+}
+.who .cf {
+  font-size: 13px;
+  margin: 5px 0 0;
+  justify-content: flex-start;
+}
+.who .cf svg {
+  width: 15px;
+  height: 15px;
+}
+.compactStats {
+  padding: 16px 0;
+  border-radius: 16px;
+  color: var(--soft);
+}
+.compactStats b {
+  color: var(--ink);
+  font-size: 23px;
+  line-height: 1.25;
+  margin: 0 0 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+.compactStats b svg {
+  fill: var(--flame-fill);
+  color: var(--flame);
+  width: 18px;
+}
+.compactStats > div + div {
+  border-left: 1px solid var(--border);
+}
+.topics {
+  margin-bottom: 14px;
+}
+.topics summary {
+  list-style: none;
+}
+.topics summary span {
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+.topics summary em {
+  white-space: nowrap;
+  margin: 0 0 0 auto;
+}
+.topics summary:after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 4px 2px;
+  border: solid var(--soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.topics[open] summary:after {
+  transform: translateY(4px) rotate(225deg);
+}
+.topic {
+  font-size: 14px;
+  color: var(--soft);
+  padding: 6px;
+}
+.profileMenu {
+  border-top: 1px solid var(--border);
+  margin-top: 12px;
+}
+.menuItem {
+  width: 100%;
+  min-height: 57px;
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+.menuItem svg {
+  width: 20px;
+  color: var(--accent);
+}
+.menuItem svg:last-child {
+  margin-left: auto;
+  color: var(--soft);
+  width: 16px;
+}
+.periodBar {
+  margin: 6px 0;
+}
+.periodBar button:first-child {
+  font-weight: 600;
+}
+.place {
+  padding: 10px 14px;
+  gap: 12px;
+}
+.place b {
+  font-size: 23px;
+}
+.player .points {
+  display: grid;
+  justify-items: end;
+}
+.player .fire {
+  font-size: 11px;
+}
+.player .fire svg {
+  width: 13px;
+  height: 13px;
+}
+.player > .points em {
+  font-size: 12px;
+}
+#formSlot {
+  min-height: 280px;
+}
+#app nav .register:not(.active) svg {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: none;
+}
+@media (max-width: 370px) {
+  .entry {
+    padding: 12px 15px;
+    margin-bottom: 16px;
+  }
+  .entry h1 {
+    font-size: 29px;
+  }
+  .entry .rat {
+    width: 40%;
+  }
+  #log .upload {
+    padding: 15px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry .paw {
+    animation: none;
+  }
+}

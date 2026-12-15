@@ -12,6 +12,7 @@ export function accounts(db) {
   const fields = {
     users: {
       titleBadge: "TEXT",
+      tour: "INTEGER DEFAULT 0",
       login: "TEXT",
       joined: "TEXT",
       verified: "TEXT",
@@ -74,7 +75,7 @@ export function accounts(db) {
       const recent = (attempts.get(ip) || []).filter(
         (time) => now - time < 60000,
       );
-      check(recent.length < 15, "Muitas tentativas. Aguarde um minuto.", 429);
+      check(recent.length < 15, "Muitas tentativas, espere um minuto", 429);
       attempts.set(ip, [...recent, now]);
       const login = String(b.login || "")
           .trim()
@@ -82,11 +83,11 @@ export function accounts(db) {
         pass = b.password;
       check(
         /^[a-z0-9_]{3,24}$/.test(login),
-        "Use de 3 a 24 letras sem acentos, números ou _.",
+        "Usuário de 3 a 24 caracteres: letras sem acento, números ou _",
       );
       check(
         typeof pass === "string" && pass.length >= 8 && pass.length <= 128,
-        "A senha deve ter de 8 a 128 caracteres.",
+        "A senha precisa ter de 8 a 128 caracteres",
       );
       const row = sql("SELECT * FROM users WHERE login=?").get(login);
       const salt = row?.secret.split(":")[0] || token();
@@ -99,20 +100,20 @@ export function accounts(db) {
       let id = row?.id;
       if (path === "register") {
         const name = String(b.name || login).trim();
-        check(name && name.length <= 24, "Confira seu nome.");
+        check(name && name.length <= 24, "Digite um nome de até 24 caracteres");
         id = token();
         check(
           sql(
-            "INSERT OR IGNORE INTO users(id,name,rating,handle,login,secret,joined) VALUES(?,?,800,?,?,?,?)",
+            "INSERT OR IGNORE INTO users(id,name,rating,handle,login,secret,joined,tour) VALUES(?,?,800,?,?,?,?,1)",
           ).run(id, name, "", login, salt + ":" + hash.toString("hex"), day())
             .changes,
-          "Este usuário já existe.",
+          "Esse usuário já existe",
         );
       } else
         check(
           row &&
             timingSafeEqual(hash, Buffer.from(row.secret.split(":")[1], "hex")),
-          "Usuário ou senha inválidos.",
+          "Usuário ou senha não conferem",
           401,
         );
       const session = token(),

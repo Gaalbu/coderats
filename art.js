@@ -1,9 +1,10 @@
-﻿const ink = "#102c64",
-  blue = "#2861ca",
-  light = "#a8caff";
+﻿// Colors come from theme.css so the same art works in both themes.
+const ink = "var(--rat)",
+  blue = "var(--rat-2)",
+  light = "var(--rat-3)";
 export const rat = `<svg class="rat" viewBox="0 0 108 76" fill="${ink}" shape-rendering="crispEdges" aria-hidden="true">
-<ellipse cx="55" cy="70" rx="49" ry="4" fill="#c0d8ff"/>
-<path fill="white" d="M1 22h6v-4h5v-5h11v5h4v4h6v4H1zM78 11h5V7h9v4h4v3h6v3H78z"/>
+<ellipse cx="55" cy="70" rx="49" ry="4" fill="var(--rat-floor)"/>
+<path class="cloud" fill="white" d="M1 22h6v-4h5v-5h11v5h4v4h6v4H1zM78 11h5V7h9v4h4v3h6v3H78z"/>
 <path fill="${blue}" d="M9 41h3v-4h2v4h3v2h-3v4h-2v-4H9zM71 21h4v-5h2v5h4v2h-4v4h-2v-4h-4zM32 5h2v2h-2zM99 32h3v3h-3zM6 31h2v2H6z"/>
 <g class="mouse"><path class="tail" d="M35 62H21V51h-3v-3H9v3H6v7h4v-6h7v13h4v2h16z"/>
 <path d="M28 69V55h3v-8h4v-8h-5v-3h-4V23h3v-4h4v-2h12v3h4v4h4v-8h3v-4h12v3h4v12h-3v4h-3v5h5v4h5v9h-4v5h-9v15z"/>
@@ -15,10 +16,62 @@ export const rat = `<svg class="rat" viewBox="0 0 108 76" fill="${ink}" shape-re
 <g class="paw"><path d="M42 63v-6h4v-3h11v3h4v7h-4v3H42z"/>
 <path fill="white" d="M45 63v-5h4v-1h6v2h3v4z"/>
 </g><g class="feeling"><path fill="#377efa" d="M55 43h3v4h2v3h-7v-3h2z"/></g></g>
-<g class="watch"><circle cx="85" cy="16" r="12" fill="#1647af"/><circle cx="85" cy="16" r="10" fill="white"/><path d="M84 9h2v6h5v2h-7z"/></g><g class="thinking"><path fill="white" d="M76 3h19v3h3v15h-3v3H76v-3h-3V6h3zM71 24h4v4h-4z"/><path d="M81 7h10v7h-4v3h-3v-5h4v-2h-7zM84 19h3v3h-3z"/></g>
+<g class="watch"><circle cx="85" cy="16" r="12" fill="${blue}"/><circle cx="85" cy="16" r="10" fill="white"/><path d="M84 9h2v6h5v2h-7z"/></g><g class="thinking"><path fill="white" d="M76 3h19v3h3v15h-3v3H76v-3h-3V6h3zM71 24h4v4h-4z"/><path d="M81 7h10v7h-4v3h-3v-5h4v-2h-7zM84 19h3v3h-3z"/></g>
 <g class="laptop"><path d="M42 64h18v-6h2v-7h2v-7h2v-3h34v6h-2v7h-2v7h-2v6h-3v2H42z"/>
 <path fill="${blue}" d="M64 64v-5h2v-8h2v-7h28v3h-2v7h-2v7h-2v3z"/>
 <path fill="#fff" d="M75 52h3v2h-2v2h2v2h-3v-2h-2v-2h2zM82 52h3v2h2v2h-2v2h-3v-2h2v-2h-2z"/>
 </g><g class="puzzle" transform="translate(65 43)"><rect width="26" height="26" rx="2"/>${Array.from({ length: 9 }, (_, i) => `<rect class="tile t${i % 3}" x="${2 + (i % 3) * 8}" y="${2 + Math.floor(i / 3) * 8}" width="6" height="6" fill="#90bbff"/>`).join("")}</g>
 </svg>`;
-export const melon = `<svg viewBox="0 0 40 40" width="68" shape-rendering="crispEdges"><path fill="#c5dbff" d="M4 32h31v3H4z"/><path fill="${ink}" d="M3 12h3V9h28v3h3v10h-3v5h-4v3h-5v2H15v-2h-5v-3H6v-5H3z"/><path fill="#71a3f8" d="M5 13h30v8h-3v5h-4v2h-4v2h-8v-2h-4v-2H8v-5H5z"/><path fill="white" d="M5 13h30v5h-3v4h-4v3h-5v2h-6v-2h-5v-3H8v-4H5z"/><path fill="${blue}" d="M6 11h28v6h-4v4h-4v2H14v-2h-4v-4H6z"/><path fill="${ink}" d="M12 14h2v3h-2zM19 18h2v3h-2zM26 14h2v3h-2z"/></svg>`;
+function sprite(rows, colors, cls) {
+  const cells = rows
+    .flatMap((row, y) =>
+      [...row].map((c, x) =>
+        colors[c] ? `<path fill="${colors[c]}" d="M${x} ${y}h1v1h-1z"/>` : "",
+      ),
+    )
+    .join("");
+  return `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${cells}</svg>`;
+}
+export const balloon = (family) =>
+  sprite(
+    [
+      "...#####...",
+      "..#ooooo#..",
+      ".#oowwooo#.",
+      "#oowwooooo#",
+      "#oowoooooo#",
+      "#ooooooooo#",
+      "#ooooooooo#",
+      ".#ooooooo#.",
+      "..#ooooo#..",
+      "...#ooo#...",
+      "....###....",
+      ".....|.....",
+      "....|......",
+      ".....|.....",
+      "......|....",
+    ],
+    {
+      "#": "var(--balloon-line)",
+      "|": "var(--balloon-string)",
+      o: "currentColor",
+      w: "#fff",
+    },
+    "balloon " + family,
+  );
+export const cheese = sprite(
+  [
+    "..........###.",
+    ".......###oo#.",
+    "....###oooooo#",
+    ".###ooooooooo#",
+    "##############",
+    "#yyyysyyyyyyy#",
+    "#yssyyyyyssyy#",
+    "#yssyyyyyssyy#",
+    "#yyyyyssyyyyy#",
+    "##############",
+  ],
+  { "#": "#6b3d00", o: "#ffe08a", y: "#ffc93c", s: "#d98e0b" },
+  "cheese",
+);

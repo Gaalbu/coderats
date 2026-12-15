@@ -20,7 +20,7 @@ const w = new JSDOM(readFileSync("dist/index.html", "utf8"), {
   url,
 }).window;
 w.fetch = async () =>
-  Response.json({ error: "Entre na sua conta." }, { status: 401 });
+  Response.json({ error: "Entre na sua conta" }, { status: 401 });
 w.eval(file(".js"));
 await new Promise((r) => setTimeout(r, 80));
 const css = file(".css")

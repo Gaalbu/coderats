@@ -64,7 +64,7 @@ export function reports(db) {
       )
     )
       record(id, "error", b.screen + " · " + b.detail, device);
-    else check(false, "Evento inválido.");
+    else check(false, "Evento inválido");
   }
   function manage(user, route, b) {
     if (route === "feedback") {
@@ -73,24 +73,24 @@ export function reports(db) {
         ["Bug", "Ideia", "Outro"].includes(b.kind) &&
           text.length > 0 &&
           text.length <= 1200,
-        "Revise sua mensagem.",
+        "Escreva uma mensagem de até 1200 caracteres",
       );
       sql(
         "INSERT INTO feedback(id,date,time,kind,message) VALUES(?,?,?,?,?)",
       ).run(user.id, day(), time(), b.kind, text);
       return;
     }
-    check(user.admin, "Acesso restrito.", 403);
+    check(user.admin, "Acesso restrito", 403);
     check(
       sql("UPDATE feedback SET done=? WHERE n=?").run(
         b.done ? 1 : 0,
         Number(b.n),
       ).changes,
-      "Mensagem não encontrada.",
+      "Mensagem não encontrada",
     );
   }
   function dashboard(days = 30, login = "") {
-    check([7, 30, 90].includes(days), "Período inválido.");
+    check([7, 30, 90].includes(days), "Período inválido");
     const today = day(),
       start = shift(today, 1 - days),
       prev = shift(start, -days);

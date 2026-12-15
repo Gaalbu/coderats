@@ -4,7 +4,7 @@ import { check } from "./accounts.js";
 export function codeforces(db, cf) {
   const sql = (q) => db.prepare(q);
   async function verify(user, start) {
-    check(user.handle, "Salve o perfil do Codeforces antes de confirmar.");
+    check(user.handle, "Salve o perfil do Codeforces antes de confirmar");
     if (start) {
       const challenge =
         "Rats" +
@@ -20,7 +20,7 @@ export function codeforces(db, cf) {
     }
     check(
       user.challenge && Date.now() < user.expiresAt,
-      "Código expirado. Gere um novo código.",
+      "O código expirou, gere outro",
     );
     const [profile] = await cf(
       "user.info?handles=" + encodeURIComponent(user.handle),
@@ -28,17 +28,17 @@ export function codeforces(db, cf) {
     check(
       profile.handle.toLowerCase() === user.handle.toLowerCase() &&
         [profile.firstName, profile.lastName].includes(user.challenge),
-      "Código ainda não encontrado. Confira o campo público e tente novamente em instantes.",
+      "O código ainda não apareceu no Codeforces, confira e tente de novo daqui a pouco",
     );
     check(
       sql(
         "UPDATE OR IGNORE users SET verified=handle,challenge=NULL,expiresAt=NULL WHERE id=? AND handle=? AND challenge=? AND expiresAt>?",
       ).run(user.id, user.handle, user.challenge, Date.now()).changes,
-      "Conta já confirmada em outro perfil ou código expirado.",
+      "Essa conta já foi confirmada em outro perfil ou o código expirou",
     );
   }
   async function recent(handle) {
-    check(handle, "Vincule o Codeforces no perfil.");
+    check(handle, "Vincule o Codeforces no perfil");
     const rows = await cf(
       "user.status?handle=" + encodeURIComponent(handle) + "&count=100",
     );
@@ -76,9 +76,9 @@ export function credit(user, accepted, today, photo) {
       : null;
   check(
     verifiedBy || photo,
-    "Envie uma foto ou confirme a conta e selecione um aceite válido.",
+    "Mande uma foto ou confirme a conta e escolha um AC",
   );
   const date = accepted?.date || today;
-  check(date <= today, "Data de submissão inválida.");
+  check(date <= today, "Data de submissão inválida");
   return { date, credited: date === today ? 1 : 0, verifiedBy };
 }

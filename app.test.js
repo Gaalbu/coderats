@@ -1,4 +1,4 @@
-﻿import { problemIndex, handleOf } from "./classify.js";
+﻿import { problemIndex, handleOf, categories, family } from "./classify.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -39,6 +39,19 @@ test("identifica URLs, códigos, nomes e categorias", () => {
   );
   assert.equal(handleOf("https://codeforces.com/profile/tourist/"), "tourist");
   assert.throws(() => handleOf("https://other.com/profile/tourist"));
+});
+test("cada categoria tem uma cor de balão", () => {
+  assert.equal(family("Árvores"), "graph");
+  assert.equal(family("Outros"), "code");
+  const colors = new Set(categories.map(family));
+  assert.deepEqual([...colors].sort(), [
+    "code",
+    "data",
+    "dp",
+    "graph",
+    "math",
+    "text",
+  ]);
 });
 test("servidor, comprovantes privados, ranking e interface", async (t) => {
   const host = "http://127.0.0.1:48731";
@@ -196,50 +209,137 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.equal((await again("admin")).status, 200);
   assert.equal(me.board[0].days, 1);
   assert.equal(me.board[0].me, false);
-  const dom = new JSDOM(readFileSync("dist/index.html", "utf8"), {
-    runScripts: "outside-only",
-    url: host,
-  });
-  const w = dom.window;
-  t.after(() => w.close());
-  w.scrollTo = () => {};
-  w.HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  w.HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-  };
-  w.fetch = async (path) => Response.json(path.includes("catalog") ? [] : me);
-  w.eval(
-    readFileSync(
-      "dist/assets/" +
-        readdirSync("dist/assets").find((s) => s.endsWith(".js")),
-      "utf8",
-    ),
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function openApp(fetcher) {
+    const w = new JSDOM(readFileSync("dist/index.html", "utf8"), {
+      runScripts: "outside-only",
+      url: host,
+    }).window;
+    t.after(() => w.close());
+    w.scrollTo = () => {};
+    w.HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    w.HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+    w.createImageBitmap = async () => ({ width: 3, height: 3, close() {} });
+    w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+    w.HTMLCanvasElement.prototype.toDataURL = () => photo;
+    w.document.addEventListener("click", (e) => {
+      if (e.target.closest("a")) e.preventDefault();
+    });
+    w.fetch = fetcher;
+    w.eval(
+      readFileSync(
+        "dist/assets/" +
+          readdirSync("dist/assets").find((s) => s.endsWith(".js")),
+        "utf8",
+      ),
+    );
+    await wait(80);
+    return w;
+  }
+  async function attach(doc, w) {
+    const file = doc.querySelector("#file");
+    Object.defineProperty(file, "files", {
+      value: [new w.File(["image"], "a.jpg")],
+    });
+    file.dispatchEvent(new w.Event("change", { bubbles: true }));
+    await wait(5);
+  }
+  // Tutorial: a new account learns by registering a real solution.
+  const e = await client("edu");
+  assert.equal(me.tour, 1);
+  assert.equal((await e("tour", { step: 2, level: 3 })).status, 400);
+  assert.equal((await e("tour", { step: 1 })).status, 400);
+  const tw = await openApp((path, init) =>
+    path.includes("catalog")
+      ? Promise.resolve(Response.json([]))
+      : e(path.slice(5), init?.body && JSON.parse(init.body)),
   );
-  await new Promise((r) => setTimeout(r, 80));
+  const td = tw.document;
+  const bubble = () => td.querySelector(".bubble").textContent;
+  const press = async (s) => {
+    td.querySelector(s).click();
+    await wait(60);
+  };
+  assert.equal(bubble(), "Qual seu nível?");
+  assert.equal(td.querySelector("nav"), null);
+  assert.match(
+    td.querySelector('.level[data-i="2"]').textContent,
+    /Já sei das manhas 🐀/u,
+  );
+  await press('.level[data-i="2"]');
+  assert.equal(bubble(), "Bora resolver este!");
+  assert.equal((await (await e("me")).json()).rating, 1600);
+  await press("[data-do=tourOpen]");
+  assert.equal(bubble(), "Resolveu? Toque no +");
+  assert.equal((await (await e("me")).json()).tour, 3);
+  await press("nav .register");
+  assert.ok(td.querySelector("#log [name=title]").value);
+  assert.equal(td.querySelector("#found").hidden, false);
+  assert.equal(td.querySelector("#log select").hidden, true);
+  await attach(td, tw);
+  td.querySelector("#log .primary").click();
+  await wait(150);
+  assert.match(td.querySelector(".party").textContent, /Primeiro balão!/);
+  const graduated = await (await e("me")).json();
+  assert.equal(graduated.tour, 0);
+  assert.equal(graduated.habit.count, 1);
+  assert.equal((await e("tour", { step: 2, level: 0 })).status, 400);
+  td.querySelector("dialog").close();
+  assert.ok(td.querySelector(".week .hit .balloon"));
+
+  me.tour = 0;
+  const w = await openApp(async (path) =>
+    Response.json(path.includes("catalog") ? [] : me),
+  );
   const doc = w.document;
+  assert.equal(doc.querySelector("main h1").textContent, "Resolveu?");
+  const title = doc.querySelector("#log [name=title]"),
+    category = doc.querySelector("#log select");
+  const type = (value, event = "input") => {
+    title.value = value;
+    title.dispatchEvent(new w.Event(event, { bubbles: true }));
+  };
+  assert.equal(category.hidden, true);
+  type("Problema da aula");
+  type("Problema da aula", "change");
+  assert.equal(category.hidden, false);
+  type("4A");
+  assert.equal(category.hidden, true);
+  assert.match(doc.querySelector("#found").textContent, /Watermelon/);
+  doc.querySelector("[data-do=recat]").click();
+  assert.equal(category.hidden, false);
+  type("");
+  assert.ok(doc.querySelector("main #log"));
+  doc.querySelector(".suggestLink").click();
   assert.match(doc.body.textContent, /Watermelon/);
   assert.ok(doc.querySelector("nav svg"));
   doc.querySelector("[data-do=proof]").click();
-  assert.ok(doc.querySelector("#log button").disabled);
+  assert.ok(doc.querySelector("#log .primary").disabled);
   assert.equal(
     doc.querySelector("#camera").getAttribute("capture"),
     "environment",
   );
   assert.equal(doc.querySelector("#log select").value, "Matemática");
   const previousFetch = w.fetch;
-  w.createImageBitmap = async () => ({ width: 3, height: 3, close() {} });
-  w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
-  w.HTMLCanvasElement.prototype.toDataURL = () => photo;
-  const file = doc.querySelector("#file");
-  Object.defineProperty(file, "files", {
-    value: [new w.File(["image"], "a.jpg")],
-  });
-  file.dispatchEvent(new w.Event("change", { bubbles: true }));
-  await new Promise((r) => setTimeout(r, 5));
+  await attach(doc, w);
   const form = doc.querySelector("#log");
   assert.equal(form.querySelector(".primary").disabled, false);
+  doc.querySelector('nav [data-do="3"]').click();
+  assert.equal(doc.querySelector("#profile"), null);
+  assert.equal(doc.querySelector('[data-do="logout"]'), null);
+  doc.querySelector("[data-do=settings]").click();
+  doc.querySelector('[data-v="dark"]').click();
+  assert.equal(doc.documentElement.dataset.theme, "dark");
+  doc.querySelector("[data-do=editProfile]").click();
+  assert.ok(doc.querySelector("#profile"));
+  doc.querySelector("dialog").close();
+  doc.querySelector("nav .register").click();
+  assert.equal(doc.querySelector("#log"), form);
+  assert.equal(form.querySelector("img").src, photo);
   let tries = [];
   w.fetch = async (path, params) => {
     if (path.startsWith("/api/log")) {
@@ -255,7 +355,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   };
   form.querySelector(".primary").click();
   await new Promise((r) => setTimeout(r, 20));
-  assert.match(doc.querySelector("#logError").textContent, /offline/);
+  assert.match(doc.querySelector("#logError").textContent, /Sem conexão/);
   assert.equal(doc.querySelector("#log img").src, photo);
   form.querySelector(".primary").click();
   await new Promise((r) => setTimeout(r, 20));
@@ -271,6 +371,11 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
     doc.querySelectorAll("nav button")[[1, 3, 4][i]].click();
     assert.equal(doc.querySelector("main h1").textContent, s);
     if (i === 0) {
+      assert.equal(doc.querySelector("#range").value, "Mês");
+      assert.doesNotMatch(doc.querySelector("main").textContent, /desempata/);
+      doc.querySelector("[data-do=rankingInfo]").click();
+      assert.match(doc.querySelector("dialog").textContent, /desempatam/);
+      doc.querySelector("dialog").close();
       doc.querySelector(".player").click();
       assert.match(doc.querySelector("dialog").textContent, /Matemática/);
       doc.querySelector("dialog").close();
