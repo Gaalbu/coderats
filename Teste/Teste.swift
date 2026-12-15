@@ -18,7 +18,9 @@ final class Teste: XCTestCase {
         let all = query.matching(match)
         for i in 0..<min(all.count, 4) {
           let e = all.element(boundBy: i)
-          if e.exists && e.isHittable { e.tap(); return true }
+          guard e.exists && e.isHittable else { continue }
+          let inPage = app.webViews.descendants(matching: e.elementType).matching(match).allElementsBoundByIndex.contains { $0.frame == e.frame }
+          if !inPage { e.tap(); return true }
         }
       }
       Thread.sleep(forTimeInterval: 0.5)
@@ -35,8 +37,8 @@ final class Teste: XCTestCase {
     Thread.sleep(forTimeInterval: 3)
     shot("pagina", safari)
     let share = ["Compartilhar", "ShareButton", "Share"]
-    if !tap(safari, share) {
-      XCTAssertTrue(tap(safari, ["Mais", "More", "MoreMenuButton", "PageFormatMenuButton", "Page Menu", "Menu da Página"]), "menu")
+    if !tap(safari, share, wait: 2) {
+      XCTAssertTrue(tap(safari, ["MoreMenuButton", "Mais", "More"]), "menu")
       Thread.sleep(forTimeInterval: 2)
       shot("menu", safari)
       XCTAssertTrue(tap(safari, share), "compartilhar")
