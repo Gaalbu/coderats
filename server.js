@@ -6,10 +6,11 @@ import { reports } from "./reports.js";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import sharp from "sharp";
 import { day } from "./dates.js";
 import { accounts, check, digest } from "./accounts.js";
 import { social } from "./social.js";
+import { checkName, picture } from "./moderation.js";
+import { reminder } from "./reminder.js";
 import { problemIndex, handleOf, categories, tags } from "./classify.js";
 const db = new DatabaseSync(process.env.DB || "treino.sqlite");
 db.exec(`CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,name TEXT,room TEXT,rating INTEGER,handle TEXT);
@@ -66,14 +67,23 @@ async function refresh() {
       });
   return loading;
 }
-async function saveProfile({ id }, b) {
+async function saveProfile(user, b) {
+  const { id } = user;
   const name = String(b.name || "").trim();
   check(name && name.length <= 24, "Digite um nome de até 24 caracteres");
+  checkName(name);
   let rating = Number(b.rating),
     handle = handleOf(b.handle),
     avatar = "";
   if (handle) {
-    const [a] = await cf("user.info?handles=" + encodeURIComponent(handle));
+    // Codeforces being down should not block changing a name or photo.
+    const same = handle.toLowerCase() === user.handle.toLowerCase();
+    const [a] = await cf(
+      "user.info?handles=" + encodeURIComponent(handle),
+    ).catch((e) => {
+      if (!same || b.picture === "cf") throw e;
+      return [{ handle: user.handle, titlePhoto: user.avatar }];
+    });
     handle = a.handle;
     rating = a.rating ?? rating;
     if (
@@ -87,9 +97,15 @@ async function saveProfile({ id }, b) {
     Number.isInteger(rating) && rating >= 0 && rating <= 5000,
     "O rating vai de 0 a 5000",
   );
+  let { photo, photoKey } = user;
+  if (b.picture !== "own") photo = photoKey = null;
+  else if (b.photo) {
+    photo = await picture(b.photo, 320);
+    photoKey = digest(photo).slice(0, 12);
+  } else check(photoKey, "Escolha uma foto");
   sql(
-    "UPDATE users SET name=?,rating=?,handle=?,avatar=?, verified=CASE WHEN handle=? THEN verified END, challenge=CASE WHEN handle=? THEN challenge END WHERE id=?",
-  ).run(name, rating, handle, avatar, handle, handle, id);
+    "UPDATE users SET name=?,rating=?,handle=?,avatar=?,photo=?,photoKey=?, verified=CASE WHEN handle=? THEN verified END, challenge=CASE WHEN handle=? THEN challenge END WHERE id=?",
+  ).run(name, rating, handle, avatar, photo, photoKey, handle, handle, id);
 }
 async function saveLog(user, b) {
   const { id } = user;
@@ -103,21 +119,7 @@ async function saveLog(user, b) {
     sql("SELECT 1 FROM logs WHERE id=? AND attempt=?").get(id, attempt)
   )
     return;
-  let photo = null;
-  if (b.photo) {
-    check(
-      typeof b.photo === "string" &&
-        b.photo.startsWith("data:image/jpeg;base64,"),
-      "Essa imagem não serve, use JPG ou PNG",
-    );
-    photo = await sharp(Buffer.from(b.photo.split(",")[1], "base64"), {
-      limitInputPixels: 5000000,
-    })
-      .jpeg({ quality: 85 })
-      .toBuffer()
-      .catch(() => null);
-    check(photo, "Essa imagem não abriu, tente outra");
-  }
+  const photo = b.photo ? await picture(b.photo) : null;
   check(photo || user.verified, "Faltou a foto");
   if (!lookup(input) && Date.now() > expires) await refresh().catch(() => {});
   let q = lookup(input),
@@ -194,6 +196,8 @@ const mime = {
   woff2: "font/woff2",
   woff: "font/woff",
   svg: "image/svg+xml",
+  png: "image/png",
+  webmanifest: "application/manifest+json",
 };
 createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -231,7 +235,8 @@ createServer(async (req, res) => {
       ["localhost:" + port, "127.0.0.1:" + port].includes(req.headers.host);
     let b = {};
     if (
-      !["me", "catalog", "admin", "recent"].includes(route) &&
+      !["me", "catalog", "admin", "recent", "reminder"].includes(route) &&
+      !route.startsWith("avatar/") &&
       !route.startsWith("photo/") &&
       !route.startsWith("badge/")
     ) {
@@ -247,7 +252,7 @@ createServer(async (req, res) => {
       for await (const p of req) {
         size += p.length;
         check(
-          size < (["log", "room"].includes(route) ? 5000000 : 8192),
+          size < (["log", "room", "profile"].includes(route) ? 5000000 : 8192),
           "Arquivo grande demais",
         );
         parts.push(p);
@@ -289,6 +294,24 @@ createServer(async (req, res) => {
       check(row?.badge, "Imagem não encontrada", 404);
       res.setHeader("Content-Type", "image/jpeg");
       res.end(row.badge);
+      return;
+    }
+    if (route.startsWith("avatar/")) {
+      const row = sql("SELECT photo FROM users WHERE login=?").get(
+        route.split("/")[1],
+      );
+      check(row?.photo, "Imagem não encontrada", 404);
+      res.setHeader("Content-Type", "image/jpeg");
+      // The address changes with the photo, so the phone can keep it.
+      res.setHeader("Cache-Control", "private, max-age=604800");
+      res.end(row.photo);
+      return;
+    }
+    if (route === "reminder") {
+      const file = reminder(user.login, params.get("time"), req.headers.host);
+      res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+      res.setHeader("Content-Disposition", 'inline; filename="CodeRats.ics"');
+      res.end(file);
       return;
     }
     if (route === "catalog") {

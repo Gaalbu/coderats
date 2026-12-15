@@ -522,6 +522,176 @@ dialog.party[open] {
   animation: drop 0.5s cubic-bezier(0.4, 1.5, 0.6, 1) 0.7s both;
 }
 
+/* Header: the rat in its terminal, and the star */
+header .logo {
+  width: 34px !important;
+  height: 34px !important;
+}
+.starLink {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto 0 2px;
+  color: var(--accent);
+}
+.starLink svg {
+  width: 20px;
+}
+.starry .rat {
+  width: 150px;
+  margin: 0 auto;
+}
+
+/* Profile picture */
+.editPic {
+  position: relative;
+  flex: none;
+}
+.editPic > svg {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.pics {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.pic {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.pic.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+.pic:focus-within {
+  outline: 2px solid var(--accent);
+}
+.pic .avatar {
+  width: 60px;
+  height: 60px;
+}
+.pic .rat {
+  margin: 0;
+}
+.pic input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Team members, for whoever leads it */
+.members {
+  margin-bottom: 18px;
+}
+.member {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.member b {
+  flex: 1 1 60%;
+  overflow-wrap: anywhere;
+}
+.member button {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--accent);
+}
+.member button:first-of-type {
+  margin-left: 59px;
+}
+#app .danger,
+dialog .danger {
+  color: var(--danger);
+}
+.external.danger {
+  border-color: var(--danger);
+}
+.slots span svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+  color: var(--accent);
+}
+
+/* Reminder times */
+.times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.times label {
+  position: relative;
+  margin: 0;
+}
+.times .other {
+  grid-column: 1 / -1;
+}
+.times input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.times span {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+}
+.times b {
+  font: 700 18px/1.2 var(--display);
+  color: var(--ink);
+}
+.times :checked + span {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+}
+.times :checked + span b {
+  color: var(--accent);
+}
+.times :focus-visible + span {
+  outline: 2px solid var(--accent);
+}
+#customTime {
+  margin-top: 16px;
+}
+
 @keyframes bob {
   50% {
     transform: translateY(-5px);
@@ -548,6 +718,11 @@ dialog.party[open] {
   }
   to {
     box-shadow: 0 0 0 18px transparent;
+  }
+}
+@media (max-width: 370px) {
+  .member button:first-of-type {
+    margin-left: 0;
   }
 }
 @media (max-width: 370px), (max-height: 700px) {

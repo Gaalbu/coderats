@@ -1,43 +1,62 @@
 ﻿import { titles, weekly } from "./training.js";
-import sharp from "sharp";
+import { checkName, picture } from "./moderation.js";
 import { check, token } from "./accounts.js";
 import { day, habit } from "./dates.js";
+// Own photo first, then the Codeforces one. Empty means the rat.
+const avatarUrl =
+  "CASE WHEN photoKey IS NOT NULL THEN '/api/avatar/'||login||'?v='||photoKey ELSE avatar END";
 export function social(db) {
   const sql = (q) => db.prepare(q);
   const users = () =>
     sql(
-      "SELECT id,login,name,handle,avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL",
+      `SELECT id,login,name,handle,${avatarUrl} AS avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL`,
     ).all();
   db.exec(`CREATE TABLE IF NOT EXISTS invites(key TEXT PRIMARY KEY,sender TEXT,room TEXT,expires INTEGER);
  CREATE TABLE IF NOT EXISTS teams(code TEXT PRIMARY KEY,owner TEXT,name TEXT,badge BLOB);
  INSERT OR IGNORE INTO teams(code,owner,name) SELECT room,min(id),'Equipe de '||min(name) FROM users WHERE room IS NOT NULL AND login IS NOT NULL GROUP BY room;`);
   async function team(user, b) {
     let badge;
-    if ((b.create || b.edit) && b.badge) {
-      check(
-        typeof b.badge === "string" &&
-          b.badge.startsWith("data:image/jpeg;base64,"),
-        "Essa foto não serve, use JPG ou PNG",
-      );
-      badge = await sharp(Buffer.from(b.badge.split(",")[1], "base64"), {
-        limitInputPixels: 5000000,
-      })
-        .resize(192, 192)
-        .jpeg()
-        .toBuffer()
-        .catch(() => null);
-      check(badge, "Essa imagem não abriu, tente outra");
-    }
+    if ((b.create || b.edit) && b.badge) badge = await picture(b.badge, 192);
     const { id } = user,
       { room } = sql("SELECT room FROM users WHERE id=?").get(id);
     const name = String(b.name ?? "Equipe de " + user.name).trim();
     check(name && name.length <= 40, "Digite um nome de até 40 caracteres");
+    if (b.create || b.edit) checkName(name);
+    if (b.kick || b.transfer) {
+      check(
+        sql("SELECT 1 FROM teams WHERE code=? AND owner=?").get(room, id),
+        "Só quem lidera a equipe pode fazer isso",
+        403,
+      );
+      const other = sql(
+        "SELECT id FROM users WHERE login=? AND room=? AND id<>?",
+      ).get(String(b.kick || b.transfer), room, id);
+      check(other, "Essa pessoa não está mais na equipe");
+      if (b.transfer) {
+        sql("UPDATE teams SET owner=? WHERE code=?").run(other.id, room);
+        return;
+      }
+      // A new code keeps the removed person from walking back in.
+      const fresh = token().slice(0, 8).toUpperCase();
+      db.exec("BEGIN");
+      try {
+        sql("UPDATE users SET room=NULL WHERE id=?").run(other.id);
+        sql("UPDATE users SET room=? WHERE room=?").run(fresh, room);
+        sql("UPDATE teams SET code=? WHERE code=?").run(fresh, room);
+        sql("DELETE FROM invites WHERE room=?").run(room);
+        db.exec("COMMIT");
+      } catch (e) {
+        db.exec("ROLLBACK");
+        throw e;
+      }
+      return;
+    }
     if (b.edit) {
       check(
         sql(
           "UPDATE teams SET name=?,badge=CASE WHEN ? THEN NULL ELSE coalesce(?,badge) END WHERE code=? AND owner=?",
         ).run(name, b.remove ? 1 : 0, badge || null, room, id).changes,
-        "Só quem é capitão edita a equipe",
+        "Só quem lidera a equipe pode fazer isso",
         403,
       );
       return;
@@ -167,7 +186,7 @@ export function social(db) {
           b.total - a.total ||
           a.name.localeCompare(b.name, "pt"),
       );
-    const { name, rating, handle, room: group, login, avatar, admin } = user;
+    const { name, rating, handle, room: group, login, admin } = user;
     const logs = history(user.id);
     const me = board.find((a) => a.me);
     const week = weekly(logs, today);
@@ -191,7 +210,9 @@ export function social(db) {
       handle,
       group,
       login,
-      avatar,
+      avatar: me.avatar,
+      cfPhoto: user.avatar,
+      picture: user.photoKey ? "own" : user.avatar ? "cf" : "rat",
       admin: !!admin,
       tour: user.tour,
       canClaim: local && !sql("SELECT 1 FROM users WHERE admin=1").get(),

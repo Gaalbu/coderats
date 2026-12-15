@@ -41,8 +41,45 @@ export function bounds(today) {
 export function feedback() {
   return `<form id="feedback"><label>Assunto<select name="kind"><option>Bug</option><option>Ideia</option><option>Outro</option></select></label><label>Mensagem<textarea required maxlength="1200" name="message" placeholder="O que aconteceu? Em qual tela?"></textarea></label><p class="hint">Só o admin lê · Não mande senhas</p><button class="primary">Enviar feedback</button></form><a class="center" target="_blank" rel="noopener noreferrer" href="https://github.com/Gaalbu/coderats">☆ Dar uma estrela no GitHub ↗</a>`;
 }
-export function teamForm(me, edit) {
-  return `<form id="team"><input type="hidden" name="mode" value="${edit ? "edit" : "create"}"><label>Nome da equipe<input name="name" value="${edit ? esc(me.team) : ""}" maxlength="40" required placeholder="Ex.: Ratos do Segfault"></label><label class="upload"><input type="file" accept="image/*" id="teamPhoto"><img hidden alt="Foto da equipe"><span>Escolher foto da equipe</span></label>${edit && me.badge ? '<label class="remove"><input type="checkbox" name="remove"> Remover foto</label>' : ""}<p class="hint">Nome e foto aparecem pra todo mundo</p><button class="primary">${edit ? "Salvar equipe" : "Criar equipe"}</button></form>`;
+export function teamForm(me, edit, others = []) {
+  const people = others
+    .map(
+      (a) =>
+        `<div class="member">${avatar(a)}<b>${esc(a.name)}</b><button data-do="transfer" data-login="${a.login}">Passar liderança</button><button class="danger" data-do="kick" data-login="${a.login}">Remover</button></div>`,
+    )
+    .join("");
+  return (
+    (people && `<section class="members">${people}</section>`) +
+    `<form id="team"><input type="hidden" name="mode" value="${edit ? "edit" : "create"}"><label>Nome da equipe<input name="name" value="${edit ? esc(me.team) : ""}" maxlength="40" required placeholder="Ex.: Ratos do Segfault"></label><label class="upload"><input type="file" accept="image/*" id="teamPhoto"><img hidden alt="Foto da equipe"><span>Escolher foto da equipe</span></label>${edit && me.badge ? '<label class="remove"><input type="checkbox" name="remove"> Remover foto</label>' : ""}<p class="hint">Nome e foto aparecem pra todo mundo</p><button class="primary">${edit ? "Salvar equipe" : "Criar equipe"}</button></form>`
+  );
+}
+// Both ask twice: the safe answer is always one tap away.
+export function confirmMember(a, kick) {
+  const back =
+    '<button class="' +
+    (kick ? "primary" : "center") +
+    '" data-do="editTeam">Deixa pra lá</button>';
+  return (
+    `<div class="invite">${avatar(a)}<h2>${esc(a.name)}</h2></div>` +
+    (kick
+      ? `<p>Os treinos continuam com a pessoa, mas saem da soma da equipe</p><p>O código da equipe muda e os convites antigos param de valer</p><button class="external danger" data-do="kickNow" data-login="${a.login}">Sim, remover da equipe</button>${back}`
+      : `<p>Só quem lidera edita a equipe e remove pessoas</p><p>Você continua no trio, mas só volta a liderar se a pessoa passar de volta</p><button class="primary" data-do="transferNow" data-login="${a.login}">Sim, passar a liderança</button>${back}`)
+  );
+}
+export function star() {
+  return `<div class="invite starry">${rat}<p>Uma estrela no GitHub ajuda mais maratonistas a achar o projeto, e deixa o rato bem feliz!</p></div><a class="primary" target="_blank" rel="noopener noreferrer" href="https://github.com/Gaalbu/coderats"><i data-lucide="star"></i> Dar uma estrela no GitHub</a><button class="center" data-do="close">Agora não</button>`;
+}
+const times = [
+  ["07:00", "Cedinho"],
+  ["12:00", "No almoço"],
+  ["18:00", "Fim da tarde"],
+  ["21:00", "De noite"],
+];
+export function alarm(first) {
+  return `<form id="alarm"><p>${first ? "O rato te cutuca todo dia, pra sequência não zerar" : "Escolha a hora e confirme na agenda do celular"}</p>
+ <div class="times" role="radiogroup" aria-label="Horário">${times.map(([t, name]) => `<label><input type="radio" name="time" value="${t}" ${t === "18:00" ? "checked" : ""}><span><b>${t}</b>${name}</span></label>`).join("")}<label class="other"><input type="radio" name="time" value=""><span>Outro horário</span></label></div>
+ <label id="customTime" hidden>Seu horário<input type="time" name="custom" value="19:00"></label>
+ <button class="primary">Quero o lembrete!</button>${first ? '<button type="button" class="center" data-do="close">Agora não</button>' : ""}</form>`;
 }
 export function share(me, team, link) {
   const message =

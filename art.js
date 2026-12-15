@@ -23,15 +23,69 @@ export const rat = `<svg class="rat" viewBox="0 0 108 76" fill="${ink}" shape-re
 </g><g class="puzzle" transform="translate(65 43)"><rect width="26" height="26" rx="2"/>${Array.from({ length: 9 }, (_, i) => `<rect class="tile t${i % 3}" x="${2 + (i % 3) * 8}" y="${2 + Math.floor(i / 3) * 8}" width="6" height="6" fill="#90bbff"/>`).join("")}</g>
 </svg>`;
 function sprite(rows, colors, cls) {
-  const cells = rows
-    .flatMap((row, y) =>
-      [...row].map((c, x) =>
-        colors[c] ? `<path fill="${colors[c]}" d="M${x} ${y}h1v1h-1z"/>` : "",
-      ),
-    )
+  const cells = Object.entries(colors)
+    .map(([key, color]) => {
+      const d = rows
+        .flatMap((row, y) =>
+          [...row].map((c, x) => (c === key ? `M${x} ${y}h1v1h-1z` : "")),
+        )
+        .join("");
+      return `<path fill="${color}" d="${d}"/>`;
+    })
     .join("");
   return `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${cells}</svg>`;
 }
+// The rat looking out of a terminal: header and app icon.
+const face = [
+  "ddwwwwddddd",
+  "dwwwwwwdddd",
+  "wwllllwwddd",
+  "wwllllwwwww",
+  "wwllllwwwww",
+  "dwwllwwwwww",
+  "ddwwwwwwwww",
+  "dddwwwddwww",
+  "dddwwwddwww",
+  "dddwwwddwww",
+  "dddwwwwwwww",
+  "lllwllwwwwp",
+  "ddddwwwwwwp",
+  "dllldwwwwdw",
+  "ddddddwwwwd",
+  "dddddddwwwt",
+  "ddddddddddt",
+].map((half) => half + [...half].reverse().join(""));
+const blank = "d".repeat(22);
+export const logo = sprite(
+  [
+    ".." + "F".repeat(24) + "..",
+    "." + "F".repeat(26) + ".",
+    "FFFdFdFd" + "F".repeat(20),
+    "F".repeat(28),
+    ...[
+      blank,
+      ...face.map((r, y) =>
+        // Both eyes shine on the same side.
+        y === 7 ? r.slice(0, 6) + "l" + r.slice(7, 14) + "l" + r.slice(15) : r,
+      ),
+      "dl" + blank.slice(2),
+      "ddl" + blank.slice(3),
+      "dlddlll" + blank.slice(7),
+      blank,
+    ].map((r) => "FFd" + r + "dFF"),
+    "." + "F".repeat(26) + ".",
+    ".." + "F".repeat(24) + "..",
+  ],
+  {
+    F: "var(--accent)",
+    d: "var(--rat)",
+    w: "#fff",
+    l: "var(--rat-3)",
+    p: "#ff7a90",
+    t: "#ffe08a",
+  },
+  "logo",
+);
 export const balloon = (family) =>
   sprite(
     [

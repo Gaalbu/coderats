@@ -1,5 +1,5 @@
 ﻿import { methods, distance } from "./training.js";
-import { rat, balloon } from "./art.js";
+import { rat, balloon, logo } from "./art.js";
 import { categories, family } from "./classify.js";
 export const esc = (s) =>
   String(s)
@@ -9,7 +9,7 @@ export const esc = (s) =>
     .replaceAll('"', "&quot;");
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
 export function auth(create) {
-  return `<header><button disabled>${icon("square-terminal")}CodeRats</button></header>
+  return `<header><button disabled>${logo}CodeRats</button></header>
  <div class="welcome"><div><h1>Um problema<br>por dia!</h1><div class="bunch">${["math", "text", "graph"].map(balloon).join("")}</div></div>${rat}</div>
  <div class="switch"><button class="${create ? "active" : ""}" data-do="register">Criar conta</button><button class="${create ? "" : "active"}" data-do="login">Entrar</button></div>
  <form id="${create ? "register" : "login"}">
@@ -99,7 +99,7 @@ export function community(u, section, filter) {
   if (section === 2) {
     const members = people.filter((a) => a.teammate);
     body = u.group
-      ? `<section class="card"><div class="row">${badge(me)}<h2>${esc(me.team)}</h2></div>${slots(members, "shareTeam")}${members.length < 3 ? `<button class="primary" data-do="shareTeam">Convidar</button><p class="hint code">Código · ${u.group}</p>` : ""}${me.captain ? '<button class="center" data-do="editTeam">Editar nome e foto</button>' : ""}</section><details><summary>Ponto fraco do trio</summary>${preparation(members)}</details><button class="center" data-do="leave">Sair da equipe</button>`
+      ? `<section class="card"><div class="row">${badge(me)}<h2>${esc(me.team)}</h2></div>${slots(members, "shareTeam")}${members.length < 3 ? `<button class="primary" data-do="shareTeam">Convidar</button><p class="hint code">Código · ${u.group}</p>` : ""}${me.captain ? '<button class="center" data-do="editTeam">Gerenciar equipe</button>' : ""}</section><details><summary>Ponto fraco do trio</summary>${preparation(members)}</details><button class="center" data-do="leave">Sair da equipe</button>`
       : `<section class="card"><h2>Monte seu trio!</h2>${slots([me], "create")}<button data-do="create" class="primary">Criar equipe</button></section><form id="join"><label>Código de convite<input required name="code" maxlength="8" placeholder="Código de 8 caracteres"></label><button class="external">Entrar na equipe</button></form>`;
   }
   if (!section)
@@ -111,7 +111,7 @@ const slots = (members, invite) =>
     .map((i) => {
       const a = members[i];
       return a
-        ? `<button data-do="person" data-login="${a.login}">${avatar(a)}<span>${a.me ? "Você" : esc(a.name)}</span>${fire(a.streak)}</button>`
+        ? `<button data-do="person" data-login="${a.login}">${avatar(a)}<span>${a.me ? "Você" : esc(a.name)}${a.captain && members.length > 1 ? ` ${icon("crown")}` : ""}</span>${fire(a.streak)}</button>`
         : `<button data-do="${invite}" aria-label="Chamar colega"><span class="free">${icon("plus")}</span></button>`;
     })
     .join("")}</div>`;
@@ -136,9 +136,9 @@ function preparation(members) {
 }
 export const cfUrl = (a) =>
   "https://codeforces.com/profile/" + encodeURIComponent(a.handle);
-export function identity(a) {
+export function identity(a, editable) {
   const top = a.categories[0];
-  return `<section class="who">${avatar(a)}<div><h2>${esc(a.name)}</h2><em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${a.titleBadge ? `<em class="badgeText">${esc(a.titleBadge)}</em>` : ""}
+  return `<section class="who">${editable ? `<button class="editPic" aria-label="Trocar foto" data-do="editProfile">${avatar(a)}${icon("camera")}</button>` : avatar(a)}<div><h2>${esc(a.name)}</h2><em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${a.titleBadge ? `<em class="badgeText">${esc(a.titleBadge)}</em>` : ""}
  ${a.handle ? `<a class="cf" href="${cfUrl(a)}" target="_blank" rel="noopener noreferrer">CF · ${esc(a.handle)} ${icon("arrow-up-right")}</a>` : ""}</div></section>
  <section class="stats compactStats"><div><b>${icon("flame")}${a.streak}</b>${a.streak === 1 ? "Dia seguido" : "Dias seguidos"}</div><div><b>${a.all * 10}</b>XP</div><div><b>${a.rating}</b>Rating</div></section>
  ${top ? `<details class="topics"><summary><span>${balloon(family(top[0]))}${esc(top[0])}</span><em>${top[1]} de ${a.all}</em></summary>${a.categories.map(([k, n]) => `<div class="topic"><span>${balloon(family(k))}${esc(k)}</span><b>${n}</b></div>`).join("")}</details>` : ""}`;

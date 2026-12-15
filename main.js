@@ -10,6 +10,9 @@ import {
   share,
   invitation,
   party,
+  alarm,
+  star,
+  confirmMember,
 } from "./extras.js";
 import { tour, say } from "./tour.js";
 import { dashboard, chart, problemTable } from "./dashboard.js";
@@ -33,7 +36,7 @@ import {
   Trophy,
   UserRound,
   Bell,
-  SquareTerminal,
+  Crown,
   Camera,
   ArrowUpRight,
   Shuffle,
@@ -50,7 +53,7 @@ import {
   PartyPopper,
   Users,
 } from "lucide";
-import { rat, balloon } from "./art";
+import { rat, balloon, logo } from "./art";
 import { shift } from "./dates";
 import { choices } from "./problems";
 const icons = () =>
@@ -66,7 +69,7 @@ const icons = () =>
       Trophy,
       UserRound,
       Bell,
-      SquareTerminal,
+      Crown,
       Camera,
       ArrowUpRight,
       Shuffle,
@@ -154,7 +157,9 @@ let mode = 1,
   previousPage = -1;
 const positions = new Map();
 let draft = null,
-  teamPhoto = "";
+  teamPhoto = "",
+  ownPhoto = "",
+  afterClose = null;
 function changePage(next) {
   positions.set(page, window.scrollY);
   page = next;
@@ -406,7 +411,9 @@ function ranking() {
   });
   return (
     (page === 4
-      ? tip("turma", "Chame mais dois ratos!")
+      ? u.group
+        ? ""
+        : tip("turma", "Chame mais dois ratos!")
       : tip("ranking", "Aqui sobe quem aparece mais!")) + list
   );
 }
@@ -415,7 +422,10 @@ function menuItem(action, label, svg) {
 }
 function profile() {
   return `<div class="pageHead"><h1>Perfil</h1><button data-do="settings" aria-label="Configurações">${icon("settings")}</button></div>
- ${identity(u.board.find((a) => a.me))}
+ ${identity(
+   u.board.find((a) => a.me),
+   true,
+ )}
  <section class="profileMenu">${menuItem("1", "Calendário", "calendar-days")}${menuItem("study", "Caderno", "code-xml")}${menuItem("week", "Resumo semanal", "chart-no-axes-column")}${menuItem("titles", "Conquistas", "trophy")}</section>`;
 }
 function settings() {
@@ -439,9 +449,15 @@ function settings() {
  <button class="center" data-do="logout">Sair da conta</button>`;
 }
 function editProfile() {
-  return `<form id="profile"><label>Nome<input required name="name" maxlength="24" value="${esc(u.name)}"></label>
+  const pick = (v, art, name, tag = "button") =>
+    `<${tag} ${tag === "button" ? 'type="button" data-do="pic"' : ""} data-v="${v}" class="pic ${u.picture === v ? "active" : ""}"><span class="avatar">${art}</span>${name}`;
+  const own = u.picture === "own";
+  return `<form id="profile"><input type="hidden" name="picture" value="${u.picture}"><div class="pics">
+ ${pick("own", `${icon("image-plus")}<img alt="" ${own ? `src="${esc(u.avatar)}"` : "hidden"}>`, own ? "Trocar foto" : "Sua foto", "label")}<input id="ownPhoto" type="file" accept="image/*"></label>
+ ${u.handle ? pick("cf", u.cfPhoto ? `<img alt="" referrerpolicy="no-referrer" src="${esc(u.cfPhoto)}">` : icon("code-xml"), "Codeforces") + "</button>" : ""}
+ ${pick("rat", rat, "Ratinho")}</button></div>
+ <label>Nome<input required name="name" maxlength="24" value="${esc(u.name)}"></label>
  <label>Codeforces<input name="handle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.handle)}"></label>
- <label>Foto<select name="picture"><option value="cf">Codeforces</option><option value="rat" ${u.handle && !u.avatar ? "selected" : ""}>Ratinho</option></select></label>
  <label>Rating<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"></label>
  <button class="primary">Salvar</button></form>`;
 }
@@ -466,7 +482,7 @@ function render() {
   }
   const changed = previousPage !== page;
   previousPage = page;
-  app.innerHTML = `<header><button data-do="0">${icon("square-terminal")}CodeRats</button><button aria-label="Lembrete" data-do="bell">${icon("bell")}</button></header>
+  app.innerHTML = `<header><button data-do="0">${logo}CodeRats</button><button class="starLink" aria-label="Dar uma estrela no GitHub" data-do="star">${icon("star")}</button><button aria-label="Lembrete" data-do="bell">${icon("bell")}</button></header>
 
  <main class="${changed ? "enter" : ""}">${[home, calendar, ranking, profile, ranking, registration][page]()}</main>
 
@@ -670,12 +686,19 @@ document.addEventListener("change", async (e) => {
       .catch((err) => toast(err.message));
     return;
   }
-  if (!["file", "camera", "teamPhoto"].includes(e.target.id)) return;
+  if (t.name === "time" && t.type === "radio") {
+    $("#customTime").hidden = !!t.value;
+    if (!t.value) $("#customTime input").focus();
+    return;
+  }
+  if (t.id === "ownPhoto" && !t.files[0]) return;
+  if (!["file", "camera", "teamPhoto", "ownPhoto"].includes(t.id)) return;
   const version = ++photoVersion;
   const file = e.target.files[0],
     form = e.target.form;
+  const before = form.querySelector("img").src;
   if (form.id === "team") teamPhoto = "";
-  else photo = "";
+  else if (form.id === "log") photo = "";
   form.querySelector(".primary").disabled = true;
   form.querySelector("img").hidden = true;
   if (!file) return;
@@ -695,16 +718,54 @@ document.addEventListener("change", async (e) => {
       return;
     const src = c.toDataURL("image/jpeg", 0.85);
     if (form.id === "team") teamPhoto = src;
-    else photo = src;
+    else if (form.id === "log") photo = src;
+    else {
+      ownPhoto = src;
+      pickPicture("own");
+    }
     Object.assign(form.querySelector("img"), { src, hidden: false });
     form.querySelector(".primary").disabled = false;
   } catch {
     track("error", "Imagem 0:0");
     toast("Essa imagem não abriu, use JPG ou PNG");
+    if (form.id === "profile") {
+      form.querySelector("img").hidden = !before;
+      form.querySelector(".primary").disabled = false;
+    }
   }
 });
+function pickPicture(v) {
+  $("#profile").elements.picture.value = v;
+  document
+    .querySelectorAll(".pic")
+    .forEach((p) => p.classList.toggle("active", p.dataset.v === v));
+}
 async function action(a, b) {
   if (!a) return;
+  if (a === "pic") return pickPicture(b.dataset.v);
+  if (a === "star") return modal("Curtiu o CodeRats?", star());
+  if (a === "kick" || a === "transfer")
+    return modal(
+      a === "kick" ? "Remover do trio?" : "Passar a liderança?",
+      confirmMember(
+        u.board.find((v) => v.login === b.dataset.login),
+        a === "kick",
+      ),
+    );
+  if (a === "kickNow" || a === "transferNow") {
+    const kick = a === "kickNow";
+    b.disabled = true;
+    try {
+      update(
+        await api("room", { [kick ? "kick" : "transfer"]: b.dataset.login }),
+      );
+    } finally {
+      b.disabled = false;
+    }
+    dialog.close();
+    toast(kick ? "Pessoa removida da equipe" : "Liderança passada!");
+    return;
+  }
   if (a === "mode") {
     mode = Number(b.dataset.i);
     p = recommend(pool, u.rating, mode, p?.title);
@@ -760,7 +821,10 @@ async function action(a, b) {
   }
   if (a === "profileHome") return changePage(3);
   if (a === "settings") return modal("Configurações", settings());
-  if (a === "editProfile") return modal("Editar perfil", editProfile());
+  if (a === "editProfile") {
+    ownPhoto = "";
+    return modal("Editar perfil", editProfile());
+  }
   if (a === "rankingInfo")
     return modal(
       "Ranking",
@@ -899,10 +963,11 @@ async function action(a, b) {
   if (a === "create" || a === "editTeam") {
     teamPhoto = "";
     return modal(
-      a === "create" ? "Criar equipe" : "Editar equipe",
+      a === "create" ? "Criar equipe" : "Gerenciar equipe",
       teamForm(
         u.board.find((v) => v.me),
         a === "editTeam",
+        a === "editTeam" ? u.board.filter((v) => v.teammate && !v.me) : [],
       ),
     );
   }
@@ -1022,11 +1087,7 @@ async function action(a, b) {
     p = recommend(pool, u.rating, mode, p?.title);
     dialog.close();
     render();
-  } else if (a === "bell")
-    modal(
-      "Lembrete diário",
-      `<form id="alarm"><p>Baixe e abra na agenda do celular, que o rato te cutuca todo dia</p><label>Horário<input type="time" name="time" required value="19:00"></label><button class="primary">Baixar lembrete</button></form>`,
-    );
+  } else if (a === "bell") modal("Lembrete diário", alarm());
   else if (a === "prev" || a === "next") {
     month = shift(month, a === "prev" ? -1 : 31).slice(0, 7) + "-01";
     render();
@@ -1059,7 +1120,7 @@ async function action(a, b) {
   } else if (a === "leave")
     modal(
       "Sair da equipe?",
-      `<p>Seus treinos continuam com você</p><p>Se você for a última pessoa, a equipe acaba e o código para de funcionar</p><button class="primary" data-do="confirm">Sair</button>`,
+      `<p>Seus treinos continuam com você</p>${u.board.some((v) => v.me && v.captain) && u.board.filter((v) => v.teammate).length > 1 ? "<p>A liderança passa pra outra pessoa do trio</p>" : ""}<p>Se você for a última pessoa, a equipe acaba e o código para de funcionar</p><button class="primary" data-do="confirm">Sair</button>`,
     );
   else if (a === "confirm") {
     update(await api("room", { leave: true }));
@@ -1107,7 +1168,11 @@ document.addEventListener("submit", async (e) => {
       const account = await api(f.id, data);
       roaming = false;
       update(account);
-      welcome();
+      if (f.id === "register") {
+        // Reminder first, then any invitation that brought the person here.
+        modal("Quer um lembrete?", alarm(true));
+        afterClose = welcome;
+      } else welcome();
       loadCatalog();
       window.scrollTo(0, 0);
     } else if (f.id.startsWith("edit")) {
@@ -1115,37 +1180,14 @@ document.addEventListener("submit", async (e) => {
       dialog.close();
       toast("Categoria atualizada");
     } else if (f.id === "alarm") {
-      const start =
-        today.replaceAll("-", "") + "T" + data.time.replace(":", "") + "00";
-      const stamp =
-        new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
-      const ics = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//CodeRats//Treino//PT",
-        "BEGIN:VEVENT",
-        "UID:daily-" + start + "@coderats",
-        "DTSTAMP:" + stamp,
-        "DTSTART:" + start,
-        "DURATION:PT15M",
-        "RRULE:FREQ=DAILY",
-        "SUMMARY:CodeRats · Hora do balão",
-        "URL:" + location.origin,
-        "BEGIN:VALARM",
-        "TRIGGER:PT0M",
-        "ACTION:DISPLAY",
-        "DESCRIPTION:Bora pro problema de hoje!",
-        "END:VALARM",
-        "END:VEVENT",
-        "END:VCALENDAR",
-        "",
-      ].join("\r\n");
+      const time = data.time || data.custom;
+      if (!time) throw Error("Escolha um horário");
+      // The phone opens calendar files served by address; blobs only download.
       const a = document.createElement("a");
-      a.download = "CodeRats.ics";
-      a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+      a.href = "/api/reminder?time=" + time;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
       dialog.close();
+      toast("Agora abra o arquivo e salve na agenda!");
     } else if (f.id === "log") {
       if (!photo && !(accepted && u.verified)) throw Error("Faltou a foto");
       const rank = () => u.board.findIndex((a) => a.me) + 1;
@@ -1203,7 +1245,10 @@ document.addEventListener("submit", async (e) => {
       }
       if (first && page === 0) $(".now")?.classList.add("earned");
     } else if (f.id === "profile") {
-      const user = await api("profile", data);
+      const user = await api("profile", {
+        ...data,
+        photo: data.picture === "own" ? ownPhoto : "",
+      });
       p = null;
       site = "Todos";
       const changed = user.handle !== u.handle;
@@ -1266,6 +1311,9 @@ dialog.addEventListener("close", () => {
     document.body.append(outputNode);
     dialog.innerHTML = "";
     teamPhoto = "";
+    const next = afterClose;
+    afterClose = null;
+    if (u) next?.();
   }
 });
 async function loadCatalog() {

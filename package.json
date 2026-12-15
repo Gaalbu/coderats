@@ -7,6 +7,7 @@
     "test": "npm run build && node --test",
     "build": "vite build",
     "start": "node server.js",
+    "icon": "node icon.js",
     "showcase": "node showcase.js"
   },
   "keywords": [],
@@ -16,7 +17,11 @@
   "dependencies": {
     "@fontsource/instrument-sans": "^5.3.1",
     "@fontsource/martian-mono": "^5.3.1",
+    "@tensorflow/tfjs": "^4.22.0",
+    "@tensorflow/tfjs-backend-wasm": "^4.22.0",
+    "buffer": "^6.0.3",
     "lucide": "^1.92.0",
+    "nsfwjs": "^4.4.0",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "vite": "^8.4.4"

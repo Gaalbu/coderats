@@ -1,4 +1,5 @@
 ﻿import { problemIndex, handleOf, categories, family } from "./classify.js";
+import { decent, indecent } from "./moderation.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -52,6 +53,41 @@ test("cada categoria tem uma cor de balão", () => {
     "math",
     "text",
   ]);
+});
+test("barra nomes obscenos sem pegar nomes comuns", () => {
+  for (const name of [
+    "Caralho",
+    "c4r4lh0",
+    "B U C E T A",
+    "puta_123",
+    "Pútaaa",
+    "xXpornXx",
+    "fuuuck",
+  ])
+    assert.equal(decent(name), false, name);
+  for (const name of [
+    "Computador",
+    "Paula Cunha",
+    "Nazira",
+    "Acumuladores",
+    "Cássio Pinto",
+    "Deputado",
+    "Ratos do Segfault",
+    "Nigéria",
+    "ana_2004",
+    "O(n log n)",
+  ])
+    assert.equal(decent(name), true, name);
+});
+test("barra imagem imprópria pela soma das classes", () => {
+  const guess = (Porn, Hentai, Sexy) =>
+    Object.entries({ Porn, Hentai, Sexy }).map(([className, probability]) => ({
+      className,
+      probability,
+    }));
+  assert.equal(indecent(guess(0.9, 0, 0)), true);
+  assert.equal(indecent(guess(0.35, 0.35, 0)), true);
+  assert.equal(indecent(guess(0.1, 0.1, 0.5)), false);
 });
 test("servidor, comprovantes privados, ranking e interface", async (t) => {
   const host = "http://127.0.0.1:48731";
@@ -153,9 +189,11 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   const photo =
     "data:image/jpeg;base64," +
     (
-      await sharp({
-        create: { width: 100, height: 80, channels: 3, background: "blue" },
-      })
+      await sharp(
+        Buffer.from(
+          '<svg width="100" height="80"><rect width="100" height="80" fill="navy"/><path fill="white" d="M20 30h60v8H20zM20 50h40v8H20z"/></svg>',
+        ),
+      )
         .jpeg()
         .toBuffer()
     ).toString("base64");
@@ -165,6 +203,76 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   const captain = edited.board.find((p) => p.me);
   assert.equal(captain.team, "Trio");
   assert.equal((await c("badge/" + captain.teamId)).status, 200);
+  // Own profile picture, seen by everyone and replaceable by the rat.
+  const profile = { name: "Alice", rating: 800, handle: "" };
+  assert.equal(
+    (await a("profile", { ...profile, picture: "own" })).status,
+    400,
+  );
+  const blank =
+    "data:image/jpeg;base64," +
+    (
+      await sharp({
+        create: { width: 90, height: 90, channels: 3, background: "blue" },
+      })
+        .jpeg()
+        .toBuffer()
+    ).toString("base64");
+  for (const bad of ["data:image/png;base64,AAAA", blank])
+    assert.equal(
+      (await a("profile", { ...profile, picture: "own", photo: bad })).status,
+      400,
+    );
+  const pictured = await (
+    await a("profile", { ...profile, picture: "own", photo })
+  ).json();
+  assert.equal(pictured.picture, "own");
+  assert.match(pictured.avatar, /^\/api\/avatar\/alice\?v=/);
+  assert.equal((await b(pictured.avatar.slice(5))).status, 200);
+  assert.equal((await call(pictured.avatar.slice(5))).status, 401);
+  const kept = await (
+    await a("profile", { ...profile, picture: "own" })
+  ).json();
+  assert.equal(kept.avatar, pictured.avatar);
+  const ratted = await (
+    await a("profile", { ...profile, picture: "rat" })
+  ).json();
+  assert.equal(ratted.avatar, "");
+  // Obscene names are refused everywhere a name is public.
+  assert.equal(
+    (await a("profile", { ...profile, name: "Caralh0" })).status,
+    400,
+  );
+  assert.equal(
+    (await a("room", { edit: true, name: "Só p.u.t.4ria" })).status,
+    400,
+  );
+  assert.equal(
+    (await call("register", { login: "xx_porn", password })).status,
+    400,
+  );
+  // Only the leader removes people or hands the team over.
+  assert.equal((await b("room", { kick: "davi" })).status, 403);
+  assert.equal((await b("room", { transfer: "bruno" })).status, 403);
+  assert.equal((await a("room", { kick: "alice" })).status, 400);
+  assert.equal((await a("room", { kick: "carol" })).status, 400);
+  const smaller = await (await a("room", { kick: "davi" })).json();
+  assert.notEqual(smaller.group, group);
+  assert.equal(smaller.board.filter((p) => p.teammate).length, 2);
+  assert.equal(smaller.board.find((p) => p.me).team, "Trio");
+  assert.equal((await (await d("me")).json()).group, null);
+  assert.equal((await d("room", { code: group })).status, 400);
+  assert.equal((await d("invite", { ...teamLink, accept: true })).status, 400);
+  const handed = await (await a("room", { transfer: "bruno" })).json();
+  assert.equal(handed.board.find((p) => p.captain).login, "bruno");
+  assert.equal((await a("room", { kick: "bruno" })).status, 403);
+  assert.equal((await b("room", { transfer: "alice" })).status, 200);
+  const calendar = await a("reminder?time=18:00");
+  assert.match(calendar.headers.get("content-type"), /text\/calendar/);
+  assert.match(await calendar.text(), /DTSTART:\d{8}T180000/);
+  assert.equal((await a("reminder?time=25:00")).status, 400);
+  for (const file of ["app.webmanifest", "icon-192.png"])
+    assert.equal((await fetch(host + "/assets/" + file)).status, 200);
   const practice = await (await a("practice", { title: "4A" })).json();
   assert.equal(practice.practice.length, 1);
   assert.equal(practice.habit.count, 0);
@@ -340,6 +448,19 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   doc.querySelector("nav .register").click();
   assert.equal(doc.querySelector("#log"), form);
   assert.equal(form.querySelector("img").src, photo);
+  doc.querySelector("[data-do=star]").click();
+  assert.match(
+    doc.querySelector("dialog a.primary").href,
+    /github\.com\/Gaalbu\/coderats$/,
+  );
+  doc.querySelector("[data-do=bell]").click();
+  assert.equal(doc.querySelectorAll("#alarm [type=radio]").length, 5);
+  assert.equal(doc.querySelector("#customTime").hidden, true);
+  const custom = doc.querySelector("#alarm .other input");
+  custom.checked = true;
+  custom.dispatchEvent(new w.Event("change", { bubbles: true }));
+  assert.equal(doc.querySelector("#customTime").hidden, false);
+  doc.querySelector("dialog").close();
   let tries = [];
   w.fetch = async (path, params) => {
     if (path.startsWith("/api/log")) {

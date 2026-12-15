@@ -1,4 +1,5 @@
 ﻿import { day } from "./dates.js";
+import { checkName } from "./moderation.js";
 import { scrypt, randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 const derive = promisify(scrypt);
@@ -20,6 +21,8 @@ export function accounts(db) {
       expiresAt: "INTEGER",
       secret: "TEXT",
       avatar: "TEXT DEFAULT ''",
+      photo: "BLOB",
+      photoKey: "TEXT",
       admin: "INTEGER DEFAULT 0",
     },
     logs: {
@@ -101,6 +104,8 @@ export function accounts(db) {
       if (path === "register") {
         const name = String(b.name || login).trim();
         check(name && name.length <= 24, "Digite um nome de até 24 caracteres");
+        checkName(name);
+        checkName(login);
         id = token();
         check(
           sql(

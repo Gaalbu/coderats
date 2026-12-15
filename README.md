@@ -1,5 +1,7 @@
 # CodeRats
 
+<img src="public/assets/icon-192.png" width="96" alt="Ratinho dentro de um terminal, o ícone do CodeRats">
+
 Um treino diário de programação competitiva para praticar com amigos. Escolha um desafio, registre sua solução e acompanhe o progresso individual e do trio.
 
 ## Rodar em uma rede privada
@@ -31,15 +33,19 @@ Conecte o aparelho à mesma rede e use o endereço IPv4 do computador com a port
 - **Registrar** recupera o último exercício aberto no aparelho. Para outro exercício, use o link, código ou nome único. A categoria é reconhecida pelo catálogo, e a lista só aparece quando o problema é desconhecido. Exemplos incluem 4A, ABC086 A e beecrowd 1001.
 - Ainda não resolveu? Use **Guardar tentativa**. O Caderno mantém a contagem de tentativas e o atalho para retomar. Tentativas e revisões não geram XP nem dias ativos.
 - Ao registrar, escolha se resolveu sozinho, com dica ou com editorial. O app agenda revisão para dali a sete dias após uma dica e três dias após um editorial ou pedido de revisão. O calendário também permite reagendar e corrigir a categoria.
-- No **Perfil**, encontre o calendário, o caderno, títulos desbloqueáveis e o resumo semanal. Compartilhe o cartão usando os recursos do dispositivo ou baixe o PNG. Para receber lembretes, importe o evento no sino. Ele toca mesmo após cumprir a meta.
+- No **Perfil**, encontre o calendário, o caderno, títulos desbloqueáveis e o resumo semanal. Compartilhe o cartão usando os recursos do dispositivo ou baixe o PNG. O lembrete é oferecido logo após criar a conta e fica no sino, com horários sugeridos ou um horário livre. Ele entra na agenda do celular e toca mesmo após cumprir a meta.
 
 ### Verificação e histórico
 
 Vincule um perfil do Codeforces pelo nome ou endereço público e salve. O servidor busca rating e foto. A confirmação de propriedade é opcional. Para confirmar, gere um código no Perfil, coloque-o temporariamente em First name ou Last name público do Codeforces e valide em até 30 minutos. Restaure seu nome em seguida. Mudar de usuário invalida a confirmação.
 
-O app lista até 20 exercícios aceitos entre as últimas 100 submissões. O servidor confere novamente o veredito, a conta, o problema e a data. A foto é opcional apenas quando a conta e o aceite foram confirmados. Os demais registros exigem foto privada e são identificados como declarações. O sistema não interpreta imagens.
+O app lista até 20 exercícios aceitos entre as últimas 100 submissões. O servidor confere novamente o veredito, a conta, o problema e a data. A foto é opcional apenas quando a conta e o aceite foram confirmados. Os demais registros exigem foto privada e são identificados como declarações. O sistema não confere se a foto mostra mesmo um aceite.
 
 Uma solução do dia vale 10 XP. Aceites antigos identificados ficam no calendário na data da submissão, sem XP, dias ativos, sequência ou posição. O registro mostra também o dia de importação. Registros anteriores à atualização preservam os pontos e datas originais.
+
+### Fotos e nomes
+
+O perfil aceita uma foto própria, a do Codeforces ou o ratinho. Toda foto enviada passa por um filtro de nudez que roda no próprio servidor, sem mandar a imagem para fora, e fotos de uma cor só também são recusadas. Nomes de conta, usuário e equipe passam por uma lista de termos obscenos. O filtro pode errar nos dois sentidos e não reconhece violência.
 
 ### Sequência
 
@@ -49,7 +55,7 @@ A cada sete dias ativos distintos, você ganha uma proteção automática, até 
 
 O ranking abre no mês e permite escolher pessoas ou equipes e filtrar por dia, semana de segunda a domingo, mês, ano, intervalo ou histórico completo. O critério é a quantidade de dias ativos, com desempate pelo total de soluções. Equipes somam os resultados dos membros atuais, incluindo treinos anteriores à entrada. XP total, rating e sequência atual independem do intervalo.
 
-Em **Turma → Equipe**, crie uma equipe de até três pessoas ou entre por código. O capitão edita o nome e a foto. Se sair, outro integrante assume. A saída do último participante encerra a equipe. O quadro de preparação compara as categorias dos integrantes atuais e sugere um tema menos praticado.
+Em **Turma → Equipe**, crie uma equipe de até três pessoas ou entre por código. Quem lidera edita o nome e a foto, remove pessoas e passa a liderança, sempre com confirmação. Remover alguém troca o código da equipe e cancela os convites abertos. Se quem lidera sair, outro integrante assume. A saída do último participante encerra a equipe. O quadro de preparação compara as categorias dos integrantes atuais e sugere um tema menos praticado.
 
 Nas abas Amigos e Equipe, copie um link ou compartilhe pelo WhatsApp. O link vale por sete dias e admite vários destinatários. Quem receber precisa entrar ou criar uma conta e confirmar o convite. Compartilhe somente com pessoas de confiança que tenham acesso ao servidor. A capacidade da equipe é conferida a cada aceite.
 
@@ -65,4 +71,4 @@ O arquivo local `treino.sqlite` guarda perfis, fotos, sessões, eventos e mensag
 
 ## Integrações
 
-Interface em Vite com Lucide, SVG, Martian Mono e Instrument Sans. Servidor Node com SQLite. A [API do Codeforces](https://codeforces.com/apiHelp/methods) fornece perfis, submissões e catálogo de problemas. Há cache do catálogo por uma hora e uma seleção local para uso em caso de falha. As sugestões de AtCoder e beecrowd usam níveis estimados.
+Interface em Vite com Lucide, SVG, Martian Mono e Instrument Sans. O filtro de imagens usa [NSFWJS](https://github.com/infinitered/nsfwjs) com TensorFlow.js. Para refazer os ícones do app, execute `npm run icon`. Servidor Node com SQLite. A [API do Codeforces](https://codeforces.com/apiHelp/methods) fornece perfis, submissões e catálogo de problemas. Há cache do catálogo por uma hora e uma seleção local para uso em caso de falha. As sugestões de AtCoder e beecrowd usam níveis estimados.
