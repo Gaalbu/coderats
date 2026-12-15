@@ -234,6 +234,17 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
       .relation,
     "friends",
   );
+  // The install page is public and takes the invitation to the iPhone icon.
+  const install = await fetch(host + "/instalar");
+  assert.equal(install.status, 200);
+  assert.match(await install.text(), /Adicionar à Tela de Início/);
+  assert.equal((await fetch(host + "/sw.js")).status, 200);
+  const icon = await (
+    await call("manifest?convite=" + friendship.key)
+  ).json();
+  assert.equal(icon.start_url, "/?convite=" + friendship.key);
+  assert.equal(icon.id, "/");
+  assert.equal((await call("manifest?convite=//site.com")).status, 400);
   const { group } = await (
     await a("room", { create: true, name: "Code Trio" })
   ).json();

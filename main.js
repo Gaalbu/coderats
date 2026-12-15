@@ -16,6 +16,13 @@ import {
 } from "./extras.js";
 import { tour, say } from "./tour.js";
 import {
+  closeInvite,
+  inviteIn,
+  inviteKey,
+  inviteLink,
+  takeInvite,
+} from "./invite.js";
+import {
   native,
   reminderTime,
   setReminder,
@@ -23,6 +30,7 @@ import {
   onTheDot,
   askOnTheDot,
   onBack,
+  onLink,
   paintBars,
 } from "./native.js";
 import "./extra.css";
@@ -35,6 +43,7 @@ import "./minimal.css";
 import "./theme.css";
 import {
   createIcons,
+  Smartphone,
   Settings,
   Info,
   RefreshCw,
@@ -68,6 +77,7 @@ import { choices } from "./problems";
 const icons = () =>
   createIcons({
     icons: {
+      Smartphone,
       Settings,
       Info,
       RefreshCw,
@@ -269,7 +279,7 @@ const label = (d) =>
 const daily = (list) => list[Number(today.slice(-2)) % list.length];
 const plural = (n) => (n === 1 ? "dia" : "dias");
 let inviteTeam;
-const inviteKey = () => location.hash.match(/^#convite=([a-f0-9]{48})$/)?.[1];
+takeInvite();
 function track(kind, detail) {
   if (!u) return;
   fetch("/api/track", {
@@ -303,12 +313,27 @@ async function welcome() {
       ),
     );
   } catch (e) {
+    if (!e.message.startsWith("Sem conexão")) closeInvite();
     toast(e.message);
   }
 }
 window.addEventListener("hashchange", () => {
+  if (!location.hash) return;
+  takeInvite();
   if (u) welcome();
   else showAuth(true);
+});
+onLink((url, launch) => {
+  const code = inviteIn(url);
+  if (!code) return;
+  // A reload reports the launch link again, so there it counts only once.
+  takeInvite({
+    hash: launch ? "" : "#convite=" + code,
+    search: "?convite=" + code,
+    pathname: "/",
+  });
+  if (u) welcome();
+  else if ($(".welcome")) showAuth(true);
 });
 function toast(msg) {
   clearTimeout(timer);
@@ -429,6 +454,10 @@ function profile() {
  )}
  <section class="profileMenu">${menuItem("1", "Calendário", "calendar-days")}${menuItem("study", "Caderno", "code-xml")}${menuItem("week", "Resumo semanal", "chart-no-axes-column")}${menuItem("titles", "Conquistas", "trophy")}</section>`;
 }
+const installable =
+  !native &&
+  /Android|iPhone|iPad/.test(navigator.userAgent) &&
+  !window.matchMedia?.("(display-mode: standalone)").matches;
 function settings() {
   const now = theme();
   return `<div class="switch" role="group" aria-label="Tema">${[
@@ -444,6 +473,7 @@ function settings() {
  ${menuItem("editProfile", "Editar perfil", "user-round")}
  ${u.handle && !u.verified ? menuItem("verify", "Confirmar Codeforces", "shield-check") : ""}
  ${menuItem("bell", "Lembretes", "bell")}
+ ${installable ? `<a class="menuItem" href="/instalar">${icon("smartphone")}<span>Instalar no celular</span>${icon("chevron-right")}</a>` : ""}
  ${menuItem("tourAgain", "Ver tutorial", "party-popper")}
  ${menuItem("feedback", "Feedback e GitHub", "star")}
  <button class="center" data-do="logout">Sair da conta</button>`;
@@ -960,7 +990,7 @@ async function action(a, b) {
       share(
         u.board.find((v) => v.me),
         team,
-        (invite.origin || location.origin) + "/#convite=" + invite.key,
+        inviteLink(invite.origin || location.origin, invite.key),
       ),
     );
   }
@@ -1307,7 +1337,7 @@ const outputNode = $("output");
 dialog.addEventListener("close", () => {
   if (!dialog.open) {
     if (dialog.querySelector("[data-do=acceptLink]"))
-      history.replaceState(null, "", location.pathname);
+      closeInvite();
     document.body.append(outputNode);
     dialog.innerHTML = "";
     teamPhoto = "";

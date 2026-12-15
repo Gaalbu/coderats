@@ -41,7 +41,7 @@ O app fica na [Vercel](https://vercel.com) e os dados no [Turso](https://turso.t
 5. Coloque `APP_URL=https://seu-app.vercel.app` no `.env` para o painel avisar se o app sair do ar.
 6. Execute `npm run painel` quando quiser administrar. Ele salva uma cópia diária do banco em `.private/nuvem-backups` e mantém sete dias.
 
-Com um domínio próprio, defina também `APP_ORIGIN` na Vercel. O plano gratuito da Vercel é para uso pessoal e não comercial.
+Defina também `APP_ORIGIN` na Vercel com o endereço oficial do app. O plano gratuito da Vercel é para uso pessoal e não comercial.
 
 ## Como treinar
 
@@ -70,6 +70,15 @@ O perfil aceita uma foto própria, a do Codeforces ou o Pingo, mascote do ACaí.
 
 A cada sete dias ativos distintos, você ganha uma proteção automática, até duas. Ao perder um dia, uma proteção preserva a sequência sem somar outro dia de treino. O calendário marca o dia protegido com um escudo. Depois das 20h, o app sinaliza o risco de perder uma sequência pendente. O relógio segue o horário de São Paulo. Se perder a sequência, o recorde é preservado e o app propõe três dias de retomada.
 
+## Instalar no celular
+
+Mande **https://acai-maratona.vercel.app/instalar**. A página reconhece o aparelho.
+
+- **Android:** o botão instala direto pelo Chrome. Também dá para baixar o APK, que acrescenta a notificação diária.
+- **iPhone:** a Apple não permite instalar por um botão, então a página mostra os três toques no Safari.
+
+Os convites de amigos e equipe usam esse mesmo endereço e continuam esperando depois da instalação. Quem baixa o APK precisa tocar no convite outra vez, e ele abre direto no app.
+
 ## App Android
 
 O identificador Android permanece `io.github.gaalbu.coderats` para atualizar instalações existentes sem perder dados. A variável antiga `CODERATS_URL` continua funcionando quando `ACAI_URL` estiver ausente.
@@ -79,10 +88,10 @@ O app usa [Capacitor](https://capacitorjs.com) e abre o endereço do seu servido
 ```sh
 ACAI_URL=https://seu-servidor npx cap sync android
 cd android
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
-O APK fica em `android/app/build/outputs/apk/debug`. Para testar na rede local, use `ACAI_URL=http://IP-do-computador:4173`. O `cap sync` libera tráfego sem HTTPS nesse caso, então não envie essa mudança ao repositório.
+O APK fica em `android/app/build/outputs/apk/release`. Copie para `public/ACai.apk` para publicar, aumentando `versionCode` a cada versão. A assinatura usa `.private/android`, que não vai para o GitHub. Guarde uma cópia dessa pasta: sem ela não dá para atualizar o app já instalado. Para testar na rede local, use `ACAI_URL=http://IP-do-computador:4173`. O `cap sync` libera tráfego sem HTTPS nesse caso, então não envie essa mudança ao repositório.
 
 - O lembrete é agendado no próprio aparelho, para os próximos 30 dias, e renovado sempre que o app abre.
 - O Android pode atrasar o aviso em até uma hora. **Chegar na hora exata**, no sino, abre a permissão que evita isso.

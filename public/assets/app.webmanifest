@@ -3,6 +3,7 @@
   "short_name": "ACaí",
   "description": "Um problema por dia, com a sua galera",
   "lang": "pt-BR",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

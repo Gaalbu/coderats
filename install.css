@@ -1,0 +1,127 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px max(20px, env(safe-area-inset-left));
+  background: var(--page);
+  color: var(--ink);
+  font: 400 17px/1.45 "Instrument Sans", system-ui, sans-serif;
+}
+main {
+  width: 100%;
+  max-width: 390px;
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  text-align: center;
+}
+img {
+  border-radius: 26px;
+}
+h1 {
+  margin: 4px 0 0;
+  font: 700 22px/1.35 var(--display);
+}
+p {
+  margin: 0;
+  color: var(--soft);
+}
+section {
+  width: 100%;
+  display: grid;
+  gap: 14px;
+}
+button,
+.primary,
+.secondary {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+.primary {
+  width: 100%;
+  min-height: 56px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: 0 4px 0 var(--fill-edge);
+}
+.primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--fill-edge);
+}
+.primary:disabled {
+  opacity: 0.65;
+}
+.secondary {
+  padding: 10px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  color: var(--ink);
+}
+.secondary small {
+  display: block;
+  font-weight: 400;
+  color: var(--soft);
+}
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+li {
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+li::before {
+  content: counter(step);
+  flex: none;
+  font: 700 17px var(--display);
+  color: var(--accent);
+}
+svg {
+  flex: none;
+  width: 30px;
+  margin-left: auto;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hint {
+  font-size: 15px;
+}
+#safari button {
+  padding: 8px 14px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--accent);
+}
+#enter {
+  padding: 10px;
+  color: var(--soft);
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}

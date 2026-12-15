@@ -99,6 +99,12 @@ export function onBack(back) {
       if (!back()) App.minimizeApp();
     });
 }
+// Links opened from other apps, both at launch and while already running.
+export function onLink(open) {
+  if (!native) return;
+  App.addListener("appUrlOpen", ({ url }) => open(url, false));
+  App.getLaunchUrl().then((launch) => launch?.url && open(launch.url, true));
+}
 export function paintBars(dark) {
   if (native)
     SystemBars.setStyle({ style: dark ? "DARK" : "LIGHT" }).catch(() => {});

@@ -1,4 +1,5 @@
 // The app API. The local server and the cloud function both run this handler.
+import { readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { methods } from "./training.js";
 import { day, shift } from "./dates.js";
@@ -11,6 +12,9 @@ import { reminder } from "./reminder.js";
 import { problemIndex, handleOf, categories, tags } from "./classify.js";
 import { httpsOrigin } from "./access.js";
 import { mark } from "./operations.js";
+const manifest = JSON.parse(
+  readFileSync(new URL("./public/assets/app.webmanifest", import.meta.url)),
+);
 // With an HTTPS origin the app only answers there. Without one it serves the
 // private network, on the given port.
 export function createApp(db, { origin: appOrigin, port }) {
@@ -239,6 +243,12 @@ export function createApp(db, { origin: appOrigin, port }) {
       }
       check(path.startsWith("/api/"), "Não encontrado", 404);
       route = path.slice(5);
+      if (route === "manifest") {
+        // The iPhone icon remembers the invitation it was installed from.
+        const code = params.get("convite");
+        check(/^[a-f0-9]{48}$/.test(code), "Convite inválido");
+        return json({ ...manifest, start_url: "/?convite=" + code });
+      }
       check(
         !["admin", "claim", "resolve"].includes(route),
         "Não encontrado",

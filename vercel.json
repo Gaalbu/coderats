@@ -3,7 +3,9 @@
   "framework": "vite",
   "buildCommand": "npm run build:app && npm run migrate",
   "outputDirectory": "dist",
-  "regions": ["iad1"],
+  "regions": [
+    "iad1"
+  ],
   "functions": {
     "api/index.js": {
       "maxDuration": 60,
@@ -11,8 +13,14 @@
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/healthz", "destination": "/api/index" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/healthz",
+      "destination": "/api/index"
+    }
   ],
   "headers": [
     {
@@ -22,8 +30,34 @@
           "key": "Content-Security-Policy",
           "value": "default-src 'self'; img-src 'self' data: https://userpic.codeforces.org https://userpic.codeforces.com; frame-ancestors 'none'; base-uri 'none'"
         },
-        { "key": "X-Content-Type-Options", "value": "nosniff" }
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
       ]
+    },
+    {
+      "source": "/ACai.apk",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/vnd.android.package-archive"
+        }
+      ]
+    }
+  ],
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "acai-xi-nine.vercel.app"
+        }
+      ],
+      "destination": "https://acai-maratona.vercel.app/$1",
+      "permanent": true
     }
   ]
 }
