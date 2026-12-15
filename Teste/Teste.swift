@@ -74,9 +74,16 @@ final class Teste: XCTestCase {
     shot("icone", home)
     XCTAssertTrue(icon.exists, "icone")
     icon.tap()
-    Thread.sleep(forTimeInterval: 12)
     let front = XCUIApplication(bundleIdentifier: "com.apple.webapp")
-    shot("aberto", home)
-    try? front.debugDescription.write(toFile: "/tmp/fotos/webapp.txt", atomically: true, encoding: .utf8)
+    for pause in [15.0, 30.0, 45.0] { Thread.sleep(forTimeInterval: pause); shot("aberto", front) }
+    XCUIDevice.shared.press(.home)
+    Thread.sleep(forTimeInterval: 3)
+    front.terminate()
+    Thread.sleep(forTimeInterval: 3)
+    shot("antes-reabrir", home)
+    if icon.isHittable { icon.tap() }
+    for pause in [15.0, 45.0] { Thread.sleep(forTimeInterval: pause); shot("reaberto", front) }
+    let seen = front.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "convite")).firstMatch.exists
+    XCTAssertTrue(seen, "convite no app")
   }
 }

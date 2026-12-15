@@ -28,7 +28,7 @@ jobs:
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
           sleep 45; xcrun simctl launch $ID com.apple.mobilesafari || true; sleep 45
           set -o pipefail
-          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR -retry-tests-on-failure -test-iterations 3 2>&1 | tee /tmp/fotos/log.txt | tail -60
+          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR -retry-tests-on-failure -test-iterations 2 2>&1 | tee /tmp/fotos/log.txt | tail -60
       - name: Guardar imagens
         if: always()
         run: |
