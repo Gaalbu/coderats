@@ -1,5 +1,5 @@
 // Address the app opens. Use the public https one for Play Store builds.
-const url = process.env.ACAI_URL || process.env.CODERATS_URL;
+const url = process.env.ACAI_URL;
 if (!url) throw Error("Defina ACAI_URL com o endereço do servidor do ACaí");
 
 export default {
