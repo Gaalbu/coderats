@@ -1,3 +1,4 @@
+﻿import { day } from "./dates.js";
 import { scrypt, randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 const derive = promisify(scrypt);
@@ -10,12 +11,25 @@ export function accounts(db) {
   const sql = (q) => db.prepare(q);
   const fields = {
     users: {
+      titleBadge: "TEXT",
       login: "TEXT",
+      joined: "TEXT",
+      verified: "TEXT",
+      challenge: "TEXT",
+      expiresAt: "INTEGER",
       secret: "TEXT",
       avatar: "TEXT DEFAULT ''",
       admin: "INTEGER DEFAULT 0",
     },
     logs: {
+      method: "TEXT",
+      reviewOn: "TEXT",
+      recordedOn: "TEXT",
+      submittedAt: "INTEGER",
+      submission: "INTEGER",
+      credited: "INTEGER NOT NULL DEFAULT 1",
+      verifiedBy: "TEXT",
+      attempt: "TEXT",
       category: "TEXT DEFAULT 'Outros'",
       tags: "TEXT DEFAULT '[]'",
       url: "TEXT DEFAULT ''",
@@ -31,7 +45,13 @@ export function accounts(db) {
       if (!old.includes(col))
         db.exec("ALTER TABLE " + table + " ADD COLUMN " + col + " " + type);
   }
-  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS logins ON users(login);
+  db.exec(`CREATE TABLE IF NOT EXISTS practice(id TEXT,title TEXT,category TEXT,url TEXT,last TEXT,tries INTEGER,PRIMARY KEY(id,title));
+ UPDATE logs SET recordedOn=date WHERE recordedOn IS NULL;
+ CREATE UNIQUE INDEX IF NOT EXISTS confirmed_profiles ON users(verified COLLATE NOCASE);
+ CREATE UNIQUE INDEX IF NOT EXISTS confirmed_submissions ON logs(submission) WHERE verifiedBy IS NOT NULL;
+ CREATE UNIQUE INDEX IF NOT EXISTS one_submission ON logs(id,submission);
+ CREATE UNIQUE INDEX IF NOT EXISTS log_attempts ON logs(id,attempt);
+ CREATE UNIQUE INDEX IF NOT EXISTS logins ON users(login);
  CREATE UNIQUE INDEX IF NOT EXISTS owner ON users(admin) WHERE admin=1;
  CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,id TEXT,expires INTEGER);
  CREATE TABLE IF NOT EXISTS friends(sender TEXT,recipient TEXT,accepted INTEGER DEFAULT 0,PRIMARY KEY(sender,recipient));`);
@@ -83,8 +103,9 @@ export function accounts(db) {
         id = token();
         check(
           sql(
-            "INSERT OR IGNORE INTO users(id,name,rating,handle,login,secret) VALUES(?,?,800,?,?,?)",
-          ).run(id, name, "", login, salt + ":" + hash.toString("hex")).changes,
+            "INSERT OR IGNORE INTO users(id,name,rating,handle,login,secret,joined) VALUES(?,?,800,?,?,?,?)",
+          ).run(id, name, "", login, salt + ":" + hash.toString("hex"), day())
+            .changes,
           "Este usuário já existe.",
         );
       } else

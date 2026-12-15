@@ -1,0 +1,225 @@
+﻿#app nav button {
+  width: 20%;
+  position: relative;
+  min-height: 50px;
+}
+#app nav .register {
+  color: #174fb9;
+}
+#app nav .register svg {
+  background: #164cb5;
+  color: white;
+  width: 44px;
+  height: 44px;
+  margin-top: -14px;
+  padding: 9px;
+  box-shadow: 0 3px 0 #0b327a;
+  border: 2px solid white;
+  border-radius: 16px;
+}
+.notice {
+  position: absolute;
+  right: 12%;
+  top: 0;
+  background: #184ba4;
+  color: white;
+  font-size: 11px;
+  border-radius: 50%;
+  min-width: 16px;
+}
+.progressLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #36507e;
+  font-weight: 600;
+  margin: -8px 0 4px;
+}
+.progressLine button {
+  gap: 4px;
+  color: #124196;
+  min-height: 40px;
+}
+.progressLine svg {
+  width: 17px;
+}
+.scene.zero small svg {
+  animation: none;
+  fill: #c1cde3;
+  color: #607796;
+}
+.scene.risk small svg {
+  animation-duration: 0.8s;
+  color: #b64600;
+  fill: #ffc575;
+}
+.scene.safe small svg {
+  animation: none;
+  fill: #c4e2ff;
+  color: #184bb2;
+}
+.scene.done small svg {
+  animation-duration: 2.8s;
+}
+.scene.risk span {
+  color: #8c3400;
+}
+.scene h1 {
+  font-size: clamp(31px, 9vw, 43px);
+}
+.scene span {
+  max-width: 155px;
+  display: inline-block;
+}
+.scene .rat {
+  width: 50%;
+}
+#app .modes {
+  margin: 0 0 13px;
+}
+#app .modes button {
+  font-size: 13px;
+  min-height: 36px;
+}
+#app .hero {
+  padding-top: 2px;
+}
+.week b.kept,
+.grid button.kept {
+  background: #b7deff;
+  color: #11438c;
+}
+.kept svg {
+  width: 18px;
+}
+.grid button.archived {
+  border: 1px dashed #154bad;
+}
+.place {
+  background: #eaf3ff;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 15px;
+  font-size: 13px;
+}
+.place b {
+  font: 700 28px "Source Serif 4";
+  color: #1748ae;
+}
+.prep {
+  margin: 24px 0 12px;
+}
+.scroll.report {
+  padding: 6px;
+}
+.badgeText,
+.verified {
+  color: #164aa5;
+  font-weight: 700;
+}
+.recap h2 {
+  margin: 16px 0 0;
+  overflow-wrap: anywhere;
+}
+.recap .stats {
+  row-gap: 16px;
+}
+#logError {
+  color: #953a14;
+}
+#logError:empty {
+  display: none;
+}
+.reward {
+  text-align: center;
+}
+.reward h2 svg {
+  color: #b64600;
+  fill: #ffac4b;
+}
+.watch {
+  opacity: 0;
+}
+.scene.clock .watch {
+  opacity: 1;
+}
+.scene.typing .paw {
+  animation: type 0.5s steps(2, end) 8;
+}
+.scene.typing .thinking {
+  animation: think 14s 1;
+}
+.scene.cube .puzzle {
+  opacity: 1;
+}
+.scene.cube .laptop {
+  opacity: 0;
+}
+.scene.cube .tile {
+  animation: colors 4s steps(1) 1;
+}
+.scene.cube .t1 {
+  animation-delay: 0.2s;
+}
+.scene.cube .t2 {
+  animation-delay: 0.4s;
+}
+.scene.lost .feeling {
+  animation: tear 2.8s 1;
+}
+.scene.lost .mouse {
+  animation: cheer 0.7s ease-out 1.6s 1;
+}
+.scene.rest .blink {
+  transform: scaleY(0.2);
+  transform-origin: 56px 38px;
+}
+.reward .mouse {
+  animation: cheer 0.65s ease-out;
+}
+.reward h2 {
+  animation: pop 0.45s ease 0.25s;
+}
+.reward p {
+  animation: arrive 0.35s 0.55s both;
+}
+.reward p + p {
+  animation-delay: 0.8s;
+}
+.earned b {
+  animation: pop 0.55s ease;
+}
+body:has(dialog[open]) .scene * {
+  animation-play-state: paused;
+}
+:focus-visible {
+  outline: 3px solid #2260cf;
+  outline-offset: 2px;
+}
+@media (max-width: 375px) {
+  .scene .rat {
+    width: 47%;
+  }
+  .scene span {
+    max-width: 142px;
+    font-size: 13px;
+  }
+  .progressLine {
+    font-size: 11px;
+  }
+  #app .modes button {
+    font-size: 12px;
+  }
+  #app nav button {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

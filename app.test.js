@@ -152,7 +152,19 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   const captain = edited.board.find((p) => p.me);
   assert.equal(captain.team, "Trio");
   assert.equal((await c("badge/" + captain.teamId)).status, 200);
-  const logged = await (await a("log", { title: "4A", photo })).json();
+  const practice = await (await a("practice", { title: "4A" })).json();
+  assert.equal(practice.practice.length, 1);
+  assert.equal(practice.habit.count, 0);
+  const attempt = "a".repeat(32);
+  await a("track", { kind: "form", detail: attempt });
+  const body = { title: "4A", photo, attempt, method: "Com editorial" };
+  const logged = await (await a("log", body)).json();
+  assert.equal(logged.practice.length, 0);
+  assert.ok(logged.logs[0].reviewOn);
+  assert.equal((await a("log", body)).status, 200);
+  assert.equal((await a("title", { title: "Maratonista" })).status, 400);
+  assert.equal((await a("title", { title: "Primeiro passo" })).status, 200);
+  assert.equal((await a("review", { n: 1, done: true })).status, 200);
   assert.equal(logged.logs.length, 1);
   assert.equal((await a("log", { title: "71A", photo })).status, 400);
   assert.equal((await a("photo/1")).status, 200);
@@ -164,6 +176,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.equal((await b("category", { n: 1, category: "Grafos" })).status, 400);
   assert.equal((await a("category", { n: 1, category: "Grafos" })).status, 200);
   const report = await (await a("admin?days=7")).json();
+  assert.deepEqual(report.retention.forms, [1, 1]);
   assert.equal(report.series.length, 7);
   assert.equal(report.feedback[0].done, 1);
   assert.equal(report.visitors, 1);
@@ -215,11 +228,49 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
     "environment",
   );
   assert.equal(doc.querySelector("#log select").value, "Matemática");
+  const previousFetch = w.fetch;
+  w.createImageBitmap = async () => ({ width: 3, height: 3, close() {} });
+  w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+  w.HTMLCanvasElement.prototype.toDataURL = () => photo;
+  const file = doc.querySelector("#file");
+  Object.defineProperty(file, "files", {
+    value: [new w.File(["image"], "a.jpg")],
+  });
+  file.dispatchEvent(new w.Event("change", { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 5));
+  const form = doc.querySelector("#log");
+  assert.equal(form.querySelector(".primary").disabled, false);
+  let tries = [];
+  w.fetch = async (path, params) => {
+    if (path.startsWith("/api/log")) {
+      const input = JSON.parse(params.body);
+      tries.push(input);
+      if (tries.length === 1) throw Error("offline");
+      return Response.json({
+        ...me,
+        logs: [{ ...logged.logs[0], attempt: input.attempt }],
+      });
+    }
+    return previousFetch(path);
+  };
+  form.querySelector(".primary").click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.match(doc.querySelector("#logError").textContent, /offline/);
+  assert.equal(doc.querySelector("#log img").src, photo);
+  form.querySelector(".primary").click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(tries.length, 2);
+  assert.deepEqual(tries[0], tries[1]);
+  assert.ok(doc.querySelector(".reward"));
+  w.fetch = previousFetch;
   doc.querySelector("dialog").close();
-  for (const [i, s] of ["Calendário", "Ranking", "Perfil"].entries()) {
-    doc.querySelectorAll("nav button")[i + 1].click();
+  doc.querySelector(".week").click();
+  assert.equal(doc.querySelector("main h1").textContent, "Calendário");
+  doc.querySelector("[data-do=profileHome]").click();
+  for (const [i, s] of ["Ranking", "Turma", "Perfil"].entries()) {
+    doc.querySelectorAll("nav button")[[1, 3, 4][i]].click();
     assert.equal(doc.querySelector("main h1").textContent, s);
-    if (i === 1) {
+    if (i === 0) {
       doc.querySelector(".player").click();
       assert.match(doc.querySelector("dialog").textContent, /Matemática/);
       doc.querySelector("dialog").close();

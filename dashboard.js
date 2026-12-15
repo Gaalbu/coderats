@@ -56,6 +56,64 @@ export function problemTable(d, rate = false) {
     ]),
   );
 }
+function habitReports(r) {
+  const ratio = ([n, d]) =>
+    d ? Math.round((n * 100) / d) + "% (" + n + "/" + d + ")" : "Sem amostra";
+  return (
+    box(
+      "Retenção por semana de cadastro",
+      table(
+        "Semana de|Cadastros|D1|D7|D14",
+        r.cohorts.map((c) => [
+          fmt(c.week),
+          c.n,
+          ...c.rates.map((v) => ratio([v.back, v.eligible])),
+        ]),
+      ) +
+        '<p class="hint">Acesso no dia exato após o cadastro. Só entram dias completos e cadastros datados no período.</p>',
+      true,
+    ) +
+    box(
+      "Hábitos e recuperação",
+      table("Indicador|Parcela", [
+        ["Ativos com sequência atual de 7+ dias", ratio(r.regular)],
+        ["Formulários enviados entre os abertos", ratio(r.forms)],
+        ["Retomadas em até 7 dias após uma perda", ratio(r.returns)],
+      ]) +
+        '<p class="hint">Ativo = visita ou treino no período. Cada perda precisa de sete dias completos de observação.</p>',
+    ) +
+    box(
+      "Jornada de novos usuários",
+      table(
+        "Ação|Contas",
+        [
+          "Cadastro",
+          "Abriu um enunciado",
+          "Registrou uma solução",
+          "Voltou em outro dia",
+          "Atingiu 7 dias",
+        ].map((name, i) => [name, r.journey[i]]),
+      ) +
+        '<p class="hint">Etapas independentes entre os cadastrados no período. É possível registrar sem abrir o enunciado pelo app.</p>',
+    ) +
+    box(
+      "Onde o treino parou",
+      table("Sinal|Parcela", [
+        ["Sem solução no dia do cadastro", ratio(r.dropoff[0])],
+        [
+          "Formulário aberto antes de hoje e ainda sem envio",
+          ratio(r.dropoff[1]),
+        ],
+        [
+          "Sem novo treino nos 7 dias após a primeira solução",
+          ratio(r.dropoff[2]),
+        ],
+      ]) +
+        '<p class="hint">Indicadores de possível abandono. Consideram cadastros do período com a janela completa e formulários do período.</p>',
+      true,
+    )
+  );
+}
 export function dashboard(d) {
   const eventRows = (list) =>
     table(
@@ -72,6 +130,7 @@ export function dashboard(d) {
  <select id="period" aria-label="Período">${[7, 30, 90].map((n) => `<option value="${n}" ${n === d.days ? "selected" : ""}>Últimos ${n} dias</option>`).join("")}</select><button data-do="adminRefresh">Atualizar</button></div>
  <div class="kpis">${[d.visitors, d.views, d.solved, d.errors].map((n, i) => `<button data-do="metric" data-i="${i}" class="${i === 1 ? "picked" : ""}">${metrics[i]}<b>${n}</b><em>Anterior · ${d.previous[i]}</em></button>`).join("")}</div>
  <div class="reports">${box("Atividade diária", '<div id="plot">' + chart(d) + "</div>", true)}
+ ${habitReports(d.retention)}
  ${box(
    "Contas e sequências",
    table(

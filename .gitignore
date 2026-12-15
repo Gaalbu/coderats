@@ -8,3 +8,4 @@ demo.html
 .env.*
 *.pem
 *.key
+/docs/

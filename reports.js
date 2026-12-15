@@ -1,7 +1,10 @@
-﻿import { day, shift, streak } from "./dates.js";
+﻿import { retention } from "./retention.js";
+import { day, shift, streak } from "./dates.js";
 import { check } from "./accounts.js";
 const screens = [
   "Início",
+  "Hoje",
+  "Turma",
   "Calendário",
   "Ranking",
   "Perfil",
@@ -42,7 +45,9 @@ export function reports(db) {
       : /iphone|ipad/i.test(ua)
         ? "iOS"
         : "Computador ou outro";
-    if (b.kind === "view" && screens.includes(b.detail))
+    if (b.kind === "form" && /^[a-f0-9]{32}$/.test(b.detail))
+      record(id, "form", b.detail, device);
+    else if (b.kind === "view" && screens.includes(b.detail))
       record(id, "view", b.detail, device);
     else if (
       b.kind === "open" &&
@@ -90,10 +95,10 @@ export function reports(db) {
       start = shift(today, 1 - days),
       prev = shift(start, -days);
     const users = sql(
-      "SELECT login,name,rating,room,handle FROM users WHERE login IS NOT NULL",
+      "SELECT login,name,rating,room,handle,joined FROM users WHERE login IS NOT NULL",
     ).all();
     const logs = sql(
-      "SELECT login,date,title,category,source,level,url FROM logs JOIN users USING(id) WHERE login IS NOT NULL ORDER BY logs.rowid DESC",
+      "SELECT login,date,title,category,source,level,url FROM logs JOIN users USING(id) WHERE login IS NOT NULL AND credited=1 ORDER BY logs.rowid DESC",
     ).all();
     const events = sql(
       "SELECT login,date,time,kind,detail,device FROM events JOIN users USING(id) WHERE date>=? ORDER BY events.rowid",
@@ -187,6 +192,13 @@ export function reports(db) {
     const earlier = events.filter((a) => match(a) && a.date < start);
     const oldViews = earlier.filter((e) => e.kind === "view");
     return {
+      retention: retention(
+        users.filter(match),
+        logs.filter(match),
+        activity,
+        start,
+        today,
+      ),
       days,
       today,
       start,

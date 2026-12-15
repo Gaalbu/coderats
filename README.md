@@ -1,6 +1,6 @@
-﻿# CodeRats
+# CodeRats
 
-Um treino diário de programação competitiva para praticar com amigos. Escolha um problema, envie uma foto da solução e acompanhe seu progresso no calendário.
+Um treino diário de programação competitiva para praticar com amigos. Escolha um desafio, registre sua solução e acompanhe o progresso individual e do trio.
 
 ## Rodar em uma rede privada
 
@@ -24,20 +24,35 @@ Conecte o aparelho à mesma rede e use o endereço IPv4 do computador com a port
 
 ## Como treinar
 
-- No perfil, cole o link do Codeforces ou informe o usuário. O servidor busca o rating e a foto ao salvar. Para usuários sem rating, usa o nível manual. O vínculo utiliza dados públicos e não comprova propriedade da conta.
-- Abra o desafio do dia ou use **Resolvi outro problema**. O catálogo reconhece URL, código e nome único. Exemplos incluem 4A, ABC086 A e beecrowd 1001. Para usuários vinculados, o app também oferece até 20 problemas aceitos nas últimas 100 submissões.
-- Escolha a categoria principal, tire uma foto ou envie um print. A imagem é obrigatória. O sistema não valida o conteúdo da foto. Cada solução vale 10 XP pelo dia do registro, mesmo que o aceite seja antigo.
-- O calendário permite consultar a foto, as tags e corrigir a categoria. A sequência conta dias consecutivos no fuso de São Paulo. O dia atual só interrompe a sequência ao terminar sem registro. Para receber lembretes, importe uma vez o evento recorrente disponível no sino.
+- Em **Hoje**, escolha Aquecimento, Treino ou Desafio. O app busca um problema próximo do seu rating com ajuste de −200, 0 ou +200 pontos, limitado ao catálogo disponível. Toque na semana para abrir o calendário.
+- **Registrar** recupera o último exercício aberto na sessão. Para outro exercício, use o link, código ou nome único. Exemplos incluem 4A, ABC086 A e beecrowd 1001.
+- Ainda não resolveu? Use **Guardar tentativa**. O Caderno mantém a contagem de tentativas e o atalho para retomar. Tentativas e revisões não geram XP nem dias ativos.
+- Ao registrar, escolha se resolveu sozinho, com dica ou com editorial. O app agenda revisão para dali a sete dias após uma dica e três dias após um editorial ou pedido de revisão. O calendário também permite reagendar e corrigir a categoria.
+- No **Perfil**, encontre o calendário, o caderno, títulos desbloqueáveis e o resumo semanal. Compartilhe o cartão usando os recursos do dispositivo ou baixe o PNG. Para receber lembretes, importe o evento no sino. Ele toca mesmo após cumprir a meta.
+
+### Verificação e histórico
+
+Vincule um perfil do Codeforces pelo nome ou endereço público e salve. O servidor busca rating e foto. A confirmação de propriedade é opcional. Para confirmar, gere um código no Perfil, coloque-o temporariamente em First name ou Last name público do Codeforces e valide em até 30 minutos. Restaure seu nome em seguida. Mudar de usuário invalida a confirmação.
+
+O app lista até 20 exercícios aceitos entre as últimas 100 submissões. O servidor confere novamente o veredito, a conta, o problema e a data. A foto é opcional apenas quando a conta e o aceite foram confirmados. Os demais registros exigem foto privada e são identificados como declarações. O sistema não interpreta imagens.
+
+Uma solução do dia vale 10 XP. Aceites antigos identificados ficam no calendário na data da submissão, sem XP, dias ativos, sequência ou posição. O registro mostra também o dia de importação. Registros anteriores à atualização preservam os pontos e datas originais.
+
+### Sequência
+
+A cada sete dias ativos distintos, você ganha uma proteção automática, até duas. Ao perder um dia, uma proteção preserva a sequência sem somar outro dia de treino. O calendário marca o dia protegido com um escudo. Depois das 20h, o app sinaliza o risco de perder uma sequência pendente. O relógio segue o horário de São Paulo. Se perder a sequência, o recorde é preservado e o app propõe três dias de retomada.
 
 ## Classificação e convites
 
-O ranking geral permite escolher pessoas ou equipes e filtrar por dia, semana de segunda a domingo, mês, ano, intervalo ou histórico completo. O critério é a quantidade de dias ativos, com desempate pelo total de soluções. Equipes somam os resultados dos membros atuais, incluindo treinos anteriores à entrada. XP total, rating e sequência atual independem do intervalo.
+O ranking abre no mês e permite escolher pessoas ou equipes e filtrar por dia, semana de segunda a domingo, mês, ano, intervalo ou histórico completo. O critério é a quantidade de dias ativos, com desempate pelo total de soluções. Equipes somam os resultados dos membros atuais, incluindo treinos anteriores à entrada. XP total, rating e sequência atual independem do intervalo.
 
-Em **Ranking → Equipe**, crie uma equipe de até três pessoas ou entre por código. O capitão edita o nome e a foto. Se sair, outro integrante assume. A saída do último participante encerra a equipe.
+Em **Turma → Equipe**, crie uma equipe de até três pessoas ou entre por código. O capitão edita o nome e a foto. Se sair, outro integrante assume. A saída do último participante encerra a equipe. O quadro de preparação compara as categorias dos integrantes atuais e sugere um tema menos praticado.
 
 Nas abas Amigos e Equipe, copie um link ou compartilhe pelo WhatsApp. O link vale por sete dias e admite vários destinatários. Quem receber precisa entrar ou criar uma conta e confirmar o convite. Compartilhe somente com pessoas de confiança que tenham acesso ao servidor. A capacidade da equipe é conferida a cada aceite.
 
 ## Relatórios e dados
+
+O painel inclui retenção D1, D7 e D14 por semana de cadastro, parcela de ativos com sequência de sete dias ou mais, formulários concluídos, retomadas após perda e sinais de abandono. Cadastros antigos sem data conhecida ficam fora das coortes. Cada taxa mostra a amostra e considera apenas janelas completas quando necessário. As métricas de acesso começam com a coleta de eventos.
 
 O painel compara períodos de 7, 30 ou 90 dias e permite filtrar por conta. Visitantes são usuários distintos que visualizaram telas. As estatísticas de acesso começam quando a versão com relatórios entra em uso. O número de pessoas que resolveram um problema inclui registros manuais. A taxa de conclusão considera os usuários distintos que abriram o enunciado pelo aplicativo e depois registraram uma solução no mesmo período. Isso não mede a dificuldade oficial nem a taxa de aceitação do juiz.
 

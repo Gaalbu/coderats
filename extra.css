@@ -247,7 +247,6 @@ textarea {
 .line .fire {
   flex: none;
 }
-.fire svg,
 .scene small svg {
   fill: #ffab45;
   color: #dd5d16;
@@ -336,12 +335,12 @@ dialog .badge,
     padding: 7px;
   }
 }
-main,
+main.enter,
 .welcome,
 dialog[open] {
   animation: arrive 0.28s ease-out;
 }
-nav .active svg {
+main.enter + nav .active svg {
   animation: pop 0.35s ease-out;
 }
 dialog[open]::backdrop {
@@ -351,46 +350,6 @@ dialog[open]::backdrop {
 .puzzle,
 .feeling {
   opacity: 0;
-}
-.scene .paw {
-  animation: type 0.45s steps(2, end) infinite;
-}
-.scene .tail {
-  transform-origin: 33px 62px;
-  animation: tail 2s ease-in-out infinite;
-}
-.scene .blink {
-  transform-origin: 56px 38px;
-  animation: blink 4.1s infinite;
-}
-.scene .mouse {
-  transform-origin: 50px 68px;
-  animation: jump 16s infinite;
-}
-.scene .thinking {
-  animation: think 16s infinite;
-}
-.scene .feeling {
-  animation: tear 16s infinite;
-}
-.scene .laptop {
-  animation: hideNote 16s infinite;
-}
-.scene .puzzle {
-  animation: solve 16s infinite;
-}
-.scene .tile {
-  animation: colors 16s steps(1) infinite;
-}
-.scene .t1 {
-  animation-delay: -0.7s;
-}
-.scene .t2 {
-  animation-delay: -1.3s;
-}
-dialog > .rat .mouse,
-.scene.celebrate .mouse {
-  animation: cheer 0.7s ease-out 2;
 }
 @keyframes arrive {
   from {

@@ -1,11 +1,12 @@
-﻿import sharp from "sharp";
+﻿import { titles, weekly } from "./training.js";
+import sharp from "sharp";
 import { check, token } from "./accounts.js";
-import { day, streak } from "./dates.js";
+import { day, habit } from "./dates.js";
 export function social(db) {
   const sql = (q) => db.prepare(q);
   const users = () =>
     sql(
-      "SELECT id,login,name,handle,avatar,rating,room FROM users WHERE login IS NOT NULL",
+      "SELECT id,login,name,handle,avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL",
     ).all();
   db.exec(`CREATE TABLE IF NOT EXISTS invites(key TEXT PRIMARY KEY,sender TEXT,room TEXT,expires INTEGER);
  CREATE TABLE IF NOT EXISTS teams(code TEXT PRIMARY KEY,owner TEXT,name TEXT,badge BLOB);
@@ -103,7 +104,7 @@ export function social(db) {
   }
   function history(id) {
     return sql(
-      "SELECT rowid AS n,date,title,category,tags,source,level,url FROM logs WHERE id=? ORDER BY rowid DESC",
+      "SELECT rowid AS n,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn FROM logs WHERE id=? ORDER BY rowid DESC",
     )
       .all(id)
       .map((l) => ({ ...l, tags: JSON.parse(l.tags) }));
@@ -130,7 +131,9 @@ export function social(db) {
     );
     const board = users()
       .map(({ id, room, ...info }) => {
-        const logs = sql("SELECT date,category FROM logs WHERE id=?").all(id);
+        const logs = sql(
+          "SELECT date,category FROM logs WHERE id=? AND credited=1",
+        ).all(id);
         const monthly = logs.filter((l) => l.date >= from && l.date <= to);
         const counts = new Map();
         for (const l of logs)
@@ -140,6 +143,7 @@ export function social(db) {
         );
         return {
           ...info,
+          daysActive: new Set(logs.map((l) => l.date)).size,
           team: teams.get(room)?.name,
           teamId: teams.get(room)?.num,
           badge: !!teams.get(room)?.image,
@@ -147,7 +151,10 @@ export function social(db) {
           me: id === user.id,
           teammate: !!room && room === user.room,
           relation: relations.get(id),
-          streak: streak(new Set(logs.map((l) => l.date)), today),
+          streak: habit(
+            logs.map((l) => l.date),
+            today,
+          ).count,
           categories,
           all: logs.length,
           days: new Set(monthly.map((l) => l.date)).size,
@@ -161,7 +168,24 @@ export function social(db) {
           a.name.localeCompare(b.name, "pt"),
       );
     const { name, rating, handle, room: group, login, avatar, admin } = user;
+    const logs = history(user.id);
+    const me = board.find((a) => a.me);
+    const week = weekly(logs, today);
+    const weekBoard = sql(
+      "SELECT login,COUNT(DISTINCT logs.date) AS d,COUNT(logs.date) AS n FROM users LEFT JOIN logs ON users.id=logs.id AND credited=1 AND date>=? AND date<=? WHERE login IS NOT NULL GROUP BY users.id ORDER BY d DESC,n DESC,name",
+    ).all(week.start, today);
+    week.rank = weekBoard.findIndex((a) => a.login === user.login) + 1;
     return {
+      week,
+      titles: titles(me),
+      practice: sql(
+        "SELECT title,category,url,last,tries FROM practice WHERE id=? ORDER BY rowid DESC",
+      ).all(user.id),
+      verified: !!user.verified && user.verified === handle,
+      habit: habit(
+        logs.filter((l) => l.credited).map((l) => l.date),
+        today,
+      ),
       name,
       rating,
       handle,
@@ -170,7 +194,7 @@ export function social(db) {
       avatar,
       admin: !!admin,
       canClaim: local && !sql("SELECT 1 FROM users WHERE admin=1").get(),
-      logs: history(user.id),
+      logs,
       board,
       today,
     };

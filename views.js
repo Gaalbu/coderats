@@ -1,4 +1,5 @@
-﻿import { rat } from "./art.js";
+﻿import { methods, distance } from "./training.js";
+import { rat } from "./art.js";
 import { categories } from "./classify.js";
 export const esc = (s) =>
   String(s)
@@ -29,9 +30,9 @@ export const badge = (a) =>
     ? `<img class="badge" src="/api/badge/${a.teamId}" alt="">`
     : `<span class="art badge">${icon("users")}</span>`;
 export function person(a, rank = "") {
-  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${fire(a.streak)}</span><b class="points">${xp(a.all)}<em>Rating ${a.rating}</em>${rank ? `<em>${a.days} d · ${a.total} feitos</em>` : ""}</b></button>`;
+  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${a.titleBadge ? `<em class="badgeText">${esc(a.titleBadge)}</em>` : ""}${fire(a.streak)}</span><b class="points">${xp(a.all)}<em>Rating ${a.rating}</em>${rank ? `<em>${a.days} d · ${a.total} feitos</em>` : ""}</b></button>`;
 }
-export function teamList(people) {
+function groupsOf(people) {
   const groups = new Map();
   for (const a of people.filter((a) => a.team)) {
     if (!groups.has(a.teamId))
@@ -42,9 +43,13 @@ export function teamList(people) {
     t.days += a.days;
     t.all += a.all;
   }
+  return [...groups.values()].sort(
+    (a, b) => b.days - a.days || b.total - a.total,
+  );
+}
+export function teamList(people) {
   return (
-    [...groups.values()]
-      .sort((a, b) => b.days - a.days || b.total - a.total)
+    groupsOf(people)
       .map(
         ({ a, members, total, days, all }, i) =>
           `<button data-do="roster" data-id="${a.teamId}" class="line player"><b>${i + 1}º</b>${badge(a)}<span>${esc(a.team)}<em>${members.map((m) => esc(m.name) + " @" + m.login).join(" · ")}</em></span><b class="points">${xp(all)}<em>${members.length} / 3</em><em>${days} d · ${total} feitos</em></b></button>`,
@@ -61,12 +66,17 @@ export function community(u, section, filter) {
     "Amigos" + (pending.length ? " (" + pending.length + ")" : ""),
     "Equipe",
   ];
+  const rows = filter.team ? groupsOf(people) : people;
+  const index = rows.findIndex((r) =>
+    filter.team ? r.members.some((m) => m.me) : r.me,
+  );
   let body = "";
   if (section === 0)
     body = `<div class="rankfilter"><select id="groupBy" aria-label="Agrupar ranking"><option>Pessoas</option><option ${filter.team ? "selected" : ""}>Equipes</option></select><select id="range" aria-label="Período">${["Dia", "Semana", "Mês", "Ano", "Tudo", "Intervalo"].map((t) => `<option ${filter.mode === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
  ${filter.mode === "Tudo" ? "" : `<form id="dates" class="rankfilter"><input required type="date" aria-label="Data de referência" name="anchor" max="${u.today}" value="${filter.anchor}">${filter.mode === "Intervalo" ? `<input required type="date" aria-label="Até" name="end" max="${u.today}" value="${filter.end}">` : ""}<button>Ver</button></form>`}
  <div class="heading"><small>${filter.label}</small><button data-do="refresh">Atualizar</button></div>
  <p class="hint">${filter.team ? "Somamos os dias ativos dos integrantes atuais, inclusive antes da entrada." : "Ordem por dias ativos."} O total de soluções desempata. XP total e sequência independem do período.</p>
+ ${index < 0 ? "" : `<div class="place"><b>${index + 1}º</b><span>${distance(rows, index)}</span></div>`}
  <input id="search" type="search" placeholder="Buscar pessoa ou equipe" aria-label="Buscar no ranking">${filter.team ? teamList(people) : people.map((a, i) => person(a, i + 1)).join("")}<p hidden id="empty">Nenhum resultado.</p>`;
   if (section === 1) {
     const list = (title, data) =>
@@ -92,15 +102,35 @@ export function community(u, section, filter) {
   if (section === 2) {
     const members = people.filter((a) => a.teammate);
     body = u.group
-      ? `<section class="card"><div class="row">${badge(me)}<h2>${esc(me.team)}</h2></div><small>CÓDIGO · ${u.group}</small>${members.length < 3 ? '<button class="primary" data-do="shareTeam">Convidar para a equipe</button>' : "<p>Equipe completa</p>"}${me.captain ? '<button class="center" data-do="editTeam">Editar nome e foto</button>' : ""}</section><div class="heading"><h2>Integrantes</h2><b>${members.length} / 3</b></div>${members.map((a) => person(a)).join("")}<button class="center" data-do="leave">Sair da equipe</button>`
+      ? `<section class="card"><div class="row">${badge(me)}<h2>${esc(me.team)}</h2></div><small>CÓDIGO · ${u.group}</small>${members.length < 3 ? '<button class="primary" data-do="shareTeam">Convidar para a equipe</button>' : "<p>Equipe completa</p>"}${me.captain ? '<button class="center" data-do="editTeam">Editar nome e foto</button>' : ""}</section><div class="heading"><h2>Integrantes</h2><b>${members.length} / 3</b></div>${members.map((a) => person(a)).join("")}${preparation(members)}<button class="center" data-do="leave">Sair da equipe</button>`
       : `<section class="card"><div class="art">${icon("users")}</div><h2>Monte seu trio</h2><p>Treine com até dois colegas. Sua posição no ranking geral continua individual.</p><button data-do="create" class="primary">Criar equipe</button></section><form id="join"><label>Código de convite<input required name="code" maxlength="8" placeholder="Código de 8 caracteres"></label><button class="external">Entrar na equipe</button></form>`;
   }
-  return `<h1>Ranking</h1><div class="switch">${tabs.map((t, i) => `<button data-do="section" data-i="${i}" class="${i === section ? "active" : ""}">${t}</button>`).join("")}</div>${body}`;
+  if (!section) return `<h1>Ranking</h1>${body}`;
+  return `<h1>Turma</h1><div class="switch">${tabs.map((t, i) => (i === 0 ? "" : `<button data-do="section" data-i="${i}" class="${i === section ? "active" : ""}">${t}</button>`)).join("")}</div>${body}`;
+}
+function preparation(members) {
+  const topics = [
+    ...new Set([
+      "Grafos",
+      "Matemática",
+      "Strings",
+      "Programação dinâmica",
+      ...members.flatMap((a) => a.categories.map(([k]) => k)),
+    ]),
+  ];
+  const rows = topics.map((k) => [
+    k,
+    members.map((a) => a.categories.find(([t]) => t === k)?.[1] || 0),
+  ]);
+  rows.sort(
+    (a, b) => a[1].reduce((x, y) => x + y) - b[1].reduce((x, y) => x + y),
+  );
+  return `<h2 class="prep">Preparação do trio</h2><p class="hint">Soluções por integrante em todo o histórico. Sugestão para o próximo treino · ${esc(rows[0][0])}.</p><div class="scroll report"><table><thead><tr><th>Categoria</th>${members.map((a) => `<th>@${a.login}</th>`).join("")}</tr></thead><tbody>${rows.map(([k, ns]) => `<tr><td>${esc(k)}</td>${ns.map((n) => `<td>${n}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 export const cfUrl = (a) =>
   "https://codeforces.com/profile/" + encodeURIComponent(a.handle);
 export function identity(a) {
-  return `<div class="row identity">${avatar(a)}<div><h3>${esc(a.name)}</h3>@${a.login}${a.team ? " · " + esc(a.team) : ""}<em>${xp(a.all)} no total</em></div></div>
+  return `<div class="row identity">${avatar(a)}<div><h3>${esc(a.name)}</h3>@${a.login}${a.team ? " · " + esc(a.team) : ""}<em>${xp(a.all)} no total ${a.titleBadge ? "· " + esc(a.titleBadge) : ""}</em></div></div>
  ${a.handle ? `<a class="cf" href="${cfUrl(a)}" target="_blank" rel="noopener noreferrer">codeforces.com/profile/${esc(a.handle)} ${icon("arrow-up-right")}</a>` : ""}
  <div class="stats"><div>${fire(a.streak)}<em>Sequência</em></div><div><b>${a.all}</b>Problemas</div><div><b>${a.rating}</b>Rating de treino</div></div>
  <small>CATEGORIA MAIS PRATICADA</small><h3>${esc(a.categories[0]?.[0] || "Sem treinos")}</h3>
@@ -129,10 +159,11 @@ export const options = (selected) =>
     .join("");
 export function proofForm(q, linked) {
   return `<form id="log"><label>Exercício<input name="title" maxlength="220" required ${q ? 'readonly value="' + esc(q.title) + '"' : 'placeholder="URL, código ou nome do problema"'}></label>
- ${!q && linked ? '<button type="button" data-do="recent" class="external">Aceites recentes do Codeforces</button><div id="matches"></div>' : ""}
+ ${linked && (!q || q.s === "Codeforces" || q.title.startsWith("Codeforces ")) ? '<button type="button" data-do="recent" class="external">Aceites recentes do Codeforces</button><div id="matches"></div>' : ""}
  <p id="match" class="hint"></p>
  <label>Categoria principal<select required name="category"><option value="">Selecione uma categoria</option>${options()}</select></label>
- <p class="hint">Fotografe o código ou envie um print do Accepted. Só você vê a imagem.</p>
+ <label>Como resolveu?<select name="method">${methods.map((m) => "<option>" + m + "</option>").join("")}</select></label>
+ <p id="evidence" class="hint" role="status">Fotografe o código ou envie um print do Accepted. Só você vê a imagem.</p>
  <div class="captures">${["Tirar foto", "Galeria"].map((name, i) => `<label class="upload"><input id="${i ? "file" : "camera"}" type="file" accept="image/*" ${i ? "" : 'capture="environment"'}><span>${icon(i ? "image-plus" : "camera")} ${name}</span></label>`).join("")}</div>
- <img hidden alt="Comprovante"><button disabled class="primary">Concluir treino · +10 XP</button></form>`;
+ <img hidden alt="Comprovante"><button disabled class="primary">Concluir treino · +10 XP</button><button type="button" class="center" data-do="practice">Guardar tentativa · sem XP</button><p class="hint" id="logError" role="alert"></p></form>`;
 }

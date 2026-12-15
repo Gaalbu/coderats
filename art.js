@@ -15,7 +15,7 @@ export const rat = `<svg class="rat" viewBox="0 0 108 76" fill="${ink}" shape-re
 <g class="paw"><path d="M42 63v-6h4v-3h11v3h4v7h-4v3H42z"/>
 <path fill="white" d="M45 63v-5h4v-1h6v2h3v4z"/>
 </g><g class="feeling"><path fill="#377efa" d="M55 43h3v4h2v3h-7v-3h2z"/></g></g>
-<g class="thinking"><path fill="white" d="M76 3h19v3h3v15h-3v3H76v-3h-3V6h3zM71 24h4v4h-4z"/><path d="M81 7h10v7h-4v3h-3v-5h4v-2h-7zM84 19h3v3h-3z"/></g>
+<g class="watch"><circle cx="85" cy="16" r="12" fill="#1647af"/><circle cx="85" cy="16" r="10" fill="white"/><path d="M84 9h2v6h5v2h-7z"/></g><g class="thinking"><path fill="white" d="M76 3h19v3h3v15h-3v3H76v-3h-3V6h3zM71 24h4v4h-4z"/><path d="M81 7h10v7h-4v3h-3v-5h4v-2h-7zM84 19h3v3h-3z"/></g>
 <g class="laptop"><path d="M42 64h18v-6h2v-7h2v-7h2v-3h34v6h-2v7h-2v7h-2v6h-3v2H42z"/>
 <path fill="${blue}" d="M64 64v-5h2v-8h2v-7h28v3h-2v7h-2v7h-2v3z"/>
 <path fill="#fff" d="M75 52h3v2h-2v2h2v2h-3v-2h-2v-2h2zM82 52h3v2h2v2h-2v2h-3v-2h2v-2h-2z"/>

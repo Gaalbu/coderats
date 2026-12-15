@@ -1,4 +1,7 @@
-﻿import { networkInterfaces } from "node:os";
+﻿import { methods } from "./training.js";
+import { shift } from "./dates.js";
+import { codeforces, credit } from "./codeforces.js";
+import { networkInterfaces } from "node:os";
 import { reports } from "./reports.js";
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -15,6 +18,7 @@ const sql = (q) => db.prepare(q),
   authenticate = accounts(db),
   network = social(db),
   stats = reports(db);
+const judge = codeforces(db, cf);
 const port = Number(process.env.PORT || 4173);
 let catalog = [],
   expires = 0,
@@ -83,52 +87,99 @@ async function saveProfile({ id }, b) {
     Number.isInteger(rating) && rating >= 0 && rating <= 5000,
     "Confira o rating.",
   );
-  sql("UPDATE users SET name=?,rating=?,handle=?,avatar=? WHERE id=?").run(
-    name,
-    rating,
-    handle,
-    avatar,
-    id,
-  );
+  sql(
+    "UPDATE users SET name=?,rating=?,handle=?,avatar=?, verified=CASE WHEN handle=? THEN verified END, challenge=CASE WHEN handle=? THEN challenge END WHERE id=?",
+  ).run(name, rating, handle, avatar, handle, handle, id);
 }
-async function saveLog({ id }, b) {
+async function saveLog(user, b) {
+  const { id } = user;
   const input = String(b.title || "")
     .trim()
     .replace(/\s+/g, " ");
   check(input && input.length <= 220, "Informe o exercício.");
-  check(
-    typeof b.photo === "string" &&
-      b.photo.startsWith("data:image/jpeg;base64,"),
-    "Anexe uma foto ou captura.",
-  );
-  const photo = await sharp(Buffer.from(b.photo.split(",")[1], "base64"), {
-    limitInputPixels: 5000000,
-  })
-    .jpeg({ quality: 85 })
-    .toBuffer()
-    .catch(() => null);
-  check(photo, "Imagem inválida.");
+  const attempt = /^[a-f0-9]{32}$/.test(b.attempt) ? b.attempt : null;
+  if (
+    attempt &&
+    sql("SELECT 1 FROM logs WHERE id=? AND attempt=?").get(id, attempt)
+  )
+    return;
+  let photo = null;
+  if (b.photo) {
+    check(
+      typeof b.photo === "string" &&
+        b.photo.startsWith("data:image/jpeg;base64,"),
+      "Envie uma imagem JPEG.",
+    );
+    photo = await sharp(Buffer.from(b.photo.split(",")[1], "base64"), {
+      limitInputPixels: 5000000,
+    })
+      .jpeg({ quality: 85 })
+      .toBuffer()
+      .catch(() => null);
+    check(photo, "Imagem inválida.");
+  }
+  check(photo || user.verified, "Anexe uma foto ou captura.");
   if (!lookup(input) && Date.now() > expires) await refresh().catch(() => {});
-  const q = lookup(input);
+  let q = lookup(input),
+    accepted;
+  if (b.submission || (q?.s === "Codeforces" && user.handle)) {
+    const recent = await judge.recent(user.handle);
+    accepted = b.submission
+      ? recent.find((a) => a.id === Number(b.submission))
+      : recent.find((a) => a.code === q.id);
+    if (b.submission) {
+      check(
+        accepted && (!q || (q.s === "Codeforces" && q.id === accepted.code)),
+        "Aceite não encontrado. Selecione novamente.",
+      );
+      const [, contest, index] =
+        accepted.code.match(/^(\d+)([A-Za-z].*)$/) || [];
+      check(contest, "Problema inválido.");
+      q = lookup(accepted.code) || {
+        title: "Codeforces " + accepted.code + " · " + accepted.name,
+        s: "Codeforces",
+        r: accepted.rating,
+        url:
+          "https://codeforces.com/problemset/problem/" + contest + "/" + index,
+      };
+    }
+  }
+  const current = sql("SELECT handle,verified FROM users WHERE id=?").get(id);
+  check(current.handle === user.handle, "O perfil mudou. Reabra o registro.");
+  const now = day(),
+    { date, credited, verifiedBy } = credit(current, accepted, now, photo);
   const category = b.category || q?.tag;
   check(categories.includes(category), "Selecione a categoria do exercício.");
   const title = q?.title || input;
+  const method = methods.includes(b.method) ? b.method : methods[0];
+  const review =
+    method === methods[0] ? null : shift(now, method === methods[1] ? 7 : 3);
   const saved = sql(
-    "INSERT OR IGNORE INTO logs(id,date,title,photo,hash,category,tags,url,level,source) VALUES(?,?,?,?,?,?,?,?,?,?)",
+    "INSERT OR IGNORE INTO logs(id,date,title,photo,hash,category,tags,url,level,source,recordedOn,submittedAt,submission,credited,verifiedBy,attempt,method,reviewOn) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
   ).run(
     id,
-    day(),
+    date,
     title,
     photo,
-    digest(photo),
+    photo ? digest(photo) : null,
     category,
     JSON.stringify(q?.tags || []),
     q?.url || "",
     q?.r || null,
     q?.s || "Manual",
+    now,
+    accepted?.submittedAt || null,
+    accepted?.id || null,
+    credited,
+    verifiedBy,
+    attempt,
+    method,
+    review,
   );
-  check(saved.changes, "Esse exercício ou essa foto já foi registrado.");
-  stats.record(id, "solved", title);
+  check(saved.changes, "Este exercício, aceite ou imagem já foi registrado.");
+  sql("DELETE FROM practice WHERE id=? AND title=?").run(id, title);
+  if (credited) stats.record(id, "solved", title);
+  if (attempt) stats.record(id, "submitted", attempt);
 }
 const mime = {
   html: "text/html; charset=utf-8",
@@ -238,22 +289,16 @@ createServer(async (req, res) => {
       await refresh();
       return json(catalog);
     }
-    if (route === "recent") {
-      check(user.handle, "Vincule o Codeforces no perfil.");
-      const recent = await cf(
-        "user.status?handle=" + encodeURIComponent(user.handle) + "&count=100",
-      );
-      const ids = recent
-        .filter((s) => s.verdict === "OK" && s.problem.contestId)
-        .map((s) => s.problem.contestId + s.problem.index);
-      return json([...new Set(ids)].slice(0, 20));
-    }
+    if (route === "recent")
+      return json((await judge.recent(user.handle)).slice(0, 20));
+    if (route === "verify" && b.start)
+      return json(await judge.verify(user, true));
     if (route.startsWith("photo/")) {
       const row = sql("SELECT photo FROM logs WHERE id=? AND rowid=?").get(
         id,
         Number(route.split("/").pop()),
       );
-      check(row, "Registro não encontrado.", 404);
+      check(row?.photo, "Registro não encontrado.", 404);
       res.setHeader("Content-Type", "image/jpeg");
       res.end(row.photo);
       return;
@@ -267,7 +312,39 @@ createServer(async (req, res) => {
         ),
       );
     }
-    if (route === "claim") {
+    if (route === "practice") {
+      const title = String(b.title || "").trim(),
+        q = lookup(title);
+      check(title && title.length <= 220, "Informe o exercício.");
+      const canonical = q?.title || title;
+      check(
+        !sql("SELECT 1 FROM logs WHERE id=? AND title=?").get(id, canonical),
+        "Problema já registrado. Use a revisão.",
+      );
+      const category = categories.includes(b.category)
+        ? b.category
+        : q?.tag || "Outros";
+      sql(
+        "INSERT INTO practice VALUES(?,?,?,?,?,1) ON CONFLICT(id,title) DO UPDATE SET tries=tries+1,last=excluded.last,category=excluded.category",
+      ).run(id, canonical, category, q?.url || "", day());
+    } else if (route === "review") {
+      check(
+        sql("UPDATE logs SET reviewOn=? WHERE id=? AND rowid=?").run(
+          b.done ? null : shift(day(), 3),
+          id,
+          Number(b.n),
+        ).changes,
+        "Treino não encontrado.",
+      );
+    } else if (route === "title") {
+      check(
+        !b.title ||
+          network.summary(user, local, params).titles.includes(b.title),
+        "Título ainda bloqueado.",
+      );
+      sql("UPDATE users SET titleBadge=? WHERE id=?").run(b.title || null, id);
+    } else if (route === "verify") await judge.verify(user, false);
+    else if (route === "claim") {
       check(
         local && req.headers.origin === "http://" + req.headers.host,
         "Ative no computador do servidor.",
