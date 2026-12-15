@@ -1,0 +1,143 @@
+Attributes: Application, 0x113a70280, pid: 8693, label: 'Safari'
+Element subtree:
+ →Application, 0x113a70280, pid: 8693, label: 'Safari'
+    Window (Main), 0x113a703c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113a70500, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113a70640, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x113a70780, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x113a708c0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x113a70a00, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x113a70b40, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x113a70c80, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x113a70dc0, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x113a70f00, {{0.0, 0.0}, {402.0, 874.0}}
+                      Other, 0x113a71e00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'SafariWindow?View=Narrow&BarsKeptMinimized=false&UUID=2697B3F0-585B-4972-91C9-18C5FDD7856C&UsingLoweredBar=true&IsSecure=true&IsTabBarAvailable=false'
+                        Other, 0x113a71f40, {{0.0, 0.0}, {402.0, 874.0}}
+                          Other, 0x113a73d40, {{0.0, 0.0}, {402.0, 874.0}}
+                            Other, 0x113a72080, {{0.0, 0.0}, {402.0, 49.0}}
+                              Other, 0x113a73e80, {{0.0, 0.0}, {402.0, 49.0}}
+                              Other, 0x113a71040, {{0.0, 0.0}, {402.0, 49.0}}
+                            Other, 0x113a71180, {{0.0, 0.0}, {402.0, 62.0}}
+                            ScrollView, 0x113a712c0, {{0.0, 0.0}, {402.0, 874.0}}
+                              Other, 0x113a71400, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'TabDocument?IsLoadedUsingDesktopUserAgent=false&InReaderMode=false&UUID=A424266F-03EC-49CF-8AE9-2E56373EDCF9&IsPrivate=false&IsPageLoaded=true&WebViewProcessID=8705'
+                                WebView, 0x113a71540, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'WebView'
+                                  WebView, 0x113a71680, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x113a717c0, {{0.0, 0.0}, {402.0, 874.0}}
+                                    WebView, 0x113a71a40, {{0.0, 0.0}, {402.0, 874.0}}
+                                      Other, 0x113a73980, {{0.0, 0.0}, {402.0, 874.0}}
+                                        Other, 0x113a72f80, {{0.0, 0.0}, {402.0, 874.0}}
+                                          Other, 0x113a73700, {{0.0, 62.0}, {402.0, 874.0}}
+                                            Other, 0x113a721c0, {{0.0, 62.0}, {402.0, 714.0}}, label: 'ACaí', Focused
+                                              Other, 0x113a72d00, {{20.0, 135.0}, {362.0, 568.0}}, label: 'main', Focused
+                                                Image, 0x113a71900, {{145.0, 135.0}, {112.0, 113.0}}, label: 'Pingo', Focused
+                                                Other, 0x113a71b80, {{63.0, 269.0}, {277.0, 30.0}}, label: 'ACaí no seu celular', value: 1, Focused
+                                                  StaticText, 0x113a735c0, {{63.0, 270.0}, {276.0, 28.0}}, label: 'ACaí no seu celular', value: ACaí no seu celular, Focused
+                                                Other, 0x113a72940, {{28.0, 316.0}, {346.0, 25.0}}, Focused
+                                                  StaticText, 0x113a726c0, {{28.0, 317.0}, {346.0, 23.0}}, label: 'Você recebeu um convite, instale pra aceitar!', value: Você recebeu um co..., Focused
+                                                Other, 0x113a73ac0, {{20.0, 358.0}, {362.0, 209.0}}, Focused
+                                                  Other, 0x113a72300, {{20.0, 358.0}, {362.0, 61.0}}, Focused
+                                                    StaticText, 0x113a730c0, {{34.0, 378.0}, {12.0, 21.0}}, label: '1', Focused
+                                                    StaticText, 0x113a72e40, {{57.0, 377.0}, {82.0, 23.0}}, label: 'Toque em', value: Toque em , Focused
+                                                    StaticText, 0x113a73480, {{138.0, 377.0}, {19.0, 23.0}}, label: '•••', value: •••, Focused
+                                                    StaticText, 0x113a73340, {{156.0, 377.0}, {46.0, 23.0}}, label: 'e em', value:  e em , Focused
+                                                    StaticText, 0x113a73200, {{201.0, 377.0}, {111.0, 23.0}}, label: 'Compartilhar', value: Compartilhar, Focused
+                                                  Other, 0x113a72440, {{20.0, 428.0}, {362.0, 69.0}}, Focused
+                                                    StaticText, 0x113a73840, {{34.0, 452.0}, {12.0, 21.0}}, label: '2', Focused
+                                                    StaticText, 0x113a72a80, {{57.0, 439.0}, {82.0, 23.0}}, label: 'Toque em', value: Toque em , Focused
+                                                    StaticText, 0x113a72bc0, {{138.0, 439.0}, {70.0, 23.0}}, label: 'Ver Mais', value: Ver Mais, Focused
+                                                    StaticText, 0x113a73c00, {{207.0, 439.0}, {43.0, 23.0}}, label: 'e em', value:  e em, Focused
+                                                    StaticText, 0x113a72800, {{57.0, 463.0}, {200.0, 23.0}}, label: 'Adicionar à Tela de Início', value: Adicionar à Tela d..., Focused
+                                                  Other, 0x113a72580, {{20.0, 506.0}, {362.0, 61.0}}, Focused
+                                                    StaticText, 0x113a71cc0, {{34.0, 526.0}, {12.0, 21.0}}, label: '3', Focused
+                                                    StaticText, 0x1146e8000, {{57.0, 525.0}, {82.0, 23.0}}, label: 'Toque em', value: Toque em , Focused
+                                                    StaticText, 0x1146e8140, {{138.0, 525.0}, {80.0, 23.0}}, label: 'Adicionar', value: Adicionar, Focused
+                                                    StaticText, 0x1146e8280, {{217.0, 525.0}, {106.0, 23.0}}, label: 'e abra o ACaí', value:  e abra o ACaí, Focused
+                                                Other, 0x1146e83c0, {{20.0, 580.0}, {362.0, 43.0}}, Focused
+                                                  StaticText, 0x1146e8500, {{34.0, 581.0}, {89.0, 20.0}}, label: 'Não achou o', value: Não achou o , Focused
+                                                  StaticText, 0x1146e8640, {{122.0, 581.0}, {17.0, 20.0}}, label: '•••', value: •••, Focused
+                                                  StaticText, 0x1146e8780, {{138.0, 581.0}, {230.0, 41.0}}, label: '? O Compartilhar já tá na barra do Safari', value: ? O Compartilhar j..., Focused
+                                                Other, 0x1146e88c0, {{20.0, 135.0}, {362.0, 10.0}}, label: 'application status', Focused
+                                                Link, 0x1146e8a00, {{128.0, 669.0}, {146.0, 23.0}}, label: 'Usar no navegador', Focused
+                                                  StaticText, 0x1146e8b40, {{128.0, 669.0}, {146.0, 23.0}}, label: 'Usar no navegador', value: Usar no navegador, Focused
+                                    Other, 0x1146e8c80, {{0.0, 0.0}, {402.0, 874.0}}
+                                    Other, 0x1146e8dc0, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Barra de rolagem vertical, 1 página', value: 0%
+                                      Other, 0x1146e8f00, {{396.0, 65.0}, {3.0, 744.0}}
+                                    Other, 0x1146e9040, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Barra de rolagem horizontal, 1 página', value: 0%
+                                      Other, 0x1146e9180, {{65.0, 868.0}, {272.0, 3.0}}
+                                    Other, 0x1146e92c0, {{369.0, 62.0}, {30.0, 750.0}}, label: 'Barra de rolagem vertical, 1 página', value: 0%
+                                      Other, 0x1146e9400, {{396.0, 65.0}, {3.0, 744.0}}
+                                    Other, 0x1146e9540, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Barra de rolagem horizontal, 1 página', value: 0%
+                                      Other, 0x1146e9680, {{65.0, 868.0}, {272.0, 3.0}}
+                              Other, 0x1146e97c0, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Barra de rolagem horizontal, 1 página', value: 0%
+                                Other, 0x1146e9900, {{59.0, 868.0}, {284.0, 3.0}}
+                              Other, 0x1146e9a40, {{62.0, 841.0}, {278.0, 30.0}}, label: 'Barra de rolagem horizontal, 1 página', value: 0%
+                                Other, 0x1146e9b80, {{59.0, 868.0}, {284.0, 3.0}}
+                        Other, 0x1146e9cc0, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'CapsuleViewController'
+                          Other, 0x1146e9e00, {{0.0, 776.0}, {402.0, 98.0}}
+                            Other, 0x1146e9f40, {{0.0, 776.0}, {402.0, 98.0}}
+                            Other, 0x1146ea080, {{90.0, 792.0}, {222.0, 48.0}}
+                              Other, 0x1146ea1c0, {{90.0, 792.0}, {222.0, 48.0}}
+                                Other, 0x1146ea300, {{90.0, 792.0}, {222.0, 48.0}}
+                            Other, 0x1146ea440, {{320.0, 792.0}, {48.0, 48.0}}
+                              Other, 0x1146ea580, {{320.0, 792.0}, {48.0, 48.0}}
+                                Button, 0x1146ea6c0, {{320.0, 792.0}, {48.0, 48.0}}, identifier: 'MoreMenuButton', label: 'Mais'
+                  Other, 0x1146ea800, {{0.0, 0.0}, {402.0, 874.0}}
+                    Other, 0x1146ea940, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1146eaa80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x1146eabc0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1146ead00, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'TabBarMoreMenu'
+        Other, 0x1146eae40, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1146eaf80, {{125.0, 471.0}, {250.0, 369.0}}
+            Other, 0x1146eb0c0, {{125.0, 471.0}, {250.0, 369.0}}
+              Other, 0x1146eb200, {{125.0, 471.0}, {250.0, 369.0}}
+                Other, 0x1146eb340, {{125.0, 471.0}, {250.0, 369.0}}
+                CollectionView, 0x1146eb480, {{125.0, 471.0}, {250.0, 874.0}}
+                  Cell, 0x1146eb5c0, {{125.0, 481.0}, {250.0, 42.0}}
+                    Button, 0x1146eb700, {{125.0, 481.0}, {250.0, 42.0}}, identifier: 'ShareButton', label: 'Compartilhar'
+                      Image, 0x1146eb840, {{155.7, 490.0}, {19.0, 22.0}}, identifier: 'square.and.arrow.up', label: 'Compartilhar'
+                  Cell, 0x1146eb980, {{125.0, 523.0}, {250.0, 42.0}}
+                    Button, 0x1146ebac0, {{125.0, 523.0}, {250.0, 42.0}}, label: 'Adicionar a Favoritos'
+                      Image, 0x1146ebc00, {{156.3, 534.3}, {17.3, 20.0}}, identifier: 'bookmark', label: 'favorito'
+                  Cell, 0x1146ebd40, {{125.0, 565.0}, {250.0, 62.0}}
+                    Button, 0x1146ebe80, {{125.0, 565.0}, {250.0, 62.0}}, label: 'Adicionar Favorito a…'
+                      Image, 0x113a44000, {{153.7, 587.3}, {22.7, 17.7}}, identifier: 'book', label: 'marcador de livro'
+                  Other, 0x113a44140, {{149.0, 637.0}, {202.0, 1.0}}
+                  Cell, 0x113a44280, {{125.0, 648.0}, {250.0, 42.0}}
+                    Button, 0x113a443c0, {{125.0, 648.0}, {250.0, 42.0}}, identifier: 'NewTabButton', label: 'Nova Aba'
+                      Image, 0x113a44500, {{156.0, 661.3}, {18.0, 16.0}}, identifier: 'plus', label: 'adicionar'
+                  Cell, 0x113a44640, {{125.0, 690.0}, {250.0, 62.0}}
+                    Button, 0x113a44780, {{125.0, 690.0}, {250.0, 62.0}}, identifier: 'NewPrivateTabButton', label: 'Nova Aba com Navegação Privada'
+                      Image, 0x113a448c0, {{155.0, 710.7}, {20.3, 20.3}}, identifier: 'hand.raised', label: 'bloquear'
+                  Cell, 0x113a44a00, {{133.0, 763.0}, {117.0, 77.0}}
+                    Button, 0x113a44b40, {{133.0, 763.0}, {117.0, 77.0}}, identifier: 'SidebarButton', label: 'Favoritos'
+                      Image, 0x113a44c80, {{180.0, 782.7}, {23.3, 17.3}}, identifier: 'book.fill', label: 'marcador de livro'
+                  Other, 0x113a44dc0, {{149.0, 762.0}, {202.0, 1.0}}
+                  Cell, 0x113a44f00, {{250.0, 763.0}, {117.0, 77.0}}
+                    Button, 0x113a45040, {{250.0, 763.0}, {117.0, 77.0}}, identifier: 'TabOverviewButton', label: 'Todas as Abas'
+                      Image, 0x113a45180, {{297.7, 781.7}, {22.0, 20.7}}, identifier: 'square.fill.on.square.fill', label: 'square.fill.on.square.fill'
+                  Other, 0x113a452c0, {{342.0, 501.0}, {30.0, 309.0}}, label: 'Barra de rolagem vertical, 1 página', value: 0%
+                    Other, 0x113a45400, {{369.0, 504.0}, {3.0, 303.0}}
+                  Other, 0x113a45540, {{187.0, 777.0}, {188.0, 30.0}}, label: 'Barra de rolagem horizontal, 1 página', value: 0%
+                    Other, 0x113a45680, {{190.0, 804.0}, {182.0, 3.0}}
+                  Other, 0x113a457c0, {{342.0, 501.0}, {30.0, 309.0}}, label: 'Barra de rolagem vertical, 1 página', value: 0%
+                    Other, 0x113a45900, {{369.0, 504.0}, {3.0, 303.0}}
+                  Other, 0x113a45a40, {{187.0, 777.0}, {188.0, 30.0}}, label: 'Barra de rolagem horizontal, 1 página', value: 0%
+                    Other, 0x113a45b80, {{190.0, 804.0}, {182.0, 3.0}}
+              Other, 0x113a45cc0, {{125.0, 471.0}, {250.0, 369.0}}
+                Other, 0x113a45e00, {{125.0, 471.0}, {250.0, 369.0}}
+                  Other, 0x113a45f40, {{125.0, 471.0}, {250.0, 369.0}}
+                    Other, 0x113a46080, {{125.0, 471.0}, {250.0, 369.0}}
+                      Other, 0x113a461c0, {{125.0, 471.0}, {250.0, 369.0}}
+                        Other, 0x113a46300, {{125.0, 471.0}, {250.0, 44.0}}
+                    Other, 0x113a46440, {{125.0, 471.0}, {250.0, 369.0}}
+                      Other, 0x113a46580, {{125.0, 471.0}, {250.0, 44.0}}
+    Window, 0x113a466c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x113a46800, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x113a46940, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x113a70280, pid: 8693, label: 'Safari'
+Query chain:
+ →Find: Application 'com.apple.mobilesafari'
+  Output: {
+    Application, 0x113a46a80, pid: 8693, label: 'Safari'
+  }
