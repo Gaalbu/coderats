@@ -69,7 +69,7 @@ final class Teste: XCTestCase {
     shot("instalado", home)
     XCUIDevice.shared.press(.home)
     Thread.sleep(forTimeInterval: 2)
-    let icon = home.icons["ACaí"]
+    let icon = home.icons.matching(identifier: "ACaí").firstMatch
     for _ in 0..<3 where !(icon.exists && icon.isHittable) { home.swipeLeft(); Thread.sleep(forTimeInterval: 1) }
     shot("icone", home)
     XCTAssertTrue(icon.exists, "icone")
