@@ -1,8 +1,8 @@
 ﻿import test from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
+import { open } from "./db.js";
+import { migrate } from "./schema.js";
 import { habit, day, monday, shift } from "./dates.js";
-import { accounts } from "./accounts.js";
 import { social } from "./social.js";
 import { credit, codeforces } from "./codeforces.js";
 import { retention } from "./retention.js";
@@ -52,36 +52,37 @@ test("corte de São Paulo, semana civil e resumo sem aceites antigos", () => {
     [800, 1000, 1200],
   );
 });
-function legacy() {
-  const db = new DatabaseSync(":memory:");
-  db.exec(`CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT,room TEXT,rating INTEGER,handle TEXT,login TEXT);
+async function legacy() {
+  const db = await open(":memory:");
+  const old = `CREATE TABLE users(id TEXT PRIMARY KEY,name TEXT,room TEXT,rating INTEGER,handle TEXT,login TEXT);
  CREATE TABLE logs(id TEXT,date TEXT,title TEXT,photo BLOB,hash TEXT,UNIQUE(id,title),UNIQUE(id,hash));
  INSERT INTO users VALUES ('1','Ana',NULL,800,'ana','ana');
- INSERT INTO logs VALUES ('1','2025-01-01','ABC',X'1234','h');`);
-  accounts(db);
-  accounts(db);
+ INSERT INTO logs VALUES ('1','2025-01-01','ABC',X'1234','h')`;
+  await db.batch(old.split(";").map((q) => [q]));
+  await migrate(db);
+  await migrate(db);
   return db;
 }
-test("migração repetível preserva comprovantes e separa arquivo de XP e ranking", () => {
-  const db = legacy();
-  db.prepare(
+test("migração repetível preserva comprovantes e separa arquivo de XP e ranking", async () => {
+  const db = await legacy();
+  await db.sql(
     "INSERT INTO logs(id,date,title,credited,recordedOn) VALUES('1',?,'antigo',0,?)",
   ).run(day(), day());
-  const u = social(db).summary(db.prepare("SELECT * FROM users").get(), false);
+  const u = await social(db).summary(await db.sql("SELECT * FROM users").get());
   assert.equal(u.logs.length, 2);
   assert.equal(u.logs[1].hasPhoto, 1);
   assert.equal(u.logs[1].recordedOn, "2025-01-01");
   assert.equal(u.board[0].all, 1);
   assert.equal(u.board[0].total, 0);
   assert.equal(u.habit.count, 0);
-  const data = reports(db).dashboard();
+  const data = await reports(db).dashboard();
   assert.equal(data.retention.cohorts.length, 0);
-  assert.match(dashboard(data), /Retenção por semana/);
+  assert.match(dashboard(data,"retention"), /Retenção por semana/);
   db.close();
 });
 test("confirmação por código, membros e veredito, sem aceitar propriedade declarada pelo cliente", async () => {
-  const db = legacy(),
-    user = () => db.prepare("SELECT * FROM users").get();
+  const db = await legacy(),
+    user = () => db.sql("SELECT * FROM users").get();
   let firstName = "";
   const accepted = {
     id: 102,
@@ -109,19 +110,19 @@ test("confirmação por código, membros e veredito, sem aceitar propriedade dec
           },
         ],
   );
-  const challenge = await api.verify(user(), true);
-  await assert.rejects(api.verify(user(), false));
+  const challenge = await api.verify(await user(), true);
+  await assert.rejects(api.verify(await user(), false));
   const list = await api.recent("ana");
   assert.equal(list.length, 1);
   assert.equal(list[0].date, "2026-01-01");
-  assert.throws(() => credit(user(), list[0], "2026-01-01", null));
-  assert.equal(credit(user(), list[0], "2026-01-02", true).credited, 0);
+  await assert.rejects(async () => credit(await user(), list[0], "2026-01-01", null));
+  assert.equal(credit(await user(), list[0], "2026-01-02", true).credited, 0);
   firstName = challenge.challenge;
-  await api.verify(user(), false);
-  await assert.rejects(api.verify(user(), false));
-  assert.equal(credit(user(), list[0], "2026-01-02", null).credited, 0);
-  assert.equal(credit(user(), list[0], "2026-01-01", null).credited, 1);
-  assert.throws(() => credit(user(), null, "2026-01-01", null));
+  await api.verify(await user(), false);
+  await assert.rejects(api.verify(await user(), false));
+  assert.equal(credit(await user(), list[0], "2026-01-02", null).credited, 0);
+  assert.equal(credit(await user(), list[0], "2026-01-01", null).credited, 1);
+  await assert.rejects(async () => credit(await user(), null, "2026-01-01", null));
   db.close();
 });
 test("retenção exclui janelas incompletas, mede formulários únicos e retomadas", () => {
@@ -151,6 +152,7 @@ test("retenção exclui janelas incompletas, mede formulários únicos e retomad
 });
 
 import { spawn } from "node:child_process";
+import {testEnv} from "./test-env.js";
 import { once } from "node:events";
 test("API só libera registro sem foto com propriedade confirmada e aceite do mesmo problema", async (t) => {
   const stub = `
@@ -166,7 +168,7 @@ test("API só libera registro sem foto com propriedade confirmada e aceite do me
  `;
   const proc = spawn(process.execPath, ["--input-type=module", "-e", stub], {
     stdio: ["ignore", "ignore", "inherit", "ipc"],
-    env: { ...process.env, DB: ":memory:", HOST: "127.0.0.1", PORT: "48732" },
+    env: testEnv("48732","48734"),
   });
   t.after(() => proc.kill());
   await once(proc, "message");

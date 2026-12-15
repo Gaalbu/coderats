@@ -6,153 +6,150 @@ import { day, habit } from "./dates.js";
 const avatarUrl =
   "CASE WHEN photoKey IS NOT NULL THEN '/api/avatar/'||login||'?v='||photoKey ELSE avatar END";
 export function social(db) {
-  const sql = (q) => db.prepare(q);
-  const users = () =>
-    sql(
-      `SELECT id,login,name,handle,${avatarUrl} AS avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL`,
-    ).all();
-  db.exec(`CREATE TABLE IF NOT EXISTS invites(key TEXT PRIMARY KEY,sender TEXT,room TEXT,expires INTEGER);
- CREATE TABLE IF NOT EXISTS teams(code TEXT PRIMARY KEY,owner TEXT,name TEXT,badge BLOB);
- INSERT OR IGNORE INTO teams(code,owner,name) SELECT room,min(id),'Equipe de '||min(name) FROM users WHERE room IS NOT NULL AND login IS NOT NULL GROUP BY room;`);
+  const { sql } = db;
   async function team(user, b) {
     let badge;
     if ((b.create || b.edit) && b.badge) badge = await picture(b.badge, 192);
     const { id } = user,
-      { room } = sql("SELECT room FROM users WHERE id=?").get(id);
+      { room } = await sql("SELECT room FROM users WHERE id=?").get(id);
     const name = String(b.name ?? "Equipe de " + user.name).trim();
     check(name && name.length <= 40, "Digite um nome de até 40 caracteres");
     if (b.create || b.edit) checkName(name);
     if (b.kick || b.transfer) {
       check(
-        sql("SELECT 1 FROM teams WHERE code=? AND owner=?").get(room, id),
+        await sql("SELECT 1 FROM teams WHERE code=? AND owner=?").get(room, id),
         "Só quem lidera a equipe pode fazer isso",
         403,
       );
-      const other = sql(
+      const other = await sql(
         "SELECT id FROM users WHERE login=? AND room=? AND id<>?",
       ).get(String(b.kick || b.transfer), room, id);
       check(other, "Essa pessoa não está mais na equipe");
       if (b.transfer) {
-        sql("UPDATE teams SET owner=? WHERE code=?").run(other.id, room);
+        await sql("UPDATE teams SET owner=? WHERE code=? AND owner=?").run(
+          other.id,
+          room,
+          id,
+        );
         return;
       }
       // A new code keeps the removed person from walking back in.
       const fresh = token().slice(0, 8).toUpperCase();
-      db.exec("BEGIN");
-      try {
-        sql("UPDATE users SET room=NULL WHERE id=?").run(other.id);
-        sql("UPDATE users SET room=? WHERE room=?").run(fresh, room);
-        sql("UPDATE teams SET code=? WHERE code=?").run(fresh, room);
-        sql("DELETE FROM invites WHERE room=?").run(room);
-        db.exec("COMMIT");
-      } catch (e) {
-        db.exec("ROLLBACK");
-        throw e;
-      }
+      await db.batch([
+        ["UPDATE users SET room=NULL WHERE id=? AND room=?", other.id, room],
+        ["UPDATE users SET room=? WHERE room=?", fresh, room],
+        ["UPDATE teams SET code=? WHERE code=?", fresh, room],
+        ["DELETE FROM invites WHERE room=?", room],
+      ]);
       return;
     }
     if (b.edit) {
-      check(
-        sql(
-          "UPDATE teams SET name=?,badge=CASE WHEN ? THEN NULL ELSE coalesce(?,badge) END WHERE code=? AND owner=?",
-        ).run(name, b.remove ? 1 : 0, badge || null, room, id).changes,
-        "Só quem lidera a equipe pode fazer isso",
-        403,
-      );
+      const saved = await sql(
+        "UPDATE teams SET name=?,badge=CASE WHEN ? THEN NULL ELSE coalesce(?,badge) END WHERE code=? AND owner=?",
+      ).run(name, b.remove ? 1 : 0, badge || null, room, id);
+      check(saved.changes, "Só quem lidera a equipe pode fazer isso", 403);
       return;
     }
     if (b.leave) {
-      sql("UPDATE users SET room=NULL WHERE id=?").run(id);
-      sql("DELETE FROM invites WHERE sender=? AND room=?").run(id, room);
-      const next = sql(
-        "SELECT id FROM users WHERE room=? AND login IS NOT NULL ORDER BY rowid LIMIT 1",
-      ).get(room);
-      if (next)
-        sql("UPDATE teams SET owner=? WHERE code=? AND owner=?").run(
-          next.id,
+      await db.batch([
+        ["UPDATE users SET room=NULL WHERE id=?", id],
+        ["DELETE FROM invites WHERE sender=? AND room=?", id, room],
+        [
+          "DELETE FROM teams WHERE code=? AND NOT EXISTS(SELECT 1 FROM users WHERE room=teams.code AND login IS NOT NULL)",
+          room,
+        ],
+        [
+          "UPDATE teams SET owner=(SELECT id FROM users WHERE room=teams.code AND login IS NOT NULL ORDER BY rowid LIMIT 1) WHERE code=? AND owner=?",
           room,
           id,
-        );
-      else sql("DELETE FROM teams WHERE code=?").run(room);
+        ],
+      ]);
       return;
     }
-    const code = b.create
-      ? token().slice(0, 8).toUpperCase()
-      : String(b.code || "")
-          .trim()
-          .toUpperCase();
-    const n = sql(
-      "SELECT count(*) AS n FROM users WHERE room=? AND login IS NOT NULL",
-    ).get(code).n;
     check(!room, "Saia da equipe atual primeiro");
-    check(b.create ? !n : n > 0, "Não achei essa equipe, confira o código");
-    check(n < 3, "Essa equipe já tem 3 pessoas");
-    if (b.create)
-      sql("INSERT INTO teams VALUES(?,?,?,?)").run(
-        code,
-        id,
-        name,
-        badge || null,
-      );
-    sql("UPDATE users SET room=? WHERE id=?").run(code, id);
+    if (b.create) {
+      const code = token().slice(0, 8).toUpperCase();
+      await db.batch([
+        ["INSERT INTO teams VALUES(?,?,?,?)", code, id, name, badge || null],
+        ["UPDATE users SET room=? WHERE id=?", code, id],
+      ]);
+      return;
+    }
+    const code = String(b.code || "")
+      .trim()
+      .toUpperCase();
+    const { n } = await sql(
+      "SELECT count(*) AS n FROM users WHERE room=? AND login IS NOT NULL",
+    ).get(code);
+    check(n > 0, "Não achei essa equipe, confira o código");
+    // Counted again while saving, in case two people take the last seat.
+    const joined = await sql(
+      "UPDATE users SET room=?1 WHERE id=?2 AND room IS NULL AND (SELECT count(*) FROM users WHERE room=?1 AND login IS NOT NULL) BETWEEN 1 AND 2",
+    ).run(code, id);
+    check(joined.changes, "Essa equipe já tem 3 pessoas");
   }
-  function friend(user, b) {
-    const other = sql("SELECT id FROM users WHERE login=?").get(
-      String(b.login),
+  const relation =
+    "SELECT * FROM friends WHERE (sender=?1 AND recipient=?2) OR (sender=?2 AND recipient=?1)";
+  async function friend(user, b) {
+    const other = (
+      await sql("SELECT id FROM users WHERE login=?").get(String(b.login))
     )?.id;
     const id = user.id;
     check(other && id !== other, "Usuário inválido");
-    const rel = sql(
-      "SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",
-    ).get(id, other, other, id);
+    const rel = await sql(relation).get(id, other);
     if (b.action === "request") {
-      check(!rel, "Esse pedido já foi feito");
-      sql("INSERT INTO friends(sender,recipient) VALUES(?,?)").run(id, other);
+      const sent = await sql(
+        `INSERT INTO friends(sender,recipient) SELECT ?1,?2 WHERE NOT EXISTS(${relation})`,
+      ).run(id, other);
+      check(sent.changes, "Esse pedido já foi feito");
     } else if (b.action === "accept") {
       check(rel?.recipient === id, "Pedido não encontrado");
-      sql("UPDATE friends SET accepted=1 WHERE sender=? AND recipient=?").run(
-        other,
-        id,
-      );
+      await sql(
+        "UPDATE friends SET accepted=1 WHERE sender=? AND recipient=?",
+      ).run(other, id);
     } else if (b.action === "remove" && rel)
-      sql("DELETE FROM friends WHERE sender=? AND recipient=?").run(
+      await sql("DELETE FROM friends WHERE sender=? AND recipient=?").run(
         rel.sender,
         rel.recipient,
       );
     else check(false, "Ação inválida");
   }
-  function history(id) {
-    return sql(
-      "SELECT rowid AS n,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn FROM logs WHERE id=? ORDER BY rowid DESC",
-    )
-      .all(id)
-      .map((l) => ({ ...l, tags: JSON.parse(l.tags) }));
-  }
-  function summary(user, local, params) {
+  async function summary(user, params) {
     const today = day(),
       month = today.slice(0, 7);
     const from = params?.get("from") || month + "-01",
       to = params?.get("to") || today;
-    const teams = new Map(
-      sql(
-        "SELECT rowid AS num,code,owner,name,badge IS NOT NULL AS image FROM teams",
-      )
-        .all()
-        .map((t) => [t.code, t]),
-    );
+    const [people, squads, links, entries, solved, practice] = (
+      await db.read([
+        [
+          `SELECT id,login,name,handle,${avatarUrl} AS avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL`,
+        ],
+        [
+          "SELECT rowid AS num,code,owner,name,badge IS NOT NULL AS image FROM teams",
+        ],
+        ["SELECT * FROM friends WHERE sender=?1 OR recipient=?1", user.id],
+        [
+          "SELECT rowid AS n,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn FROM logs WHERE id=? ORDER BY rowid DESC",
+          user.id,
+        ],
+        ["SELECT id,date,category FROM logs WHERE credited=1 ORDER BY rowid"],
+        [
+          "SELECT title,category,url,last,tries FROM practice WHERE id=? ORDER BY rowid DESC",
+          user.id,
+        ],
+      ])
+    ).map((r) => r.rows);
+    const teams = new Map(squads.map((t) => [t.code, t]));
     const relations = new Map(
-      sql("SELECT * FROM friends WHERE sender=? OR recipient=?")
-        .all(user.id, user.id)
-        .map((r) => [
-          r.sender === user.id ? r.recipient : r.sender,
-          r.accepted ? "friends" : r.sender === user.id ? "sent" : "received",
-        ]),
+      links.map((r) => [
+        r.sender === user.id ? r.recipient : r.sender,
+        r.accepted ? "friends" : r.sender === user.id ? "sent" : "received",
+      ]),
     );
-    const board = users()
+    const byUser = Map.groupBy(solved, (l) => l.id);
+    const board = people
       .map(({ id, room, ...info }) => {
-        const logs = sql(
-          "SELECT date,category FROM logs WHERE id=? AND credited=1",
-        ).all(id);
+        const logs = byUser.get(id) || [];
         const monthly = logs.filter((l) => l.date >= from && l.date <= to);
         const counts = new Map();
         for (const l of logs)
@@ -186,20 +183,33 @@ export function social(db) {
           b.total - a.total ||
           a.name.localeCompare(b.name, "pt"),
       );
-    const { name, rating, handle, room: group, login, admin } = user;
-    const logs = history(user.id);
+    const { name, rating, handle, room: group, login } = user;
+    const logs = entries.map((l) => ({ ...l, tags: JSON.parse(l.tags) }));
     const me = board.find((a) => a.me);
     const week = weekly(logs, today);
-    const weekBoard = sql(
-      "SELECT login,COUNT(DISTINCT logs.date) AS d,COUNT(logs.date) AS n FROM users LEFT JOIN logs ON users.id=logs.id AND credited=1 AND date>=? AND date<=? WHERE login IS NOT NULL GROUP BY users.id ORDER BY d DESC,n DESC,name",
-    ).all(week.start, today);
+    const weekBoard = people
+      .map(({ id, login, name }) => {
+        const done = (byUser.get(id) || []).filter(
+          (l) => l.date >= week.start && l.date <= today,
+        );
+        return {
+          login,
+          name,
+          days: new Set(done.map((l) => l.date)).size,
+          total: done.length,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.days - a.days ||
+          b.total - a.total ||
+          a.name.localeCompare(b.name, "pt"),
+      );
     week.rank = weekBoard.findIndex((a) => a.login === user.login) + 1;
     return {
       week,
       titles: titles(me),
-      practice: sql(
-        "SELECT title,category,url,last,tries FROM practice WHERE id=? ORDER BY rowid DESC",
-      ).all(user.id),
+      practice,
       verified: !!user.verified && user.verified === handle,
       habit: habit(
         logs.filter((l) => l.credited).map((l) => l.date),
@@ -213,9 +223,7 @@ export function social(db) {
       avatar: me.avatar,
       cfPhoto: user.avatar,
       picture: user.photoKey ? "own" : user.avatar ? "cf" : "rat",
-      admin: !!admin,
       tour: user.tour,
-      canClaim: local && !sql("SELECT 1 FROM users WHERE admin=1").get(),
       logs,
       board,
       today,
@@ -223,19 +231,21 @@ export function social(db) {
   }
   async function invite(user, b) {
     const now = Date.now();
-    sql("DELETE FROM invites WHERE expires<?").run(now);
+    await sql("DELETE FROM invites WHERE expires<?").run(now);
     if (b.make) {
       const room = b.make === "team" ? user.room : null;
       check(b.make === "friend" || room, "Entre em uma equipe primeiro");
       if (room)
         check(
-          sql(
-            "SELECT count(*) AS n FROM users WHERE room=? AND login IS NOT NULL",
-          ).get(room).n < 3,
+          (
+            await sql(
+              "SELECT count(*) AS n FROM users WHERE room=? AND login IS NOT NULL",
+            ).get(room)
+          ).n < 3,
           "O trio já está completo",
         );
       const key = token();
-      sql("INSERT INTO invites VALUES(?,?,?,?)").run(
+      await sql("INSERT INTO invites VALUES(?,?,?,?)").run(
         key,
         user.id,
         room,
@@ -243,7 +253,7 @@ export function social(db) {
       );
       return { key };
     }
-    const invitation = sql(
+    const invitation = await sql(
       "SELECT invites.*,login FROM invites JOIN users ON users.id=sender WHERE key=? AND (invites.room IS NULL OR invites.room=users.room)",
     ).get(String(b.key));
     check(invitation, "Esse convite expirou ou não vale mais");
@@ -252,15 +262,16 @@ export function social(db) {
     if (!b.accept) return { login, team: !!room };
     if (room) await team(user, { code: room });
     else {
-      const exists = sql(
-        "SELECT * FROM friends WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)",
-      ).get(sender, user.id, user.id, sender);
+      const exists = await sql(relation).get(sender, user.id);
       if (exists)
-        sql("UPDATE friends SET accepted=1 WHERE sender=? AND recipient=?").run(
-          exists.sender,
-          exists.recipient,
+        await sql(
+          "UPDATE friends SET accepted=1 WHERE sender=? AND recipient=?",
+        ).run(exists.sender, exists.recipient);
+      else
+        await sql("INSERT OR IGNORE INTO friends VALUES(?,?,1)").run(
+          sender,
+          user.id,
         );
-      else sql("INSERT INTO friends VALUES(?,?,1)").run(sender, user.id);
     }
     return { accepted: true };
   }

@@ -9,3 +9,11 @@ demo.html
 *.pem
 *.key
 /docs/
+admin-dist/
+.private/
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-*
+.cloudflared/

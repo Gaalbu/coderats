@@ -1,0 +1,256 @@
+import { mkdir, rename, chmod, rm, readdir, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { day, shift } from "./dates.js";
+import { token, check } from "./accounts.js";
+import { open } from "./db.js";
+import { copy } from "./schema.js";
+
+const minute = 60000;
+const tick = () => Math.floor(Date.now() / minute);
+// Failure counters, shared by the app and the panel through the database.
+export async function mark(db, kind) {
+  if (!["failures", "loginFailures", "denied"].includes(kind))
+    throw Error("Métrica inválida");
+  await db
+    .sql(
+      `INSERT INTO pulse(minute,${kind}) VALUES(?,1) ON CONFLICT(minute) DO UPDATE SET ${kind}=${kind}+1`,
+    )
+    .run(tick());
+}
+// Everything the private panel does. backupDir is a folder on this computer and
+// appUrl is the public address to watch, when there is one.
+export function operations(db, { backupDir, appUrl } = {}) {
+  const { sql } = db;
+  const entry = (event, actor = "", target = "", device = "") => [
+    "INSERT INTO audit VALUES(?,?,?,?,?)",
+    Date.now(),
+    event,
+    actor,
+    target,
+    device,
+  ];
+  const audit = (...details) => db.batch([entry(...details)]);
+  async function denied(device) {
+    await mark(db, "denied");
+    // Bound rejected-access logs even during a burst.
+    const now = await sql("SELECT denied FROM pulse WHERE minute=?").get(
+      tick(),
+    );
+    if (now?.denied <= 5) await audit("Acesso recusado", "", "", device);
+  }
+  const clean = () =>
+    db.batch([
+      ["DELETE FROM pulse WHERE minute<=?", tick() - 1440],
+      ["DELETE FROM admin_sessions WHERE expires<=?", Date.now()],
+      ["DELETE FROM audit WHERE at<?", Date.now() - 90 * 86400000],
+    ]);
+  const copies = {
+    enabled: !!backupDir,
+    busy: false,
+    last: null,
+    failed: false,
+  };
+  async function snapshot(manual = false, actor = "") {
+    check(backupDir, "Backup indisponível neste ambiente");
+    check(!copies.busy, "Backup em andamento", 409);
+    const date = day(),
+      dest = join(backupDir, "acai-" + date + ".sqlite"),
+      temp = join(backupDir, "." + token() + ".sqlite");
+    copies.busy = true;
+    try {
+      await mkdir(backupDir, { recursive: true, mode: 0o700 });
+      if (!manual) {
+        const existing = await stat(dest).catch(() => null);
+        if (existing?.isFile() && existing.size > 0) {
+          copies.last = existing.mtimeMs;
+          copies.failed = false;
+          return;
+        }
+      }
+      const file = await open(temp);
+      try {
+        await copy(db, file);
+        const { quick_check } = await file.sql("PRAGMA quick_check").get();
+        if (quick_check !== "ok") throw Error("Backup inválido");
+      } finally {
+        file.close();
+      }
+      await chmod(temp, 0o600);
+      await rename(temp, dest);
+      copies.last = Date.now();
+      const oldest = shift(date, -6);
+      for (const name of await readdir(backupDir)) {
+        const found = /^acai-(\d{4}-\d\d-\d\d)\.sqlite$/.exec(name);
+        if (found && found[1] < oldest) await rm(join(backupDir, name));
+      }
+      copies.failed = false;
+      await audit("Backup verificado", actor || "sistema");
+    } catch (e) {
+      console.error("Falha no backup do ACaí:", e.message);
+      copies.failed = true;
+      await audit("Falha no backup", actor || "sistema").catch(() => {});
+      throw Object.assign(
+        Error(
+          "Falha no backup. Confira a conexão, o espaço e as permissões da pasta.",
+        ),
+        { status: 503 },
+      );
+    } finally {
+      copies.busy = false;
+      await rm(temp, { force: true }).catch(() => {});
+    }
+  }
+  async function maintain() {
+    await clean().catch((e) => console.error("Falha na limpeza:", e.message));
+    if (
+      backupDir &&
+      !copies.busy &&
+      (!copies.last || day(new Date(copies.last)) !== day() || copies.failed)
+    )
+      await snapshot().catch(() => {});
+  }
+  let timer;
+  function start() {
+    maintain();
+    timer = setInterval(maintain, 10 * minute);
+    timer.unref();
+  }
+  const reachable = () =>
+    appUrl
+      ? fetch(appUrl + "/healthz", { signal: AbortSignal.timeout(8000) }).then(
+          (r) => r.ok,
+          () => false,
+        )
+      : null;
+  async function status() {
+    const [online, [day1, recent, waiting]] = await Promise.all([
+      reachable(),
+      db.read([
+        [
+          "SELECT SUM(failures) AS errors FROM pulse WHERE minute>?",
+          tick() - 1440,
+        ],
+        [
+          "SELECT sum(denied) AS denied,sum(loginFailures) AS attempts,sum(failures) AS faults FROM pulse WHERE minute>?",
+          tick() - 10,
+        ],
+        ["SELECT count(*) AS n FROM feedback WHERE done=0"],
+      ]),
+    ]);
+    const { denied, attempts, faults } = recent.rows[0];
+    const alerts = [];
+    if (online === false) alerts.push("O app não respondeu em " + appUrl);
+    if (denied)
+      alerts.push(denied + " acesso(s) recusado(s) ao painel em 10 min");
+    if (attempts >= 5)
+      alerts.push(attempts + " falhas de login no app em 10 min");
+    if (faults) alerts.push(faults + " erro(s) do servidor em 10 min");
+    if (copies.failed)
+      alerts.push("Falha no backup. Verifique o armazenamento.");
+    return {
+      online,
+      appUrl,
+      errors: day1.rows[0].errors || 0,
+      alerts,
+      backup: { ...copies },
+      pending: waiting.rows[0].n,
+    };
+  }
+  async function overview(session) {
+    const active = (table) => [
+      `SELECT sid,login,device,created,seen,expires FROM ${table} JOIN users USING(id) WHERE expires>? ORDER BY seen DESC`,
+      Date.now(),
+    ];
+    const [info, [users, panel, app, history]] = await Promise.all([
+      status(),
+      db.read([
+        [
+          "SELECT login,name,suspended,admin FROM users WHERE login IS NOT NULL ORDER BY login",
+        ],
+        active("admin_sessions"),
+        active("sessions"),
+        ["SELECT * FROM audit ORDER BY rowid DESC LIMIT 120"],
+      ]),
+    ]);
+    return {
+      users: users.rows,
+      sessions: [
+        ...panel.rows.map((s) => ({
+          ...s,
+          panel: true,
+          current: s.sid === session.sid,
+        })),
+        ...app.rows,
+      ],
+      audit: history.rows,
+      ...info,
+    };
+  }
+  // Each change is saved together with its line in the history.
+  async function moderate(session, action, b) {
+    if (action === "revoke") {
+      const table = b.panel === true ? "admin_sessions" : "sessions";
+      const s = await sql(
+        `SELECT login FROM ${table} JOIN users USING(id) WHERE sid=?`,
+      ).get(String(b.sid));
+      check(s, "Sessão encerrada", 404);
+      check(
+        table !== "admin_sessions" || session.sid !== b.sid,
+        "Use Sair para fechar esta sessão",
+      );
+      await db.batch([
+        [`DELETE FROM ${table} WHERE sid=?`, String(b.sid)],
+        entry(
+          b.panel ? "Sessão do painel encerrada" : "Sessão do app encerrada",
+          session.login,
+          s.login,
+        ),
+      ]);
+      return;
+    }
+    const target = await sql(
+      "SELECT id,admin,login FROM users WHERE login=?",
+    ).get(String(b.login));
+    check(target, "Usuário não encontrado", 404);
+    if (action === "revokeAll") {
+      await db.batch([
+        ["DELETE FROM sessions WHERE id=?", target.id],
+        entry("Sessões do app encerradas", session.login, target.login),
+      ]);
+      return;
+    }
+    check(
+      !target.admin && typeof b.suspended === "boolean",
+      "Alteração não permitida",
+      403,
+    );
+    await db.batch([
+      [
+        "UPDATE users SET suspended=? WHERE id=? AND admin=0",
+        b.suspended,
+        target.id,
+      ],
+      ...(b.suspended
+        ? [
+            ["DELETE FROM sessions WHERE id=?", target.id],
+            ["DELETE FROM invites WHERE sender=?", target.id],
+          ]
+        : []),
+      entry(
+        b.suspended ? "Conta suspensa" : "Conta reativada",
+        session.login,
+        target.login,
+      ),
+    ]);
+  }
+  return {
+    start,
+    snapshot,
+    overview,
+    audit,
+    denied,
+    moderate,
+    status,
+    stop: () => clearInterval(timer),
+  };
+}

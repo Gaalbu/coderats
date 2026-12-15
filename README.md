@@ -18,11 +18,30 @@ Os testes geram o build e usam um banco temporário em memória. Acesse http://1
 
 ### Administrador
 
-Crie sua conta pelo endereço local acima. Em **Perfil → Ativar meu acesso de administrador**, confira o usuário e confirme. A ativação é única e exige acesso no próprio computador. Faça isso antes de compartilhar a máquina. O painel fica disponível para a conta escolhida nos demais dispositivos.
+Crie sua conta no app e execute `npm run admin:owner -- seu-usuario` neste computador. Só existe um administrador. O painel abre em http://127.0.0.1:4174 com a mesma senha e não faz parte do app que os jogadores usam.
 
 ### Acesso pelo celular
 
 Conecte o aparelho à mesma rede e use o endereço IPv4 do computador com a porta 4173. No Windows, consulte o IP com `ipconfig`. Para gerar um QR, execute `npm run showcase -- http://IP:4173` substituindo IP pelo endereço local. Mantenha o computador ligado.
+
+## Publicar na Vercel com o Turso
+
+O app fica na [Vercel](https://vercel.com) e os dados no [Turso](https://turso.tech), um SQLite na nuvem. O painel continua no seu computador e só precisa ser aberto quando você quiser usar. Enquanto isso, denúncias e mensagens se acumulam no banco.
+
+1. No Turso, crie um banco na região AWS US East (Virginia), a mesma das funções, e um token de leitura e escrita.
+2. Guarde os dois valores no arquivo `.env` deste projeto, que não vai para o GitHub:
+
+   ```sh
+   TURSO_DATABASE_URL=libsql://...
+   TURSO_AUTH_TOKEN=...
+   ```
+
+3. Para levar as contas de um banco local, execute `npm run cloud:import`. O banco na nuvem precisa estar vazio. Contas, fotos e histórico vão junto, e todos entram de novo com a mesma senha.
+4. Na Vercel, importe o repositório e cadastre as mesmas duas variáveis somente em **Production**. Cada publicação atualiza as tabelas antes de entrar no ar.
+5. Coloque `APP_URL=https://seu-app.vercel.app` no `.env` para o painel avisar se o app sair do ar.
+6. Execute `npm run painel` quando quiser administrar. Ele salva uma cópia diária do banco em `.private/nuvem-backups` e mantém sete dias.
+
+Com um domínio próprio, defina também `APP_ORIGIN` na Vercel. O plano gratuito da Vercel é para uso pessoal e não comercial.
 
 ## Como treinar
 
@@ -85,8 +104,8 @@ O painel compara períodos de 7, 30 ou 90 dias e permite filtrar por conta. Visi
 
 Os eventos incluem conta, tela, data, hora, classe do dispositivo, aberturas e diagnósticos básicos de erros e requisições recusadas. A área **Perfil → Feedback e GitHub** envia mensagens ao painel privado do administrador. Não envie segredos ou código confidencial.
 
-O arquivo local `treino.sqlite` guarda perfis, fotos, sessões, eventos e mensagens. Não há exclusão automática dos relatórios. As senhas usam scrypt com salt individual. A sessão expira em 30 dias. Não há recuperação de senha. A porta 4173 usa HTTP sem criptografia. Use uma senha exclusiva para o protótipo e uma rede privada confiável. Não exponha este servidor à internet. Para restringir ao próprio computador, defina HOST como 127.0.0.1.
+O arquivo local `treino.sqlite` guarda perfis, fotos, sessões, eventos e mensagens quando o app roda neste computador. Não há exclusão automática dos relatórios. As senhas usam scrypt com salt individual. A sessão expira em 30 dias. Não há recuperação de senha. A porta 4173 usa HTTP sem criptografia. Use uma rede privada confiável e não exponha este servidor à internet. Para acesso público, publique na Vercel. Para restringir ao próprio computador, defina HOST como 127.0.0.1.
 
 ## Integrações
 
-Interface em Vite com Lucide, SVG, Martian Mono e Instrument Sans. O filtro de imagens usa [NSFWJS](https://github.com/infinitered/nsfwjs) com TensorFlow.js. Para refazer os ícones do app, execute `npm run icon`. Servidor Node com SQLite. A [API do Codeforces](https://codeforces.com/apiHelp/methods) fornece perfis, submissões e catálogo de problemas. Há cache do catálogo por uma hora e uma seleção local para uso em caso de falha. As sugestões de AtCoder e beecrowd usam níveis estimados.
+Interface em Vite com Lucide, SVG, Martian Mono e Instrument Sans. O filtro de imagens usa [NSFWJS](https://github.com/infinitered/nsfwjs) com TensorFlow.js. Para refazer os ícones do app, execute `npm run icon`. Servidor Node com SQLite, local ou no Turso. A [API do Codeforces](https://codeforces.com/apiHelp/methods) fornece perfis, submissões e catálogo de problemas. Há cache do catálogo por uma hora e uma seleção local para uso em caso de falha. As sugestões de AtCoder e beecrowd usam níveis estimados.

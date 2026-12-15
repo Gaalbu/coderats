@@ -47,7 +47,7 @@ export function problemTable(d, rate = false) {
   return table(
     "Problema|Rating|Resolveram|Concluíram após abrir",
     list.map((a) => [
-      a.url
+      /^https:\/\/(?:codeforces\.com|atcoder\.jp|judge\.beecrowd\.com)\//.test(a.url)
         ? `<a target="_blank" rel="noopener" href="${esc(a.url)}">${esc(a.title)} ↗</a>`
         : esc(a.title),
       a.level || "—",
@@ -114,56 +114,56 @@ function habitReports(r) {
     )
   );
 }
-export function dashboard(d) {
+export function dashboard(d, page, ops) {
   const eventRows = (list) =>
     table(
       "Quando|Conta|Detalhes|Dispositivo",
-      list.map((a) => [
-        fmt(a.date) + " " + a.time,
-        "@" + a.login,
-        esc(a.detail),
-        esc(a.device || "Servidor"),
-      ]),
+      list.map((a) => [fmt(a.date)+" "+a.time, "@"+esc(a.login),esc(a.detail),esc(a.device||"Servidor")]),
     );
-  return `<div class="toolbar"><span>${d.accounts} contas · ${d.teams} equipes</span>
- <select id="who" aria-label="Conta"><option value="">Todas as contas</option>${d.options.map((a) => `<option value="${a}" ${a === d.login ? "selected" : ""}>@${a}</option>`).join("")}</select>
- <select id="period" aria-label="Período">${[7, 30, 90].map((n) => `<option value="${n}" ${n === d.days ? "selected" : ""}>Últimos ${n} dias</option>`).join("")}</select><button data-do="adminRefresh">Atualizar</button></div>
- <div class="kpis">${[d.visitors, d.views, d.solved, d.errors].map((n, i) => `<button data-do="metric" data-i="${i}" class="${i === 1 ? "picked" : ""}">${metrics[i]}<b>${n}</b><em>Anterior · ${d.previous[i]}</em></button>`).join("")}</div>
- <div class="reports">${box("Atividade diária", '<div id="plot">' + chart(d) + "</div>", true)}
- ${habitReports(d.retention)}
- ${box(
-   "Contas e sequências",
-   table(
-     "Maratonista|Sequência atual|XP total|Soluções no período|Telas vistas|Último acesso|Categoria favorita",
-     d.people.map((a) => [
-       `<button data-do="filterUser" data-login="${a.login}">${esc(a.name)} · @${a.login}</button>`,
-       a.streak + " d",
-       a.total * 10,
-       a.period,
-       a.views,
-       a.last ? fmt(a.last) : "—",
-       esc(a.category || "—"),
-     ]),
-   ),
-   true,
- )}
- ${box("Problemas", `<select id="problemOrder" aria-label="Ordenar problemas"><option>Mais resolvidos</option><option>Maior taxa de conclusão</option></select><p class="hint">Cada pessoa conta uma vez<br>A taxa considera quem abriu pelo app e registrou a solução depois, no período selecionado</p><div id="problemRows">${problemTable(d)}</div>`, true)}
- ${bars("Categorias", d.categories)}${bars("Plataformas", d.sources)}${bars("Telas visitadas", d.screens)}${bars("Dispositivos por visualização", d.devices)}
- ${box("Feedback · " + d.feedback.filter((f) => !f.done).length + " em aberto", `<p class="hint">Todos os períodos</p>` + d.feedback.map((f) => `<article><small>${f.kind} · @${f.login} · ${fmt(f.date)}</small><p>${esc(f.message)}</p><button data-do="resolve" data-n="${f.n}" data-done="${f.done}">${f.done ? "Reabrir" : "Marcar como resolvido"}</button></article>`).join(""), true)}
- ${box("Erros e requisições recusadas", eventRows(d.issues), true)}
- ${box("Últimos acessos", eventRows(d.accesses), true)}
- ${box(
-   "Últimas soluções",
-   table(
-     "Dia|Conta|Problema|Categoria",
-     d.recent.map((l) => [
-       fmt(l.date),
-       "@" + l.login,
-       esc(l.title),
-       esc(l.category),
-     ]),
-   ),
-   true,
- )}
- </div><p class="hint">Acessos, aberturas e erros são medidos desde a atualização<br>Dias anteriores sem medição aparecem zerados</p>`;
+  const userSelect=`<select id="who" aria-label="Conta"><option value="">Todas as contas</option>${d.options.map((a) => `<option value="${esc(a)}" ${a === d.login ? "selected" : ""}>@${esc(a)}</option>`).join("")}</select>`;
+  const toolbar=`<div class="toolbar"><span>${d.accounts} contas · ${d.teams} equipes</span>${userSelect}
+    <select id="period" aria-label="Período">${[7,30,90].map(n=>`<option value="${n}" ${n===d.days?"selected":""}>Últimos ${n} dias</option>`).join("")}</select></div>`;
+  if(page==="retention")return toolbar+'<div class="reports">'+habitReports(d.retention)+'</div>';
+  if(page==="accounts"){
+    const users=new Map(ops.users.map(a=>[a.login,a]));
+    return toolbar+box("Contas e sequências", table(
+      "Maratonista|Sequência|XP total|Soluções no período|Telas vistas|Último acesso|Categoria favorita|Acesso",
+      d.people.map(a=>{
+        const u=users.get(a.login);
+        return [
+          `<button data-do="filterUser" data-login="${esc(a.login)}">${esc(a.name)} · @${esc(a.login)}</button>`,
+          a.streak+" d",a.total*10,a.period,a.views,a.last?fmt(a.last):"—",esc(a.category||"—"),
+          (u?.admin ? '<strong>Administrador</strong>' : u ? `<button data-do="suspend" data-login="${esc(a.login)}" data-flag="${u.suspended}" class="${u.suspended?"":"danger"}">${u.suspended?"Reativar":"Suspender"}</button>`:"")+
+          `<button data-do="revokeAll" data-login="${esc(a.login)}">Sair do app em todos os dispositivos</button>`
+        ]
+      })));
+  }
+  if(page==="inbox"){
+    return box("Feedback e denúncias · "+d.feedback.filter(f=>!f.done).length+" em aberto",
+      d.feedback.map(f=>`<article><small>${esc(f.kind)} · @${esc(f.login)} · ${fmt(f.date)}${f.done?" · Resolvido":""}</small>
+      ${f.target?`<button data-do="account" data-login="${esc(f.target)}">Ver conta denunciada · @${esc(f.target)}</button>`:""}
+      <p>${esc(f.message)}</p><button data-do="resolve" data-n="${f.n}" data-done="${f.done}">${f.done?"Reabrir":"Marcar como resolvido"}</button></article>`).join("") || empty);
+  }
+  if(page==="training")return toolbar+`<div class="reports">
+    ${box("Problemas",`<select id="problemOrder" aria-label="Ordenar problemas"><option>Mais resolvidos</option><option>Maior taxa de conclusão</option></select><p class="hint">Cada pessoa conta uma vez. A taxa considera quem abriu o problema pelo app.</p><div id="problemRows">${problemTable(d)}</div>`,true)}
+    ${bars("Categorias",d.categories)}${bars("Plataformas",d.sources)}
+    ${box("Últimas soluções",table("Dia|Conta|Problema|Categoria", d.recent.map(l=>[fmt(l.date),"@"+esc(l.login),esc(l.title),esc(l.category)])),true)}</div>`;
+  if(page==="errors")return toolbar+box("Erros e requisições recusadas",eventRows(d.issues));
+  return toolbar+`<div class="kpis">${[d.visitors,d.views,d.solved,d.errors].map((n,i)=>`<button data-do="metric" data-i="${i}" class="${i===1?"picked":""}">${metrics[i]}<b>${n}</b><em>Anterior · ${d.previous[i]}</em></button>`).join("")}</div>
+   <div class="reports">${box("Atividade diária",'<div id="plot">'+chart(d)+'</div>',true)}
+   ${bars("Telas visitadas", d.screens)}${bars("Dispositivos por visualização", d.devices)}
+   ${box("Últimos acessos",eventRows(d.accesses),true)}</div>`;
+}
+
+const stamp=ms=>ms?new Date(ms).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo",dateStyle:"short",timeStyle:"short"}):"—";
+export function systemPage(page,ops) {
+  if(page==="sessions")return box("Sessões ativas",table("Conta|Origem|Dispositivo|Entrada|Último uso|Expira|Ação",
+    ops.sessions.map(s=>["@"+esc(s.login),s.panel?"Painel":"App",esc(s.device||"Anterior"),stamp(s.created),stamp(s.seen),stamp(s.expires),
+      s.current?"Esta sessão":`<button class="danger" data-do="revoke" data-sid="${s.sid}" data-panel="${!!s.panel}" data-login="${esc(s.login)}">Encerrar</button>`])));
+  if(page==="audit")return box("Histórico administrativo",table("Quando · Brasília|Ação|Responsável|Referência|Dispositivo",
+    ops.audit.map(s=>[stamp(s.at),esc(s.event),esc(s.actor||"—"),esc(s.target||"—"),esc(s.device||"—")])));
+  const copy=ops.backup;
+  return `<div class="reports">${box("Aplicativo",`<dl><dt>Situação</dt><dd>${ops.online===null?"Local":ops.online?"No ar":"Fora do ar"}</dd><dt>Erros internos · 24 h</dt><dd>${ops.errors}</dd></dl><p class="hint">${esc(ops.appUrl||"Banco deste computador")}</p>`)}
+  ${box("Backup automático",`<dl><dt>Última cópia</dt><dd>${stamp(copy.last)}</dd><dt>Retenção</dt><dd>7 dias</dd></dl><p class="hint">${copy.failed?"Falha na última tentativa":copy.enabled?"Cópia diária neste computador, com o painel aberto":"Indisponível neste ambiente"}</p><button class="action" data-do="backup" ${copy.busy||!copy.enabled?"disabled":""}>${copy.busy?"Salvando…":"Fazer backup agora"}</button>`)}
+  ${box("Alertas · últimos 10 minutos",ops.alerts.map(s=>"<p>"+esc(s)+"</p>").join("") || '<p class="hint">Nenhum alerta ativo</p>',true)}</div>`;
 }

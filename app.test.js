@@ -5,7 +5,13 @@ import { share } from "./extras.js";
 import { auth } from "./views.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
+import { testEnv } from "./test-env.js";
+import {mkdtempSync,rmSync} from "node:fs";
+import {join} from "node:path";
+import {tmpdir} from "node:os";
+import {once} from "node:events";
+import {DatabaseSync} from "node:sqlite";
 import { readFileSync, readdirSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import sharp from "sharp";
@@ -127,10 +133,19 @@ test("barra imagem imprópria pela soma das classes", () => {
 });
 test("servidor, comprovantes privados, ranking e interface", async (t) => {
   const host = "http://127.0.0.1:48731";
+  const dir=mkdtempSync(join(tmpdir(),"acai-admin-"));
+  const env=testEnv("48731","48733",join(dir,"test.sqlite"));
+  env.BACKUP_DIR=join(dir,"copies");
   const child = spawn(process.execPath, ["server.js"], {
-    env: { ...process.env, HOST: "127.0.0.1", PORT: "48731", DB: ":memory:" },
+    env,stdio:"inherit",
   });
-  t.after(() => child.kill());
+  t.after(async () => {
+    if(child.exitCode===null) {
+      const exit=once(child,"exit");
+      child.kill();await exit;
+    }
+    rmSync(dir,{recursive:true,force:true,maxRetries:5});
+  });
   for (let i = 0; i < 40; i++) {
     try {
       await fetch(host);
@@ -166,10 +181,34 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
       .status,
     401,
   );
-  assert.equal((await b("admin")).status, 403);
-  assert.equal((await a("claim", {})).status, 200);
-  assert.equal((await b("claim", {})).status, 403);
-  assert.equal((await (await a("admin")).json()).accounts, 4);
+  const privateHost="http://127.0.0.1:48733";
+  let key="";
+  const panel=(route,body,origin=privateHost)=>fetch(privateHost+"/api/"+route,{
+    method:body?"POST":"GET",headers:{Origin:origin,Authorization:"Bearer "+key,"Content-Type":"application/json"},
+    body:body&&JSON.stringify(body)
+  });
+  assert.equal((await b("admin")).status,404);
+  assert.equal((await a("claim", {})).status,404);
+  assert.equal((await b("claim", {})).status,404);
+  assert.equal((await panel("admin")).status,401);
+  assert.equal((await panel("login",{login:"alice",password})).status,401);
+  execFileSync(process.execPath,["owner.js","alice"],{env});
+  assert.throws(()=>execFileSync(process.execPath,["owner.js","bruno"],{env,stdio:"pipe"}));
+  assert.equal((await panel("login",{login:"bruno",password})).status,401);
+  assert.equal((await panel("login",{login:"alice",password},host)).status,403);
+  const session=await (await panel("login",{login:"alice",password})).json();
+  key=session.secret;
+  assert.ok(key);
+  assert.equal((await a("admin")).status,404);
+  assert.equal((await (await panel("admin")).json()).accounts, 4);
+  assert.equal((await (await a("me")).json()).admin,undefined);
+  assert.equal((await (await a("me")).json()).canClaim,undefined);
+  assert.equal((await fetch(host+"/healthz")).status,200);
+  const page=await (await fetch(privateHost)).text();
+  assert.match(page,/Painel privado/);
+  const privateScript=page.match(/src="([^"]+\.js)"/)[1];
+  assert.equal((await fetch(host+privateScript)).status,404);
+  assert.equal((await fetch(privateHost+privateScript)).status,200);
   assert.equal((await (await b("me")).json()).board.length, 4);
   await a("friend", { action: "request", login: "bruno" });
   assert.equal(
@@ -214,8 +253,9 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
       detail: "Codeforces 4A · Watermelon",
     });
   await b("feedback", { kind: "Bug", message: "<img src=x>" });
-  assert.equal((await b("resolve", { n: 1, done: true })).status, 403);
-  assert.equal((await a("resolve", { n: 1, done: true })).status, 200);
+  assert.equal((await b("resolve", { n: 1, done: true })).status, 404);
+  assert.equal((await a("resolve", { n: 1, done: true })).status, 404);
+  assert.equal((await panel("resolve", { n: 1, done: true })).status, 200);
   assert.equal((await a("log", { title: "a" })).status, 400);
   assert.equal(
     (await a("log", { title: "a", photo: "data:image/jpeg;base64,1234" }))
@@ -335,7 +375,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.deepEqual(me.board[0].categories, [["Matemática", 1]]);
   assert.equal((await b("category", { n: 1, category: "Grafos" })).status, 400);
   assert.equal((await a("category", { n: 1, category: "Grafos" })).status, 200);
-  const report = await (await a("admin?days=7")).json();
+  const report = await (await panel("admin?days=7")).json();
   assert.deepEqual(report.retention.forms, [1, 1]);
   assert.equal(report.series.length, 7);
   assert.equal(report.feedback[0].done, 1);
@@ -343,17 +383,46 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.ok(report.errors > 0);
   assert.equal(report.problems[0].rate, 50);
   assert.equal(report.people[0].streak, 1);
-  assert.equal((await (await a("admin?days=7&login=bruno")).json()).solved, 0);
+  assert.equal((await (await panel("admin?days=7&login=bruno")).json()).solved, 0);
   const old = (
     await (await b("me?from=2000-01-01&to=2000-12-31")).json()
   ).board.find((p) => p.login === "alice");
   assert.equal(old.total, 0);
   assert.equal(old.all, 1);
   await a("logout", {});
-  assert.equal((await a("admin")).status, 401);
+  assert.equal((await a("admin")).status, 404);
   const again = await client("alice", "login");
   assert.equal((await (await again("me")).json()).logs[0].category, "Grafos");
-  assert.equal((await again("admin")).status, 200);
+  assert.equal((await again("admin")).status, 404);
+  const complaint={kind:"Denúncia",message:"Foto inadequada",target:"carol"};
+  assert.equal((await b("feedback",complaint)).status,200);
+  assert.equal((await b("feedback",complaint)).status,400);
+  assert.equal((await c("feedback",complaint)).status,400);
+  assert.equal((await (await panel("admin")).json()).feedback[0].target,"carol");
+  const ops=await (await panel("operations")).json();
+  assert.equal(ops.pending,1);
+  assert.ok(ops.alerts.length);
+  assert.ok(ops.audit.some(x=>x.event==="Entrada no painel"));
+  assert.ok(ops.sessions.every(s=>!s.hash && !s.secret));
+  assert.ok(ops.backup.last);
+  assert.equal((await panel("revoke",{sid:ops.sessions.find(s=>s.login==="davi").sid})).status,200);
+  assert.equal((await d("me")).status,401);
+  assert.equal((await panel("suspend",{login:"alice",suspended:true})).status,403);
+  assert.equal((await panel("suspend",{login:"carol",suspended:true})).status,200);
+  assert.equal((await c("me")).status,401);
+  assert.equal((await call("login",{login:"carol",password})).status,403);
+  assert.equal((await panel("suspend",{login:"carol",suspended:false})).status,200);
+  const restored=await client("carol","login");
+  assert.equal((await panel("revokeAll",{login:"carol"})).status,200);
+  assert.equal((await restored("me")).status,401);
+  assert.equal((await panel("backup",{})).status,200);
+  const archived=new DatabaseSync(join(env.BACKUP_DIR,readdirSync(env.BACKUP_DIR).find(s=>s.startsWith("acai-"))),{readOnly:true});
+  assert.equal(archived.prepare("SELECT COUNT(*) AS n FROM users").get().n,4);
+  for(const table of ["sessions","admin_sessions","invites"])
+    assert.equal(archived.prepare("SELECT COUNT(*) AS n FROM "+table).get().n,0);
+  archived.close();
+  assert.equal((await panel("logout",{})).status,200);
+  assert.equal((await panel("admin")).status,401);
   assert.equal(me.board[0].days, 1);
   assert.equal(me.board[0].me, false);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

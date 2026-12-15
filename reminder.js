@@ -2,7 +2,7 @@ import { check } from "./accounts.js";
 import { day } from "./dates.js";
 // A daily event the phone calendar can import. Same id, so a new time
 // replaces the old one in calendars that support updates.
-export function reminder(login, time, host) {
+export function reminder(login, time, origin) {
   check(/^([01]\d|2[0-3]):[0-5]\d$/.test(time), "Escolha um horário");
   const stamp =
     new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
@@ -19,7 +19,7 @@ export function reminder(login, time, host) {
     "DURATION:PT15M",
     "RRULE:FREQ=DAILY",
     "SUMMARY:ACaí · Hora do balão",
-    "URL:http://" + host,
+    "URL:" + origin,
     "BEGIN:VALARM",
     "TRIGGER:PT0M",
     "ACTION:DISPLAY",

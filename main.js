@@ -25,7 +25,6 @@ import {
   onBack,
   paintBars,
 } from "./native.js";
-import { dashboard, chart, problemTable } from "./dashboard.js";
 import "./extra.css";
 import "@fontsource/instrument-sans/latin-400.css";
 import "@fontsource/instrument-sans/latin-600.css";
@@ -269,7 +268,7 @@ const label = (d) =>
 // Lines seen every day rotate so the joke does not wear out.
 const daily = (list) => list[Number(today.slice(-2)) % list.length];
 const plural = (n) => (n === 1 ? "dia" : "dias");
-let report, inviteTeam;
+let inviteTeam;
 const inviteKey = () => location.hash.match(/^#convite=([a-f0-9]{48})$/)?.[1];
 function track(kind, detail) {
   if (!u) return;
@@ -289,16 +288,6 @@ window.addEventListener("error", (e) =>
 window.addEventListener("unhandledrejection", () =>
   track("error", "Promise 0:0"),
 );
-async function openAdmin(refresh, keep = false) {
-  const scroll = dialog.scrollTop;
-  const query = refresh
-    ? new URLSearchParams({ days: $("#period").value, login: $("#who").value })
-    : "";
-  if (!refresh) track("view", "Administração");
-  report = await api("admin?" + query);
-  modal("Painel do administrador", dashboard(report));
-  if (keep) dialog.scrollTop = scroll;
-}
 async function welcome() {
   track("view", tabs[page]);
   if (!u || !inviteKey()) return;
@@ -457,7 +446,6 @@ function settings() {
  ${menuItem("bell", "Lembretes", "bell")}
  ${menuItem("tourAgain", "Ver tutorial", "party-popper")}
  ${menuItem("feedback", "Feedback e GitHub", "star")}
- ${u.admin ? menuItem("admin", "Painel do administrador", "chart-no-axes-column") : u.canClaim ? menuItem("claim", "Ativar administrador", "shield-check") : ""}
  <button class="center" data-do="logout">Sair da conta</button>`;
 }
 function editProfile() {
@@ -510,7 +498,6 @@ function render() {
 function modal(title, body) {
   document.body.append(document.querySelector("output"));
   dialog.classList.remove("party");
-  dialog.classList.toggle("expanded", title === "Painel do administrador");
   dialog.innerHTML = `<div class="heading"><h2>${title}</h2><button data-do="close" aria-label="Fechar">${icon("x")}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
 
@@ -672,14 +659,6 @@ document.addEventListener("change", async (e) => {
   if (t.id === "problem") {
     t.form.elements.category.dataset.settled = "1";
     infer();
-    return;
-  }
-  if (t.id === "problemOrder") {
-    $("#problemRows").innerHTML = problemTable(report, t.selectedIndex === 1);
-    return;
-  }
-  if (["period", "who"].includes(t.id)) {
-    openAdmin(true).catch((err) => toast(err.message));
     return;
   }
   if (t.id === "range" || t.id === "groupBy") {
@@ -937,38 +916,10 @@ async function action(a, b) {
     signOut();
     return showAuth(false);
   }
-  if (a === "claim")
-    return modal(
-      "Administração",
-      "<p>Só existe um painel de administrador, e a escolha fica salva no servidor</p><p>Ligar o painel à conta @" +
-        u.login +
-        '?</p><button class="primary" data-do="activate">Confirmar minha conta</button>',
-    );
-  if (a === "activate") {
-    update(await api("claim", {}));
-    dialog.close();
-    a = "admin";
-  }
-  if (a === "admin" || a === "adminRefresh")
-    return openAdmin(a === "adminRefresh");
-  if (a === "metric") {
-    dialog
-      .querySelectorAll(".kpis button")
-      .forEach((v) => v.classList.toggle("picked", v === b));
-    $("#plot").innerHTML = chart(report, +b.dataset.i);
-    return;
-  }
-  if (a === "bar") {
-    $("#point").textContent = b.title;
-    return;
-  }
-  if (a === "filterUser") {
-    $("#who").value = b.dataset.login;
-    return openAdmin(true);
-  }
-  if (a === "resolve") {
-    await api("resolve", { n: b.dataset.n, done: b.dataset.done === "0" });
-    return openAdmin(true, true);
+  if (a === "reportUser") {
+    const login = b.dataset.login;
+    return modal("Denunciar @" + esc(login),
+      `<form id="feedback"><input type="hidden" name="kind" value="Denúncia"><input type="hidden" name="target" value="${esc(login)}"><label>O que aconteceu?<textarea name="message" required maxlength="1200"></textarea></label><p class="hint">Só o administrador recebe a denúncia.</p><button class="primary">Enviar denúncia</button></form>`);
   }
   if (a === "feedback") {
     track("view", "Feedback");
@@ -1202,7 +1153,7 @@ document.addEventListener("submit", async (e) => {
     } else if (f.id === "feedback") {
       await api("feedback", data);
       dialog.close();
-      toast("Valeu pelo feedback!");
+      toast(data.kind==="Denúncia" ? "Denúncia enviada para análise" : "Valeu pelo feedback!");
     } else if (["register", "login"].includes(f.id)) {
       const account = await api(f.id, data);
       roaming = false;
@@ -1332,7 +1283,6 @@ function showAuth(create) {
 function signOut() {
   syncReminder("").catch(() => {});
   u = null;
-  report = null;
   resetDraft();
   teamPhoto = "";
   today = null;

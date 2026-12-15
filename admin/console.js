@@ -1,0 +1,189 @@
+import "@fontsource/instrument-sans/latin-400.css";
+import "@fontsource/instrument-sans/latin-600.css";
+import "@fontsource/instrument-sans/latin-700.css";
+import "@fontsource/martian-mono/latin-700.css";
+import "../extra.css";
+import "./console.css";
+import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck} from "lucide";
+import {dashboard, systemPage,chart, problemTable} from "../dashboard.js";
+import {esc} from "../views.js";
+import {logo,rat} from "../art.js";
+
+const pages={
+  home:["Visão geral","layout-dashboard"],
+  training:["Treinos","code-xml"],
+  retention:["Retenção","chart-no-axes-combined"],
+  accounts:["Contas","users"],
+  inbox:["Mensagens","inbox"],
+  errors:["Erros","circle-alert"],
+  sessions:["Sessões","monitor-smartphone"],
+  audit:["Histórico","history"],
+  system:["Servidor","hard-drive"]
+};
+const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck}});
+const $=s=>document.querySelector(s), root=$("#root");
+const brand='<div class="brand">'+logo+'ACaí</div>';
+let session, page, report, ops, days, login, revision=0, timeout, note;
+function notify(message){
+  const out=$("output");
+  clearTimeout(note);
+  out.textContent=message;
+  out.hidden=false;
+  note=setTimeout(()=>out.hidden=true,4200);
+}
+function lock(message=""){
+  revision++;
+  clearTimeout(timeout);
+  if($("dialog").open)$("dialog").close("cancel");
+  report=ops=session=null;
+  $("output").hidden=true;
+  root.innerHTML=`<main class="lock"><section>${brand}<div class="welcome">${rat}</div><h1>Painel privado</h1>
+    <form id="login"><label>Usuário<input name="login" maxlength="24" autocomplete="username" autocapitalize="none" required></label>
+    <label>Senha<input name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+    <button class="action">Entrar no painel</button><p role="alert">${esc(message)}</p></form></section></main>`;
+}
+async function api(route,data) {
+  const active=session;
+  const res=await fetch("/api/"+route,{
+    method:data?"POST":"GET",cache:"no-store",redirect:"error",headers:{
+      ...(data?{"Content-Type":"application/json"}:{}),
+      ...(active?{Authorization:"Bearer "+active.secret}:{})
+    },body:data?JSON.stringify(data):undefined
+  });
+  if(active!==session)throw Error("A sessão mudou.");
+  if(active && [401,403].includes(res.status))lock("Entre novamente no painel.");
+  const info=await res.json();
+  if(!res.ok)throw Error(info.error||"Verifique o acesso.");
+  return info;
+}
+function shell(){
+  page="home";days=30;login="";
+  root.innerHTML=`<aside>${brand}<small><i data-lucide="shield-check"></i> Painel privado</small><nav>
+  ${Object.entries(pages).map(([id,[label,icon]])=>`<button data-do="goto" data-id="${id}"><i data-lucide="${icon}"></i>${label}${id==="inbox"?'<b id="pending"></b>':""}</button>`).join("")}
+  </nav><button data-do="logout"><i data-lucide="log-out"></i>Sair · @${esc(session.login)}</button></aside>
+  <main class="workspace"><header><h1></h1><span id="health" role="status"></span><button data-do="refresh" aria-label="Atualizar" title="Atualizar"><i data-lucide="refresh-cw"></i></button></header>
+  <div id="alerts" role="alert"></div><div id="content"></div></main>`;
+  icons();
+}
+function health(s){
+  $("#health").textContent="Online";
+  $("#health").className="ok";
+  $("#alerts").textContent=s.alerts.join(" · ");
+}
+async function refresh(){
+  const ticket=++revision;
+  const view=page;
+  $("header h1").textContent=pages[view][0];
+  for(const button of document.querySelectorAll("nav button"))
+    button.setAttribute("aria-current",String(button.dataset.id===view));
+  const content=$("#content");
+  content.setAttribute("aria-busy","true");
+  try{
+    const query=new URLSearchParams({days,login:view==="inbox"?"":login});
+    const system=["sessions","audit","system"].includes(view);
+    const [next,details]=await Promise.all([
+      system?null:api("admin?"+query),
+      api(system||view==="accounts"?"operations":"status")
+    ]);
+    if(ticket!==revision)return;
+    report=next;ops=details;
+    health(ops);
+    $("#pending").textContent=ops.pending||"";
+    content.innerHTML=system?systemPage(view,ops):dashboard(report,view,ops);
+  }catch(e){
+    if(ticket===revision)content.textContent="Não foi possível atualizar. Tente novamente.";
+    throw e;
+  }finally{content.removeAttribute("aria-busy")}
+}
+async function navigate(id){
+  page=id;
+  window.scrollTo(0,0);
+  $("#content").textContent="Carregando…";
+  await refresh();
+}
+document.addEventListener("submit",async e=>{
+  const form=e.target;
+  if(form.id!=="login")return;
+  e.preventDefault();
+  const b=form.querySelector("button");
+  b.disabled=true;
+  try{
+    session=await api("login",Object.fromEntries(new FormData(form)));
+    timeout=setTimeout(()=>lock("Sessão expirada."),session.ttl);
+    shell();
+    await refresh();
+  }catch(e){
+    if(!session)lock(e instanceof TypeError?"Não foi possível conectar.":e.message);
+    else notify("Falha na atualização");
+  }finally{b.disabled=false}
+});
+function ask(question){
+  const dialog=$("dialog");
+  $("#question").textContent=question;
+  dialog.returnValue="cancel";
+  dialog.showModal();
+  return new Promise(resolve=>dialog.addEventListener("close",()=>resolve(dialog.returnValue==="ok"),{once:true}));
+}
+async function perform(button) {
+  const {do:action,id,login:target,sid,flag,panel,n,done,i}=button.dataset;
+  if(action==="logout"){
+    const cloud=session.mode==="cloudflare";
+    try{await api("logout",{})}finally{lock();if(cloud)location.assign("/cdn-cgi/access/logout")}
+    return;
+  }
+  if(action==="refresh")return refresh();
+  if(action==="goto"){login="";return navigate(id)}
+  if(action==="filterUser"||action==="account"){
+    login=target;
+    return navigate(action==="account"?"accounts":"home");
+  }
+  if(action==="metric"){
+    for(const item of document.querySelectorAll(".kpis button"))item.classList.toggle("picked",item===button);
+    $("#plot").innerHTML=chart(report,+i);
+    return;
+  }
+  if(action==="bar"){$("#point").textContent=button.title;return}
+  const actions={
+    suspend:[(flag==="0"?"Suspender e desconectar":"Reativar")+" @"+target+"?",{login:target,suspended:flag==="0"}],
+    revoke:["Encerrar esta sessão de @"+target+"?",{sid,panel:panel==="true"}],
+    revokeAll:["Desconectar @"+target+" do app em todos os dispositivos?",{login:target}],
+    resolve:[null,{n:+n,done:done==="0"}],
+    backup:["Atualizar a cópia de hoje?",{}]
+  };
+  const [question,body]=actions[action];
+  if(question && !await ask(question))return;
+  await api(action,body);
+  notify(action==="backup"?"Backup verificado":"Alteração salva");
+  await refresh();
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-do]");
+  if(!b||!session)return;
+  b.disabled=true;
+  try{await perform(b)}catch(err){notify(err instanceof TypeError?"Sem conexão com o painel":err.message)}
+  finally{b.disabled=false}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="problemOrder")$("#problemRows").innerHTML=problemTable(report,t.selectedIndex===1);
+  else if(["period","who"].includes(t.id)){
+    days=+$("#period").value;
+    login=$("#who").value;
+    refresh().catch(e=>notify(e.message));
+  }
+});
+setInterval(async()=>{
+  if(!session||document.hidden)return;
+  try{
+    const fresh=await api("status");
+    if(!session)return;
+    health(fresh);
+    $("#pending").textContent=fresh.pending||"";
+  }catch{
+    if(!session)return;
+    $("#health").textContent="Sem conexão";
+    $("#health").className="";
+  }
+},30000);
+window.addEventListener("pagehide",()=>lock());
+lock();

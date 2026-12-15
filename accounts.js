@@ -8,78 +8,51 @@ export const digest = (s) => createHash("sha256").update(s).digest("hex");
 export function check(ok, message, status = 400) {
   if (!ok) throw Object.assign(Error(message), { status });
 }
-export function accounts(db) {
-  const sql = (q) => db.prepare(q);
-  const fields = {
-    users: {
-      titleBadge: "TEXT",
-      tour: "INTEGER DEFAULT 0",
-      login: "TEXT",
-      joined: "TEXT",
-      verified: "TEXT",
-      challenge: "TEXT",
-      expiresAt: "INTEGER",
-      secret: "TEXT",
-      avatar: "TEXT DEFAULT ''",
-      photo: "BLOB",
-      photoKey: "TEXT",
-      admin: "INTEGER DEFAULT 0",
-    },
-    logs: {
-      method: "TEXT",
-      reviewOn: "TEXT",
-      recordedOn: "TEXT",
-      submittedAt: "INTEGER",
-      submission: "INTEGER",
-      credited: "INTEGER NOT NULL DEFAULT 1",
-      verifiedBy: "TEXT",
-      attempt: "TEXT",
-      category: "TEXT DEFAULT 'Outros'",
-      tags: "TEXT DEFAULT '[]'",
-      url: "TEXT DEFAULT ''",
-      level: "INTEGER",
-      source: "TEXT DEFAULT 'Manual'",
-    },
-  };
-  for (const [table, cols] of Object.entries(fields)) {
-    const old = sql("PRAGMA table_info(" + table + ")")
-      .all()
-      .map((c) => c.name);
-    for (const [col, type] of Object.entries(cols))
-      if (!old.includes(col))
-        db.exec("ALTER TABLE " + table + " ADD COLUMN " + col + " " + type);
-  }
-  db.exec(`CREATE TABLE IF NOT EXISTS practice(id TEXT,title TEXT,category TEXT,url TEXT,last TEXT,tries INTEGER,PRIMARY KEY(id,title));
- UPDATE logs SET recordedOn=date WHERE recordedOn IS NULL;
- CREATE UNIQUE INDEX IF NOT EXISTS confirmed_profiles ON users(verified COLLATE NOCASE);
- CREATE UNIQUE INDEX IF NOT EXISTS confirmed_submissions ON logs(submission) WHERE verifiedBy IS NOT NULL;
- CREATE UNIQUE INDEX IF NOT EXISTS one_submission ON logs(id,submission);
- CREATE UNIQUE INDEX IF NOT EXISTS log_attempts ON logs(id,attempt);
- CREATE UNIQUE INDEX IF NOT EXISTS logins ON users(login);
- CREATE UNIQUE INDEX IF NOT EXISTS owner ON users(admin) WHERE admin=1;
- CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,id TEXT,expires INTEGER);
- CREATE TABLE IF NOT EXISTS friends(sender TEXT,recipient TEXT,accepted INTEGER DEFAULT 0,PRIMARY KEY(sender,recipient));`);
-  const attempts = new Map();
+export async function passwordHash(password, salt) {
+  return derive(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
+}
+export function deviceName(ua = "") {
+  return /android/i.test(ua) ? "Android" : /iphone|ipad/i.test(ua) ? "iOS" : "Computador ou outro";
+}
+// Columns the app needs on every request. The photo stays out since it is large.
+export const profile =
+  "id,login,name,room,rating,handle,titleBadge,tour,verified,challenge,expiresAt,avatar,photoKey";
+// Counts tries in the database, as cloud instances do not share memory.
+export async function throttle(db, who, limit, message) {
+  const now = Date.now();
+  const results = await db.batch([
+    ["DELETE FROM attempts WHERE at<=?", now - 60000],
+    ["INSERT INTO attempts VALUES(?,?)", who, now],
+    ["SELECT count(*) AS n FROM attempts WHERE who=?", who],
+  ]);
+  check(results[2].rows[0].n <= limit, message, 429);
+}
+// Vercel fills this header itself, so players cannot forge it there.
+const address = (req) =>
+  process.env.VERCEL ? req.headers["x-real-ip"] : req.socket.remoteAddress;
+export function accounts(db, secure = false) {
+  const { sql } = db;
   return async (req, res, path, b) => {
-    const key = req.headers.cookie?.match(/(?:^|; )crsid=([a-f0-9]{48})/)?.[1];
+    const name=secure ? "__Host-acai" : "crsid";
+    const key = req.headers.cookie?.split(/;\s*/).find(c=>c.startsWith(name+"="))?.slice(name.length+1);
     const cookie = (value, ttl) =>
       res.setHeader(
         "Set-Cookie",
-        "crsid=" + value + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=" + ttl,
+        name+"=" + value + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=" + ttl + (secure ? "; Secure" : ""),
       );
     if (path === "logout") {
-      if (key) sql("DELETE FROM sessions WHERE hash=?").run(digest(key));
+      if (key) await sql("DELETE FROM sessions WHERE hash=?").run(digest(key));
       cookie("", 0);
       return null;
     }
     if (path === "register" || path === "login") {
-      const ip = req.socket.remoteAddress,
-        now = Date.now();
-      const recent = (attempts.get(ip) || []).filter(
-        (time) => now - time < 60000,
+      const now = Date.now();
+      await throttle(
+        db,
+        digest(address(req) || ""),
+        15,
+        "Muitas tentativas, espere um minuto",
       );
-      check(recent.length < 15, "Muitas tentativas, espere um minuto", 429);
-      attempts.set(ip, [...recent, now]);
       const login = String(b.login || "")
           .trim()
           .toLowerCase(),
@@ -92,14 +65,11 @@ export function accounts(db) {
         typeof pass === "string" && pass.length >= 8 && pass.length <= 128,
         "A senha precisa ter de 8 a 128 caracteres",
       );
-      const row = sql("SELECT * FROM users WHERE login=?").get(login);
-      const salt = row?.secret.split(":")[0] || token();
-      const hash = await derive(pass, salt, 64, {
-        N: 32768,
-        r: 8,
-        p: 3,
-        maxmem: 64 * 1024 * 1024,
-      });
+      const row = await sql(
+        "SELECT id,secret,suspended FROM users WHERE login=?",
+      ).get(login);
+      const salt = row?.secret?.split(":")[0] || token();
+      const hash = await passwordHash(pass, salt);
       let id = row?.id;
       if (path === "register") {
         const name = String(b.name || login).trim();
@@ -107,39 +77,49 @@ export function accounts(db) {
         checkName(name);
         checkName(login);
         id = token();
+        const created = await sql(
+          "INSERT OR IGNORE INTO users(id,name,rating,handle,login,secret,joined,tour) VALUES(?,?,800,?,?,?,?,1)",
+        ).run(id, name, "", login, salt + ":" + hash.toString("hex"), day());
+        check(created.changes, "Esse usuário já existe");
+      } else {
         check(
-          sql(
-            "INSERT OR IGNORE INTO users(id,name,rating,handle,login,secret,joined,tour) VALUES(?,?,800,?,?,?,?,1)",
-          ).run(id, name, "", login, salt + ":" + hash.toString("hex"), day())
-            .changes,
-          "Esse usuário já existe",
-        );
-      } else
-        check(
-          row &&
+          row?.secret &&
             timingSafeEqual(hash, Buffer.from(row.secret.split(":")[1], "hex")),
           "Usuário ou senha não conferem",
           401,
         );
+        check(!row.suspended, "Conta suspensa", 403);
+      }
       const session = token(),
         ttl = 30 * 86400;
-      sql("DELETE FROM sessions WHERE expires<=? OR hash=?").run(
-        now,
-        digest(key || ""),
-      );
-      sql("INSERT INTO sessions VALUES(?,?,?)").run(
-        digest(session),
-        id,
-        now + ttl * 1000,
-      );
+      const results = await db.batch([
+        [
+          "DELETE FROM sessions WHERE expires<=? OR hash=?",
+          now,
+          digest(key || ""),
+        ],
+        [
+          "INSERT INTO sessions(hash,id,expires,sid,device,created,seen) VALUES(?,?,?,?,?,?,?)",
+          digest(session),
+          id,
+          now + ttl * 1000,
+          token(),
+          deviceName(req.headers["user-agent"]),
+          now,
+          now,
+        ],
+        [`SELECT ${profile} FROM users WHERE id=?`, id],
+      ]);
       cookie(session, ttl);
-      return sql("SELECT * FROM users WHERE id=?").get(id);
+      return results[2].rows[0];
     }
-    return (
-      key &&
-      sql(
-        "SELECT users.* FROM users JOIN sessions USING(id) WHERE hash=? AND expires>?",
-      ).get(digest(key), Date.now())
-    );
+    if(!key) return;
+    const now=Date.now(),hash=digest(key);
+    const user = await sql(
+      `SELECT ${profile},(SELECT seen FROM sessions WHERE hash=?1) AS seen FROM users WHERE suspended=0 AND id=(SELECT id FROM sessions WHERE hash=?1 AND expires>?2)`,
+    ).get(hash, now);
+    if (user && (!user.seen || now - user.seen > 60000))
+      await sql("UPDATE sessions SET seen=? WHERE hash=?").run(now, hash);
+    return user;
   };
 }

@@ -2,7 +2,7 @@
 import { day } from "./dates.js";
 import { check } from "./accounts.js";
 export function codeforces(db, cf) {
-  const sql = (q) => db.prepare(q);
+  const { sql } = db;
   async function verify(user, start) {
     check(user.handle, "Salve o perfil do Codeforces antes de confirmar");
     if (start) {
@@ -11,7 +11,7 @@ export function codeforces(db, cf) {
         Array.from({ length: 12 }, () =>
           String.fromCharCode(97 + randomInt(26)),
         ).join("");
-      sql("UPDATE users SET challenge=?,expiresAt=? WHERE id=?").run(
+      await sql("UPDATE users SET challenge=?,expiresAt=? WHERE id=?").run(
         challenge,
         Date.now() + 1800000,
         user.id,
@@ -30,10 +30,11 @@ export function codeforces(db, cf) {
         [profile.firstName, profile.lastName].includes(user.challenge),
       "O código ainda não apareceu no Codeforces, confira e tente de novo daqui a pouco",
     );
+    const saved = await sql(
+      "UPDATE OR IGNORE users SET verified=handle,challenge=NULL,expiresAt=NULL WHERE id=? AND handle=? AND challenge=? AND expiresAt>?",
+    ).run(user.id, user.handle, user.challenge, Date.now());
     check(
-      sql(
-        "UPDATE OR IGNORE users SET verified=handle,challenge=NULL,expiresAt=NULL WHERE id=? AND handle=? AND challenge=? AND expiresAt>?",
-      ).run(user.id, user.handle, user.challenge, Date.now()).changes,
+      saved.changes,
       "Essa conta já foi confirmada em outro perfil ou o código expirou",
     );
   }

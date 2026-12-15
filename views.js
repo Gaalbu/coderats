@@ -158,7 +158,8 @@ export function publicProfile(a) {
           : a.relation === "received"
             ? act("accept", "Aceitar amizade") +
               act("remove", "Recusar", "center")
-            : act("request", "Adicionar aos amigos"))
+            : act("request", "Adicionar aos amigos")) +
+    (a.me ? "" : `<button class="center" data-do="reportUser" data-login="${esc(a.login)}">Denunciar perfil</button>`)
   );
 }
 export const options = (selected) =>

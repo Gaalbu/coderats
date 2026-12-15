@@ -1,6 +1,6 @@
 ﻿import { retention } from "./retention.js";
 import { day, shift, streak } from "./dates.js";
-import { check } from "./accounts.js";
+import { check, deviceName } from "./accounts.js";
 const screens = [
   "Início",
   "Hoje",
@@ -26,10 +26,7 @@ function counts(rows, field) {
   return [...values].sort((a, b) => b[1] - a[1]);
 }
 export function reports(db) {
-  const sql = (q) => db.prepare(q);
-  db.exec(`CREATE TABLE IF NOT EXISTS events(id TEXT,date TEXT,time TEXT,kind TEXT,detail TEXT,device TEXT);
- CREATE INDEX IF NOT EXISTS event_dates ON events(date);
- CREATE TABLE IF NOT EXISTS feedback(n INTEGER PRIMARY KEY,id TEXT,date TEXT,time TEXT,kind TEXT,message TEXT,done INTEGER DEFAULT 0);`);
+  const { sql } = db;
   const record = (id, kind, detail, device = "") =>
     sql("INSERT INTO events VALUES(?,?,?,?,?,?)").run(
       id,
@@ -39,23 +36,19 @@ export function reports(db) {
       detail,
       device,
     );
-  function track(id, b, ua = "") {
-    const device = /android/i.test(ua)
-      ? "Android"
-      : /iphone|ipad/i.test(ua)
-        ? "iOS"
-        : "Computador ou outro";
+  async function track(id, b, ua = "") {
+    const device=deviceName(ua);
     if (b.kind === "form" && /^[a-f0-9]{32}$/.test(b.detail))
-      record(id, "form", b.detail, device);
+      await record(id, "form", b.detail, device);
     else if (b.kind === "view" && screens.includes(b.detail))
-      record(id, "view", b.detail, device);
+      await record(id, "view", b.detail, device);
     else if (
       b.kind === "open" &&
       typeof b.detail === "string" &&
       b.detail.length <= 220 &&
       /^(Codeforces|AtCoder|beecrowd) /.test(b.detail)
     )
-      record(id, "open", b.detail, device);
+      await record(id, "open", b.detail, device);
     else if (
       b.kind === "error" &&
       screens.includes(b.screen) &&
@@ -63,52 +56,57 @@ export function reports(db) {
         b.detail,
       )
     )
-      record(id, "error", b.screen + " · " + b.detail, device);
+      await record(id, "error", b.screen + " · " + b.detail, device);
     else check(false, "Evento inválido");
   }
-  function manage(user, route, b) {
+  async function manage(user, route, b) {
     if (route === "feedback") {
       const text = String(b.message || "").trim();
       check(
-        ["Bug", "Ideia", "Outro"].includes(b.kind) &&
+        ["Bug", "Ideia", "Outro","Denúncia"].includes(b.kind) &&
           text.length > 0 &&
           text.length <= 1200,
         "Escreva uma mensagem de até 1200 caracteres",
       );
-      sql(
-        "INSERT INTO feedback(id,date,time,kind,message) VALUES(?,?,?,?,?)",
-      ).run(user.id, day(), time(), b.kind, text);
+      let target=null;
+      if(b.kind==="Denúncia"){
+        target=(await sql("SELECT login FROM users WHERE login=? AND id<>?").get(String(b.target),user.id))?.login;
+        check(target,"Escolha outra conta para denunciar");
+        check(!await sql("SELECT 1 FROM feedback WHERE id=? AND target=? AND done=0").get(user.id,target),"Já existe uma denúncia em análise");
+      }
+      check((await sql("SELECT count(*) n FROM feedback WHERE id=? AND date=?").get(user.id,day())).n<20,"Limite diário de mensagens atingido",429);
+      await sql(
+        "INSERT INTO feedback(id,date,time,kind,message,target) VALUES(?,?,?,?,?,?)",
+      ).run(user.id, day(), time(), b.kind, text,target);
       return;
     }
     check(user.admin, "Acesso restrito", 403);
-    check(
-      sql("UPDATE feedback SET done=? WHERE n=?").run(
-        b.done ? 1 : 0,
-        Number(b.n),
-      ).changes,
-      "Mensagem não encontrada",
+    const saved = await sql("UPDATE feedback SET done=? WHERE n=?").run(
+      b.done ? 1 : 0,
+      Number(b.n),
     );
+    check(saved.changes, "Mensagem não encontrada");
   }
-  function dashboard(days = 30, login = "") {
+  async function dashboard(days = 30, login = "") {
     check([7, 30, 90].includes(days), "Período inválido");
     const today = day(),
       start = shift(today, 1 - days),
       prev = shift(start, -days);
-    const users = sql(
+    const users = await sql(
       "SELECT login,name,rating,room,handle,joined FROM users WHERE login IS NOT NULL",
     ).all();
-    const logs = sql(
+    const logs = await sql(
       "SELECT login,date,title,category,source,level,url FROM logs JOIN users USING(id) WHERE login IS NOT NULL AND credited=1 ORDER BY logs.rowid DESC",
     ).all();
-    const events = sql(
+    const events = await sql(
       "SELECT login,date,time,kind,detail,device FROM events JOIN users USING(id) WHERE date>=? ORDER BY events.rowid",
     ).all(prev);
     const last = new Map(
-      sql(
-        "SELECT login,MAX(date||' '||time) AS at FROM events JOIN users USING(id) WHERE kind='view' GROUP BY login",
-      )
-        .all()
-        .map((a) => [a.login, a.at]),
+      (
+        await sql(
+          "SELECT login,MAX(date||' '||time) AS at FROM events JOIN users USING(id) WHERE kind='view' GROUP BY login",
+        ).all()
+      ).map((a) => [a.login, a.at]),
     );
     const match = (a) => !login || a.login === login;
     const current = logs.filter((a) => match(a) && a.date >= start),
@@ -184,11 +182,11 @@ export function reports(db) {
         errors: errors.filter((a) => a.date === date).length,
       };
     });
-    const feedback = sql(
-      "SELECT n,login,date,time,kind,message,done FROM feedback JOIN users USING(id) ORDER BY done,n DESC",
-    )
-      .all()
-      .filter(match);
+    const feedback = (
+      await sql(
+        "SELECT n,login,date,time,kind,message,done,target FROM feedback JOIN users USING(id) ORDER BY done,n DESC",
+      ).all()
+    ).filter(match);
     const earlier = events.filter((a) => match(a) && a.date < start);
     const oldViews = earlier.filter((e) => e.kind === "view");
     return {
