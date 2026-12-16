@@ -7,7 +7,7 @@ import { social } from "./social.js";
 import { credit, codeforces } from "./codeforces.js";
 import { retention } from "./retention.js";
 import { recommend, weekly, titles } from "./training.js";
-import { dashboard } from "./dashboard.js";
+import { dashboard, inbox } from "./dashboard.js";
 import { reports } from "./reports.js";
 
 const dates = (n) =>
@@ -205,4 +205,17 @@ test("API só libera registro sem foto com propriedade confirmada e aceite do me
   assert.equal(current.logs[0].hasPhoto, 0);
   assert.equal((await call("log", { title: "4A", submission: 1 })).status, 400);
   assert.equal((await call("log", { title: "ABC086 A" })).status, 400);
+});
+test("mensagens se dividem em novas, denúncias e resolvidas", () => {
+  const item = (n, kind, done) => ({ n, kind, done, login: "ana", date: "2026-01-01", message: "Mensagem" + n });
+  const list = [item(1, "Ideia", 0), item(2, "Denúncia", 0), item(3, "Bug", 1), item(4, "Denúncia", 1)];
+  const seen = (tab) => inbox(list, tab).match(/Mensagem\d/g);
+  assert.deepEqual(seen(), ["Mensagem1"]);
+  assert.deepEqual(seen("priority"), ["Mensagem2"]);
+  assert.deepEqual(seen("done"), ["Mensagem3", "Mensagem4"]);
+  // Reopening puts each one back where it belongs.
+  list[2].done = list[3].done = 0;
+  assert.deepEqual(seen(), ["Mensagem1", "Mensagem3"]);
+  assert.deepEqual(seen("priority"), ["Mensagem2", "Mensagem4"]);
+  assert.match(inbox(list, "done"), /Nada resolvido ainda/);
 });

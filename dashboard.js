@@ -114,7 +114,25 @@ function habitReports(r) {
     )
   );
 }
-export function dashboard(d, page, ops) {
+const folders=[
+  ["new","Novas","inbox","Nenhuma mensagem nova"],
+  ["priority","Denúncias","triangle-alert","Nenhuma denúncia em aberto"],
+  ["done","Resolvidas","circle-check","Nada resolvido ainda"]
+];
+const folder=f=>f.done?"done":f.kind==="Denúncia"?"priority":"new";
+// A reopened message goes back to the tab it came from.
+export function inbox(list,tab="new"){
+  const tags={new:"Nova",priority:"Prioridade",done:"Resolvida"};
+  const shown=list.filter(f=>folder(f)===tab);
+  return `<div class="tabs" role="group" aria-label="Mensagens">${folders.map(([id,label,icon])=>{
+    const n=list.filter(f=>folder(f)===id).length;
+    return `<button data-do="folder" data-id="${id}" aria-pressed="${id===tab}" class="${id} ${n?"some":""}"><i data-lucide="${icon}"></i>${label}<b>${n}</b></button>`;
+  }).join("")}</div><section class="report messages">${shown.map(f=>`<article class="${tab}"><small><b class="tag">${tags[tab]}</b> ${esc(f.kind)} · @${esc(f.login)} · ${fmt(f.date)}</small>
+    ${f.target?`<button data-do="account" data-login="${esc(f.target)}">Ver conta denunciada · @${esc(f.target)}</button>`:""}
+    <p>${esc(f.message)}</p><button data-do="resolve" data-n="${f.n}" data-done="${f.done}">${f.done?"Reabrir":"Marcar como resolvida"}</button></article>`).join("") ||
+    '<p class="hint">'+folders.find(([id])=>id===tab)[3]+"</p>"}</section>`;
+}
+export function dashboard(d, page, ops, tab) {
   const eventRows = (list) =>
     table(
       "Quando|Conta|Detalhes|Dispositivo",
@@ -139,10 +157,7 @@ export function dashboard(d, page, ops) {
       })));
   }
   if(page==="inbox"){
-    return box("Feedback e denúncias · "+d.feedback.filter(f=>!f.done).length+" em aberto",
-      d.feedback.map(f=>`<article><small>${esc(f.kind)} · @${esc(f.login)} · ${fmt(f.date)}${f.done?" · Resolvido":""}</small>
-      ${f.target?`<button data-do="account" data-login="${esc(f.target)}">Ver conta denunciada · @${esc(f.target)}</button>`:""}
-      <p>${esc(f.message)}</p><button data-do="resolve" data-n="${f.n}" data-done="${f.done}">${f.done?"Reabrir":"Marcar como resolvido"}</button></article>`).join("") || empty);
+    return inbox(d.feedback,tab);
   }
   if(page==="training")return toolbar+`<div class="reports">
     ${box("Problemas",`<select id="problemOrder" aria-label="Ordenar problemas"><option>Mais resolvidos</option><option>Maior taxa de conclusão</option></select><p class="hint">Cada pessoa conta uma vez. A taxa considera quem abriu o problema pelo app.</p><div id="problemRows">${problemTable(d)}</div>`,true)}

@@ -452,6 +452,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.equal((await (await panel("admin")).json()).feedback[0].target,"carol");
   const ops=await (await panel("operations")).json();
   assert.equal(ops.pending,1);
+  assert.equal(ops.reports,1);
   assert.ok(ops.alerts.length);
   assert.ok(ops.audit.some(x=>x.event==="Entrada no painel"));
   assert.ok(ops.sessions.every(s=>!s.hash && !s.secret));

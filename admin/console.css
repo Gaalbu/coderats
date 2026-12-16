@@ -90,3 +90,26 @@ output{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12
   #health{font-size:12px}
   aside>button{white-space:normal}
 }
+.tabs{display:flex;gap:8px;margin-bottom:16px;overflow:auto;padding:3px}
+.tabs button{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--soft)}
+.tabs svg{width:18px;height:18px}
+.tabs b{font-size:12px;border-radius:20px;padding:2px 8px;background:var(--tint)}
+.tabs [aria-pressed=true]{border-color:var(--accent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--accent)}
+.tabs .new.some b{background:#ffd75e;color:#553c00}
+.tabs .priority.some{color:#a92f1f}
+.tabs .priority.some b,#pending.urgent:not(:empty){background:#c23a28;color:white}
+.messages article{border:1px solid;border-left-width:5px;border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.messages article:last-child{margin-bottom:0}
+.messages .new{background:#fff8dc;border-color:#f0c63c}
+.messages .priority{background:#fff0ed;border-color:#d9523f}
+.messages .done{background:#eaf7ef;border-color:#8ccba5}
+.messages .tag{font-size:12px;border-radius:6px;padding:2px 8px;margin-right:4px}
+.messages .new .tag{background:#ffd75e;color:#553c00}
+.messages .priority .tag{background:#c23a28;color:white}
+.messages .done .tag{background:#23794a;color:white}
+nav button{overflow-wrap:normal}
+@media(max-width:500px){
+  .tabs{gap:6px}
+  .tabs button{flex:1;justify-content:center;gap:6px;padding:10px 6px;font-size:14px}
+  .tabs svg{display:none}
+}

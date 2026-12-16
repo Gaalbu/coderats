@@ -135,7 +135,9 @@ export function operations(db, { backupDir, appUrl } = {}) {
           "SELECT sum(denied) AS denied,sum(loginFailures) AS attempts,sum(failures) AS faults FROM pulse WHERE minute>?",
           tick() - 10,
         ],
-        ["SELECT count(*) AS n FROM feedback WHERE done=0"],
+        [
+          "SELECT count(*) AS n,coalesce(sum(kind='Denúncia'),0) AS reports FROM feedback WHERE done=0",
+        ],
       ]),
     ]);
     const { denied, attempts, faults } = recent.rows[0];
@@ -155,6 +157,7 @@ export function operations(db, { backupDir, appUrl } = {}) {
       alerts,
       backup: { ...copies },
       pending: waiting.rows[0].n,
+      reports: waiting.rows[0].reports,
     };
   }
   async function overview(session) {

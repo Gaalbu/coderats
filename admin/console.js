@@ -4,8 +4,8 @@ import "@fontsource/instrument-sans/latin-700.css";
 import "@fontsource/martian-mono/latin-700.css";
 import "../extra.css";
 import "./console.css";
-import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck, ShieldAlert} from "lucide";
-import {dashboard, systemPage,chart, problemTable} from "../dashboard.js";
+import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck, ShieldAlert, TriangleAlert, CircleCheck} from "lucide";
+import {dashboard, inbox, systemPage,chart, problemTable} from "../dashboard.js";
 import {esc} from "../views.js";
 import {logo,rat} from "../art.js";
 
@@ -21,10 +21,10 @@ const pages={
   audit:["Histórico","history"],
   system:["Servidor","hard-drive"]
 };
-const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck,ShieldAlert}});
+const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck,ShieldAlert,TriangleAlert,CircleCheck}});
 const $=s=>document.querySelector(s), root=$("#root");
 const brand='<div class="brand">'+logo+'ACaí</div>';
-let session, page, report, ops, days, login, revision=0, timeout, note;
+let session, page, tab="new", report, ops, days, login, revision=0, timeout, note;
 function notify(message){
   const out=$("output");
   clearTimeout(note);
@@ -58,7 +58,7 @@ async function api(route,data) {
   return info;
 }
 function shell(){
-  page="home";days=30;login="";
+  page="home";tab="new";days=30;login="";
   root.innerHTML=`<aside>${brand}<small><i data-lucide="shield-check"></i> Painel privado</small><nav>
   ${Object.entries(pages).map(([id,[label,icon]])=>`<button data-do="goto" data-id="${id}"><i data-lucide="${icon}"></i>${label}${id==="inbox"?'<b id="pending"></b>':""}</button>`).join("")}
   </nav><button data-do="logout"><i data-lucide="log-out"></i>Sair · @${esc(session.login)}</button></aside>
@@ -67,6 +67,10 @@ function shell(){
   icons();
 }
 function health(s){
+  const badge=$("#pending");
+  badge.textContent=s.pending||"";
+  badge.className=s.reports?"urgent":"";
+  badge.title=s.reports?s.reports+(s.reports===1?" denúncia em aberto":" denúncias em aberto"):"";
   $("#health").textContent="Online";
   $("#health").className="ok";
   $("#alerts").textContent=s.alerts.join(" · ");
@@ -89,8 +93,8 @@ async function refresh(){
     if(ticket!==revision)return;
     report=next;ops=details;
     health(ops);
-    $("#pending").textContent=ops.pending||"";
-    content.innerHTML=system?systemPage(view,ops):dashboard(report,view,ops);
+    content.innerHTML=system?systemPage(view,ops):dashboard(report,view,ops,tab);
+    icons();
   }catch(e){
     if(ticket===revision)content.textContent="Não foi possível atualizar. Tente novamente.";
     throw e;
@@ -133,7 +137,14 @@ async function perform(button) {
     return;
   }
   if(action==="refresh")return refresh();
-  if(action==="goto"){login="";return navigate(id)}
+  if(action==="goto"){login="";tab="new";return navigate(id)}
+  if(action==="folder"){
+    tab=id;
+    $("#content").innerHTML=inbox(report.feedback,tab);
+    icons();
+    $(`[data-do="folder"][data-id="${id}"]`).focus();
+    return;
+  }
   if(action==="filterUser"||action==="account"){
     login=target;
     return navigate(action==="account"?"accounts":"home");
@@ -155,7 +166,7 @@ async function perform(button) {
   const [question,body]=actions[action];
   if(question && !await ask(question))return;
   await api(action,body);
-  notify(action==="backup"?"Backup verificado":"Alteração salva");
+  notify(action==="backup"?"Backup verificado":action==="resolve"?(body.done?"Foi para Resolvidas":"Mensagem reaberta"):"Alteração salva");
   await refresh();
 }
 document.addEventListener("click",async e=>{
@@ -180,7 +191,6 @@ setInterval(async()=>{
     const fresh=await api("status");
     if(!session)return;
     health(fresh);
-    $("#pending").textContent=fresh.pending||"";
   }catch{
     if(!session)return;
     $("#health").textContent="Sem conexão";
