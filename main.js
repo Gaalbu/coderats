@@ -23,7 +23,18 @@ import {
   takeInvite,
 } from "./invite.js";
 import {
+  agenda,
+  keep,
+  nextContest,
+  refresh,
+  relead,
+  saved,
+  toggle,
+} from "./agenda.js";
+import {
   native,
+  syncContests,
+  allowNotifications,
   reminderTime,
   setReminder,
   syncReminder,
@@ -55,6 +66,8 @@ import {
   Trophy,
   UserRound,
   Bell,
+  BellRing,
+  CalendarClock,
   Crown,
   Camera,
   ArrowUpRight,
@@ -92,6 +105,8 @@ const icons = () =>
       Trophy,
       UserRound,
       Bell,
+      BellRing,
+      CalendarClock,
       Crown,
       Camera,
       ArrowUpRight,
@@ -145,6 +160,7 @@ let u,
   chosen = false,
   pool = [],
   remote = [],
+  upcoming = [],
   page = 5,
   photo = "",
   timer;
@@ -430,6 +446,7 @@ function home() {
  <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
      : "<p>Zerou a lista! Respeito</p>"
  }
+ ${nextContest(upcoming)}
 `;
 }
 function calendar() {
@@ -547,6 +564,37 @@ function modal(title, body) {
 
   dialog.scrollTop = 0;
   icons();
+}
+async function loadContests() {
+  const owner = u.login;
+  // The reminders already planned stay as they are when this fails.
+  const data = await api("contests").catch(() => null);
+  if (!Array.isArray(data?.list) || u?.login !== owner) return;
+  upcoming = data.list;
+  try {
+    const mine = refresh(saved(owner), data);
+    keep(owner, mine);
+    await syncContests(mine.list);
+  } catch {}
+  if (u && page === 0 && !dialog.open) render();
+}
+async function openAgenda() {
+  modal(
+    "Próximos contests",
+    agenda(
+      upcoming,
+      saved(u.login),
+      native,
+      native && !(await onTheDot().catch(() => true)),
+    ),
+  );
+}
+async function setContests(next) {
+  keep(u.login, next);
+  await syncContests(next.list);
+  const top = dialog.scrollTop;
+  await openAgenda();
+  dialog.scrollTop = top;
 }
 function suggest(mode, last) {
   const here = pool.filter((q) => site === "Todos" || q.s === site);
@@ -837,10 +885,31 @@ async function action(a, b) {
   }
   if (a === "alarmExact") {
     const ok = await askOnTheDot(u.login, today, days.has(today));
+    await syncContests(saved(u.login).list);
     dialog.close();
     return toast(
       ok ? "Agora é no minuto certo!" : "Tudo bem, pode atrasar um pouco",
     );
+  }
+  if (a === "contests") return openAgenda();
+  if (a === "contestLead")
+    return setContests(relead(saved(u.login), Number(b.dataset.m)));
+  if (a === "contestBell") {
+    const { id } = b.dataset;
+    const contest = upcoming.find((c) => c.id === id);
+    const next = toggle(saved(u.login), contest);
+    if (native) {
+      const on = next.list.some((c) => c.id === id);
+      if (on) await allowNotifications();
+      await setContests(next);
+      return toast(on ? "Marcado! O Pingo te avisa" : "Lembrete desligado");
+    }
+    // The phone calendar keeps it from here on.
+    const link = document.createElement("a");
+    link.href =
+      "/api/reminder?" + new URLSearchParams({ contest: id, lead: next.lead });
+    link.click();
+    return toast("Agora abra o arquivo e salve na agenda!");
   }
   if (a === "pic") return pickPicture(b.dataset.v);
   if (a === "star") return modal("Curtiu o ACaí?", star());
@@ -1285,6 +1354,7 @@ document.addEventListener("submit", async (e) => {
         afterClose = welcome;
       } else welcome();
       loadCatalog();
+      loadContests();
       window.scrollTo(0, 0);
     } else if (f.id.startsWith("edit")) {
       update(await api("category", data));
@@ -1409,6 +1479,7 @@ function showAuth(create) {
 }
 function signOut() {
   syncReminder("").catch(() => {});
+  syncContests([]).catch(() => {});
   u = null;
   resetDraft();
   teamPhoto = "";
@@ -1492,6 +1563,7 @@ async function init() {
     update(await api("me"));
     welcome();
     loadCatalog();
+    loadContests();
   } catch (e) {
     if (e.message === "Entre na sua conta") showAuth(true);
     else

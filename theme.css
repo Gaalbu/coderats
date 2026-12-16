@@ -789,3 +789,75 @@ dialog .danger {
 .pick em {
   font-size: 12px;
 }
+
+/* Contests */
+.nextContest {
+  width: 100%;
+  gap: 12px;
+  justify-content: flex-start;
+  margin-top: 16px;
+  padding: 14px 16px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.nextContest span {
+  flex: 1;
+  min-width: 0;
+}
+.nextContest em {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nextContest svg {
+  flex: none;
+  width: 20px;
+  color: var(--accent);
+}
+.leads {
+  margin: 12px 0 4px;
+}
+.leads button {
+  font-size: 13px;
+}
+.contest {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.contest div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.contest small,
+.contest a {
+  display: block;
+  text-align: left;
+}
+.contest a {
+  color: var(--ink);
+}
+.bell {
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 78px;
+  padding: 9px 8px;
+  font-size: 12px;
+  color: var(--accent);
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+}
+.bell.on {
+  color: var(--on-fill);
+  background: var(--fill);
+  border-color: var(--fill);
+}
+.bell svg {
+  width: 18px;
+  height: 18px;
+}

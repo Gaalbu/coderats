@@ -20,6 +20,7 @@ O ACaí é um treino diário de programação competitiva. Resolva um problema, 
 - **Equipes** de até três, como na maratona
 - **Caderno** com tentativas e revisões agendadas
 - **Codeforces** vinculado, para registrar um aceite sem precisar de foto
+- **Contests** do Codeforces e do AtCoder que vêm aí, com aviso de 15 minutos a 1 dia antes
 - **Lembrete** diário no app Android ou na agenda do celular
 
 ## Instalar no celular

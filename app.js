@@ -9,7 +9,8 @@ import { reports } from "./reports.js";
 import { accounts, check, digest, profile } from "./accounts.js";
 import { social } from "./social.js";
 import { checkName, picture } from "./moderation.js";
-import { reminder } from "./reminder.js";
+import { reminder, contestEvent } from "./reminder.js";
+import { contests } from "./contests.js";
 import { problemIndex, handleOf, categories, tags } from "./classify.js";
 import { httpsOrigin } from "./access.js";
 import { mark } from "./operations.js";
@@ -45,6 +46,7 @@ export function createApp(db, { origin: appOrigin, port }) {
     );
     return data.result;
   }
+  const upcoming = contests(cf);
   async function refresh() {
     if (Date.now() < expires) return;
     if (!loading)
@@ -312,7 +314,7 @@ export function createApp(db, { origin: appOrigin, port }) {
         ["localhost:" + port, "127.0.0.1:" + port].includes(req.headers.host);
       let b = {};
       if (
-        !["me", "catalog", "recent", "reminder"].includes(route) &&
+        !["me", "catalog", "recent", "reminder", "contests"].includes(route) &&
         !route.startsWith("avatar/") &&
         !route.startsWith("photo/") &&
         !route.startsWith("badge/")
@@ -387,12 +389,22 @@ export function createApp(db, { origin: appOrigin, port }) {
         res.end(row.photo);
         return;
       }
+      if (route === "contests") {
+        res.setHeader("Cache-Control", "private, max-age=900");
+        return json(await upcoming());
+      }
       if (route === "reminder") {
-        const file = reminder(
-          user.login,
-          params.get("time"),
-          appOrigin || "http://" + req.headers.host,
-        );
+        const wanted = params.get("contest");
+        const file = wanted
+          ? contestEvent(
+              (await upcoming()).list.find((c) => c.id === wanted),
+              Number(params.get("lead")),
+            )
+          : reminder(
+              user.login,
+              params.get("time"),
+              appOrigin || "http://" + req.headers.host,
+            );
         res.setHeader("Content-Type", "text/calendar; charset=utf-8");
         res.setHeader(
           "Content-Disposition",

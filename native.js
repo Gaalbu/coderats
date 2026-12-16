@@ -5,6 +5,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { shift } from "./dates.js";
+import { planContests } from "./agenda.js";
 
 export const native = Capacitor.isNativePlatform();
 // After a month away the reminders stop by themselves.
@@ -49,11 +50,14 @@ export async function onTheDot() {
 export async function askOnTheDot(login, today, done) {
   await LocalNotifications.changeExactNotificationSetting();
   planned = "";
+  plannedContests = "";
   await syncReminder(login, today, done);
   return onTheDot();
 }
-async function clear() {
-  const { notifications } = await LocalNotifications.getPending();
+// The daily reminder and the contests do not erase each other.
+async function clear(mine) {
+  const pending = await LocalNotifications.getPending();
+  const notifications = pending.notifications.filter((n) => mine(n.id));
   if (notifications.length) await LocalNotifications.cancel({ notifications });
 }
 let planned = "";
@@ -63,7 +67,7 @@ export async function syncReminder(login, today, done) {
   const next = [login, today, done, time].join();
   if (next === planned) return;
   planned = next;
-  await clear();
+  await clear((id) => id <= DAYS);
   if (!time) return;
   await LocalNotifications.createChannel({
     id: "treino",
@@ -74,12 +78,32 @@ export async function syncReminder(login, today, done) {
   if (notifications.length)
     await LocalNotifications.schedule({ notifications });
 }
+let plannedContests = "";
+export async function syncContests(list) {
+  if (!native) return;
+  const next = JSON.stringify(list);
+  if (next === plannedContests) return;
+  plannedContests = next;
+  await clear((id) => id > 1000);
+  if (!list.length) return;
+  await LocalNotifications.createChannel({
+    id: "contests",
+    name: "Contests",
+    importance: 4,
+  });
+  const notifications = planContests(list, Date.now(), await onTheDot());
+  if (notifications.length)
+    await LocalNotifications.schedule({ notifications });
+}
+export async function allowNotifications() {
+  const { display } = await LocalNotifications.requestPermissions();
+  if (display !== "granted")
+    throw Error("Libere as notificações do ACaí nos ajustes do celular");
+}
 // Opens the system "Permitir notificações" popup the first time.
 export async function setReminder(login, time, today, done) {
   if (time) {
-    const { display } = await LocalNotifications.requestPermissions();
-    if (display !== "granted")
-      throw Error("Libere as notificações do ACaí nos ajustes do celular");
+    await allowNotifications();
     localStorage.setItem(key(login), time);
   } else localStorage.removeItem(key(login));
   await syncReminder(login, today, done);
