@@ -176,6 +176,7 @@ export function proofForm(q) {
   return `<form id="log">
  <div class="fieldHead"><label for="problem">Problema</label><button type="button" data-do="recent">Aceites recentes ${icon("chevron-right")}</button></div>
  <input name="title" id="problem" maxlength="220" required placeholder="Nome, código ou link" value="${esc(q?.title || "")}" autocomplete="off">
+ <button type="button" id="taken" class="external" data-do="resumeOpened" hidden></button>
  <div id="matches"></div><div id="found" hidden></div>
  <select name="category" aria-label="Categoria" required hidden><option value="">Categoria</option>${options()}</select>
  <p id="evidence" class="hint" role="status"></p>

@@ -527,7 +527,7 @@ function registration() {
     return `${say("Cole o problema e mande a foto!")}<div id="formSlot"></div>`;
   return `<div class="entry"><div><h1>${days.has(today) ? "Mais um?" : "Resolveu?"}</h1><button data-do="1" class="fire">${icon("flame")}${count} ${plural(count)}</button></div>${rat}</div>
  <div id="formSlot"></div>
- <button class="suggestLink" data-do="0">${days.has(today) ? "Saideira?" : "Desafio do dia"} ${icon("chevron-right")}</button>`;
+ <button class="suggestLink" data-do="0">Ainda não fiz, me sugere um ${icon("chevron-right")}</button>`;
 }
 function navigation(coach) {
   const pending = u.board.filter((a) => a.relation === "received").length;
@@ -627,6 +627,10 @@ function infer() {
   if (!f) return;
   const value = f.elements.title.value.trim();
   const q = lookup(value);
+  // The suggestion taken today is one tap away, never in the way.
+  const taken = !value && opened;
+  $("#taken").hidden = !taken;
+  if (taken) $("#taken").textContent = "Fiz o " + opened.name;
   const select = f.elements.category;
   if (!select.dataset.manual) select.value = q?.tag || "";
   // The category list only shows up when the problem is unknown.
@@ -662,10 +666,13 @@ function mountForm() {
     slot.append(draft);
     const recentButton = draft.querySelector('[data-do="recent"]');
     if (recentButton) recentButton.hidden = !u.handle;
+    infer();
     evidence();
     return;
   }
-  slot.innerHTML = proofForm(opened, true);
+  // Only the tutorial fills the problem in. Anyone else may have another one.
+  const q = u.tour ? opened : null;
+  slot.innerHTML = proofForm(q);
   slot.querySelector('[data-do="recent"]').hidden = !u.handle;
   draft = $("#log");
   attempt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
@@ -676,7 +683,7 @@ function mountForm() {
   photo = "";
   infer();
   evidence();
-  if (opened?.s === "Codeforces" && u.handle) loadAccepts(draft, opened.id);
+  if (q?.s === "Codeforces" && u.handle) loadAccepts(draft, q.id);
 }
 function resetDraft() {
   draft = null;
@@ -1034,7 +1041,10 @@ async function action(a, b) {
   }
   if (a === "quick") {
     roaming = true;
-    return proof(true, opened && !draft?.elements.title.value ? opened : null);
+    return proof(
+      true,
+      u.tour && opened && !draft?.elements.title.value ? opened : null,
+    );
   }
   if (a === "resumeOpened") return proof(false, opened);
   if (a === "resume") return proof(false, u.practice[Number(b.dataset.i)]);
@@ -1531,10 +1541,7 @@ async function loadCatalog() {
       restore();
       if (opened) {
         p = opened;
-        if (page === 5 && draft && !draft.elements.title.value) {
-          draft.elements.title.value = p.title;
-          infer();
-        }
+        if (page === 5) infer();
       }
     }
     if ($("#picker")) {

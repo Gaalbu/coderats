@@ -861,3 +861,7 @@ dialog .danger {
   width: 18px;
   height: 18px;
 }
+
+#taken {
+  margin-top: 10px;
+}

@@ -605,6 +605,16 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.equal(category.hidden, false);
   type("");
   assert.ok(doc.querySelector("main #log"));
+  assert.equal(doc.querySelector("#taken").hidden, true);
+  doc.querySelector(".suggestLink").click();
+  // A suggestion taken today waits one tap away, and the field stays empty.
+  doc.querySelector("[data-do=open]").click();
+  doc.querySelector("nav .register").click();
+  assert.equal(doc.querySelector("#log [name=title]").value, "");
+  assert.match(doc.querySelector("#taken").textContent, /Fiz o Watermelon/);
+  doc.querySelector("#taken").click();
+  assert.match(doc.querySelector("#log [name=title]").value, /Watermelon/);
+  assert.equal(doc.querySelector("#taken").hidden, true);
   doc.querySelector(".suggestLink").click();
   assert.match(doc.body.textContent, /Watermelon/);
   assert.ok(doc.querySelector("nav svg"));
