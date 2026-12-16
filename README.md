@@ -137,7 +137,7 @@ O painel não vai para a internet. Ele roda no seu computador, só quando você 
 
 1. Crie sua conta no app.
 2. Execute `npm run admin:owner -- seu-usuario`. Só existe um administrador.
-3. Execute `npm run painel` e abra http://127.0.0.1:4174 com a mesma senha.
+3. Execute `npm run painel` e abra http://127.0.0.1:4174 com a mesma senha. No Windows, dois cliques em `painel.cmd` fazem isso.
 
 Ele mostra acessos, retenção, denúncias, mensagens, erros e falhas de login com IP. Enquanto está aberto, avisa se o app sair do ar e salva uma cópia diária do banco em `.private/nuvem-backups`, por sete dias.
 
