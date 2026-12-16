@@ -6,7 +6,13 @@ permissions:
   contents: write
 jobs:
   iphone:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ios: 27, maquina: xcode-27 }
+          - { ios: 26, maquina: macos-latest }
+    runs-on: ${{ matrix.maquina }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +22,8 @@ jobs:
           brew install xcodegen
           xcodegen generate
           mkdir -p /tmp/fotos
+          nohup node servidor.mjs > /tmp/fotos/servidor.log 2>&1 &
+          sleep 2; curl -sf http://localhost:4599/instalar | grep -c risquinhos
       - name: Testar
         run: |
           ID=$(xcrun simctl list devices available -j | python3 -c "
@@ -28,13 +36,13 @@ jobs:
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
           sleep 45; xcrun simctl launch $ID com.apple.mobilesafari || true; sleep 45
           set -o pipefail
-          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR -retry-tests-on-failure -test-iterations 3 2>&1 | tee /tmp/fotos/log.txt | tail -60
+          xcodebuild test -project Prova.xcodeproj -scheme Prova -destination "id=$ID" -testLanguage pt-BR -testRegion BR -retry-tests-on-failure -test-iterations 2 2>&1 | tee /tmp/fotos/log.txt | tail -60
       - name: Guardar imagens
         if: always()
         run: |
           xcrun simctl spawn booted log show --last 20m --style compact --predicate "process == \"Web\" OR process CONTAINS \"WebKit\" OR process CONTAINS \"WebContent\"" 2>/dev/null | grep -iE "error|fail|crash|terminat|acai|webapp" | tail -400 > /tmp/fotos/sistema.log || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B teste-iphone-resultado
+          git checkout -B teste-iphone-resultado-${{ matrix.ios }}
           rm -rf resultado; mkdir resultado; cp -r /tmp/fotos/. resultado/
-          git add -f resultado; git commit -qm "Resultado do teste"; git push -qf origin teste-iphone-resultado
+          git add -f resultado; git commit -qm "Resultado do teste"; git push -qf origin teste-iphone-resultado-${{ matrix.ios }}

@@ -37,14 +37,28 @@ final class Teste: XCTestCase {
     safari.launch()
     Thread.sleep(forTimeInterval: 3)
     let key = String(repeating: "ab", count: 24)
-    safari.open(URL(string: "https://acai-maratona.vercel.app/instalar#convite=" + key)!)
+    safari.open(URL(string: "http://localhost:4599/instalar#convite=" + key)!)
     XCTAssertTrue(safari.webViews.staticTexts["ACaí no seu celular"].waitForExistence(timeout: 60), "pagina")
     Thread.sleep(forTimeInterval: 3)
     shot("pagina", safari)
     let tip = safari.popovers.buttons["Fechar"]
     if tip.waitForExistence(timeout: 3) { tip.tap(); Thread.sleep(forTimeInterval: 2); shot("sem-dica", safari) }
     let share = ["Compartilhar", "ShareButton", "Share"]
-    if !tap(safari, share, wait: 2) {
+    // Faz o que a página manda, sem atalho.
+    let lines = safari.webViews.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "risquinhos"))
+    let says27 = safari.webViews.staticTexts["3 risquinhos"].exists
+    let real27 = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+    print("PAGINA 3 risquinhos:", says27, lines.count, "iOS 27:", real27)
+    XCTAssertEqual(says27, real27, "instrucao certa para a versao")
+    if says27 {
+      if !tap(safari, ["PageFormatMenuButton", "PageMenuButton", "Menu da Página", "Menu da página", "Page Menu"], wait: 3) {
+        print("PAGINA botao sem nome conhecido, toque na posicao do print")
+        safari.coordinate(withNormalizedOffset: CGVector(dx: 0.295, dy: 0.931)).tap()
+      }
+      Thread.sleep(forTimeInterval: 2)
+      shot("menu", safari)
+      XCTAssertTrue(tap(safari, share), "compartilhar")
+    } else {
       XCTAssertTrue(tap(safari, ["MoreMenuButton", "Mais", "More"]), "menu")
       Thread.sleep(forTimeInterval: 2)
       shot("menu", safari)
