@@ -77,6 +77,7 @@ import {
 import { rat, balloon, logo } from "./art";
 import { shift } from "./dates";
 import { choices } from "./problems";
+import { fresh, matching, picker, results, surprise } from "./picker.js";
 const icons = () =>
   createIcons({
     icons: {
@@ -137,7 +138,11 @@ let u,
   count,
   month,
   p,
+  // The suggestions follow the site of the last pick.
   site = "Todos",
+  picking = fresh(),
+  // Picked by hand, so a late catalog does not replace it.
+  chosen = false,
   pool = [],
   remote = [],
   page = 5,
@@ -384,6 +389,7 @@ function update(user) {
     remember(null);
     month = null;
     p = null;
+    chosen = false;
   }
   u = user;
   today = u.today;
@@ -391,13 +397,13 @@ function update(user) {
   days = new Set(u.logs.filter((l) => l.credited).map((l) => l.date));
   count = u.habit.count;
   if (opened && u.logs.some((l) => l.title === opened.title)) remember(null);
-  pool = choices(u, site, remote);
+  pool = choices(u, "Todos", remote);
   if (!opened) restore();
   syncReminder(u.login, today, days.has(today)).catch(() => {});
   p =
     pool.find((q) => q.title === p?.title) ||
     opened ||
-    recommend(pool, u.rating, u.tour ? 0 : mode);
+    suggest(u.tour ? 0 : mode);
   render();
 }
 const weekNames = ["S", "T", "Q", "Q", "S", "S", "D"];
@@ -422,7 +428,7 @@ function home() {
  <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} +10 XP</span></div>
  <a data-do="open" class="${started ? "external" : "primary"}" target="_blank" rel="noopener" href="${p.url}">${started ? "Abrir de novo" : "Resolver"} ${icon("arrow-up-right")}</a>
  <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
-     : "<p>Zerou a lista! Troque de plataforma</p>"
+     : "<p>Zerou a lista! Respeito</p>"
  }
 `;
 }
@@ -541,6 +547,32 @@ function modal(title, body) {
 
   dialog.scrollTop = 0;
   icons();
+}
+function suggest(mode, last) {
+  const here = pool.filter((q) => site === "Todos" || q.s === site);
+  return recommend(here.length ? here : pool, u.rating, mode, last);
+}
+const target = () => Math.max(800, u.rating + [-200, 0, 200][mode]);
+const picks = () => matching(pool, picking, target());
+function showPicks() {
+  $("#picks").innerHTML = results(picks(), picking, p?.title);
+}
+function openPicker() {
+  pool = choices(u, "Todos", remote);
+  const { site, level, tag } = picking;
+  const here = pool.filter((q) => site === "Todos" || q.s === site);
+  // A filter whose last problem was solved would stay on without showing.
+  if (!here.some((q) => String(q.r) === level)) picking.level = "";
+  if (!here.some((q) => q.tags.includes(tag))) picking.tag = "";
+  modal("Escolher problema", picker(pool, picking, target()));
+  showPicks();
+}
+function choose(q) {
+  p = q;
+  chosen = true;
+  site = picking.site;
+  dialog.close();
+  render();
 }
 function infer() {
   const f = $("#log");
@@ -679,6 +711,11 @@ document.addEventListener("input", (e) => {
     from.value = e.target.value.trim() ? "cf" : "own";
     $("#ownRating").hidden = from.value === "cf";
   }
+  if (e.target.id === "pickText") {
+    picking.text = e.target.value;
+    picking.shown = fresh().shown;
+    showPicks();
+  }
   if (e.target.id === "search") {
     search = e.target.value;
     const rows = [...document.querySelectorAll("main .player")];
@@ -707,6 +744,12 @@ document.addEventListener("change", async (e) => {
   }
   if (t.name === "ratingFrom") {
     $("#ownRating").hidden = t.value === "cf";
+    return;
+  }
+  if (t.id === "pickLevel" || t.id === "pickTag") {
+    picking[t.id === "pickLevel" ? "level" : "tag"] = t.value;
+    picking.shown = fresh().shown;
+    showPicks();
     return;
   }
   if (t.id === "range" || t.id === "groupBy") {
@@ -825,7 +868,8 @@ async function action(a, b) {
   }
   if (a === "mode") {
     mode = Number(b.dataset.i);
-    p = recommend(pool, u.rating, mode, p?.title);
+    chosen = false;
+    p = suggest(mode, p?.title);
     render();
     return;
   }
@@ -1122,24 +1166,25 @@ async function action(a, b) {
   } else if (a === "close") dialog.close();
   else if (a === "proof" || a === "other") proof(a === "other" || !p);
   else if (a === "swap") {
-    modal(
-      "Trocar desafio",
-
-      ["Todos", "Codeforces", "AtCoder", "beecrowd"]
-        .map(
-          (s) =>
-            `<button class="line" data-do="choose" data-site="${s}">${s} ${icon("chevron-right")}</button>`,
-        )
-        .join(""),
-    );
+    picking.text = "";
+    picking.shown = fresh().shown;
+    openPicker();
+  } else if (a === "pickSite") {
+    // Each site has its own levels and subjects.
+    picking = { ...fresh(), site: b.dataset.site, text: picking.text };
+    openPicker();
+  } else if (a === "pickMore") {
+    const from = picking.shown;
+    picking.shown += fresh().shown;
+    showPicks();
+    document.querySelectorAll("#picks .pick")[from]?.focus();
+  } else if (a === "pickAny") {
+    const q = surprise(picks(), p?.title);
+    if (!q) return toast("Nada por aqui, tente outro filtro");
+    choose(q);
   } else if (a === "choose") {
-    const next = choices(u, b.dataset.site, remote);
-    if (!next.length) return toast("Você zerou essa! Escolha outra plataforma");
-    site = b.dataset.site;
-    pool = next;
-    p = recommend(pool, u.rating, mode, p?.title);
-    dialog.close();
-    render();
+    const q = pool.find((v) => v.title === b.dataset.title);
+    if (q) choose(q);
   } else if (a === "bell")
     modal(
       "Lembrete diário",
@@ -1332,6 +1377,7 @@ document.addEventListener("submit", async (e) => {
       });
       p = null;
       site = "Todos";
+      picking = fresh();
       const changed = user.handle !== u.handle;
       update(user);
       if (changed) {
@@ -1380,6 +1426,8 @@ function signOut() {
   p = null;
   photo = "";
   site = "Todos";
+  picking = fresh();
+  chosen = false;
   dialog.close();
   dialog.innerHTML = "";
   document.body.append(outputNode);
@@ -1405,6 +1453,7 @@ async function loadCatalog() {
       ([, r, , , , labels]) => r && !labels.includes("Interativo"),
     );
     if (!u) return;
+    pool = choices(u, "Todos", remote);
     if ($("#log")?.isConnected && !$("#log").elements.category.dataset.manual)
       infer();
     if (!opened) {
@@ -1417,9 +1466,22 @@ async function loadCatalog() {
         }
       }
     }
-    if (!dialog.open && page === 0 && (!p || p.distance > 0 || opened)) {
-      p = null;
-      update(u);
+    if ($("#picker")) {
+      const typing = document.activeElement?.id === "pickText";
+      openPicker();
+      if (typing) {
+        $("#pickText").focus();
+        $("#pickText").setSelectionRange(99, 99);
+      }
+    }
+    // The card on screen must match the problem behind its buttons.
+    const showing = page === 0 || u.tour;
+    if (chosen || (showing && dialog.open)) return;
+    if (opened || !p || p.distance > 0) {
+      if (page === 0) {
+        p = null;
+        update(u);
+      } else if (!showing) p = opened || suggest(mode);
     }
   } catch {
     if (u) toast("Catálogo fora do ar, usando a lista reserva");

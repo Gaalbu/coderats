@@ -17,6 +17,7 @@ import { JSDOM } from "jsdom";
 import sharp from "sharp";
 import { shift, streak } from "./dates.js";
 import { choices } from "./problems.js";
+import { fresh, matching, surprise } from "./picker.js";
 test("sequência atravessa o ano e preserva ontem até o fim do dia", () => {
   const days = new Set(["2025-12-31", "2026-01-01"]);
   assert.equal(streak(days, "2026-01-02"), 2);
@@ -31,6 +32,29 @@ test("filtra por nível, site e histórico", () => {
   assert.notEqual(choices(user, "Todos")[0].name, q.name);
   user.rating = 1400;
   assert.equal(choices(user, "AtCoder")[0].name, "Knapsack 1");
+});
+test("seletor traz muitos problemas do nível, de todas as plataformas", () => {
+  const pool = choices({ logs: [], rating: 800 }, "Todos");
+  const find = (filters) => matching(pool, { ...fresh(), ...filters }, 800);
+  for (const site of ["AtCoder", "beecrowd"]) {
+    const easy = find({ site, level: "800" });
+    assert.ok(easy.length >= 30, site);
+    assert.ok(easy.every((q) => q.s === site && q.r === 800));
+  }
+  assert.equal(new Set(pool.map((q) => q.url)).size, pool.length);
+  assert.deepEqual(
+    new Set(find({}).slice(0, 3).map((q) => q.s)),
+    new Set(["Codeforces", "AtCoder", "beecrowd"]),
+  );
+  assert.equal(find({ text: "agua doce" }).length, 0);
+  assert.equal(find({ text: "area do circulo" })[0].id, "1002");
+  assert.equal(find({ text: "codeforces 4A" })[0].name, "Watermelon");
+  assert.ok(
+    find({ tag: "Grafos" }).every((q) => q.tags.includes("Grafos")),
+  );
+  const [first, second] = pool;
+  assert.equal(surprise([first, second], first.title), second);
+  assert.equal(surprise([first], first.title), undefined);
 });
 test("identifica URLs, códigos, nomes e categorias", () => {
   const find = problemIndex();
@@ -536,6 +560,27 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.ok(td.querySelector(".week .hit .balloon"));
 
   me.tour = 0;
+  // The catalog arrives while the register screen is open.
+  const late = await openApp(async (path) =>
+    Response.json(
+      path.includes("catalog")
+        ? [["Feito sob medida", me.rating + 1, 9999, "Z", "Grafos", ["Grafos"]]]
+        : { ...me, rating: me.rating + 1 },
+    ),
+  );
+  late.document.querySelector('nav [data-do="0"]').click();
+  assert.match(
+    late.document.querySelector(".challenge h3").textContent,
+    /Feito sob medida/,
+  );
+  late.document.querySelector("[data-do=swap]").click();
+  const only = late.document.querySelector("#pickTag");
+  only.value = "Grafos";
+  only.dispatchEvent(new late.Event("change", { bubbles: true }));
+  assert.match(
+    late.document.querySelector("#picks .pick").textContent,
+    /Feito sob medida/,
+  );
   const w = await openApp(async (path) =>
     Response.json(path.includes("catalog") ? [] : me),
   );
@@ -562,6 +607,22 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   doc.querySelector(".suggestLink").click();
   assert.match(doc.body.textContent, /Watermelon/);
   assert.ok(doc.querySelector("nav svg"));
+  doc.querySelector("[data-do=swap]").click();
+  assert.equal(doc.querySelectorAll("#picks .pick").length, 20);
+  doc.querySelector("[data-do=pickMore]").click();
+  assert.equal(doc.querySelectorAll("#picks .pick").length, 40);
+  doc.querySelector('[data-site="beecrowd"]').click();
+  assert.match(doc.querySelector("#picks .pick em").textContent, /^beecrowd/);
+  doc.querySelector("#picks .pick").click();
+  assert.equal(doc.querySelector("dialog").open, false);
+  assert.match(doc.querySelector(".challenge small").textContent, /^beecrowd/);
+  doc.querySelector("[data-do=swap]").click();
+  doc.querySelector('[data-site="Todos"]').click();
+  const search = doc.querySelector("#pickText");
+  search.value = "watermelon";
+  search.dispatchEvent(new w.Event("input", { bubbles: true }));
+  doc.querySelector("#picks .pick").click();
+  assert.match(doc.querySelector(".challenge h3").textContent, /Watermelon/);
   doc.querySelector("[data-do=proof]").click();
   assert.ok(doc.querySelector("#log .primary").disabled);
   assert.equal(

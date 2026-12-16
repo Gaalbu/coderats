@@ -1,4 +1,5 @@
-﻿const local = [
+﻿import { atcoder, beecrowd } from "./catalog.js";
+const local = [
   ["Watermelon", 800, 4, "A", "Matemática"],
   ["Way Too Long Words", 800, 71, "A", "Strings"],
   ["Team", 800, 231, "A", "Implementação"],
@@ -31,6 +32,8 @@ export function choices(user, site, remote = []) {
     ...local.map((p) => ["Codeforces", ...p]),
     ...extra,
     ...remote.map((p) => ["Codeforces", ...p]),
+    ...atcoder.map((p) => ["AtCoder", ...p]),
+    ...beecrowd.map(([name, r, c, tag]) => ["beecrowd", name, r, c, "", tag]),
   ]) {
     if (site !== "Todos" && s !== site) continue;
     const id =
@@ -52,7 +55,7 @@ export function choices(user, site, remote = []) {
       title,
       url,
       tag: tag || "Outros",
-      tags: (s === "Codeforces" && official.get(id)) || tags || [tag],
+      tags: (s === "Codeforces" && official.get(id)) || tags || (tag ? [tag] : []),
       distance: Math.abs(r - user.rating),
     });
   }

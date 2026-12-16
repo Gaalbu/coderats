@@ -746,3 +746,46 @@ dialog .danger {
     width: 160px;
   }
 }
+
+/* Problem picker */
+.sites {
+  margin: 4px 0 8px;
+}
+.sites button {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.pickFilters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.pickFilters label {
+  margin: 0;
+  min-width: 0;
+}
+#picks .hint {
+  margin: 14px 0 0;
+}
+.pick {
+  gap: 12px;
+  padding: 12px 4px;
+}
+.pick .balloon {
+  flex: none;
+  width: 24px;
+}
+.pick[aria-current] {
+  background: var(--tint);
+}
+.pick b {
+  white-space: nowrap;
+}
+#picks .external {
+  margin-top: 14px;
+}
+.pick em {
+  font-size: 12px;
+}
