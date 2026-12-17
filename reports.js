@@ -1,6 +1,7 @@
 ﻿import { retention } from "./retention.js";
 import { day, shift, streak } from "./dates.js";
 import { check, deviceName } from "./accounts.js";
+import { fieldsOf } from "./schema.js";
 const screens = [
   "Início",
   "Hoje",
@@ -95,8 +96,10 @@ export function reports(db) {
     const users = await sql(
       "SELECT login,name,rating,room,handle,joined FROM users WHERE login IS NOT NULL",
     ).all();
+    // The panel may run before the app that creates this column is published.
+    const xp = (await fieldsOf(db, "logs")).includes("xp") ? "xp" : "10 AS xp";
     const logs = await sql(
-      "SELECT login,date,title,category,source,level,url FROM logs JOIN users USING(id) WHERE login IS NOT NULL AND credited=1 ORDER BY logs.rowid DESC",
+      "SELECT " + xp + ",login,date,title,category,source,level,url FROM logs JOIN users USING(id) WHERE login IS NOT NULL AND credited=1 ORDER BY logs.rowid DESC",
     ).all();
     const events = await sql(
       "SELECT login,date,time,kind,detail,device FROM events JOIN users USING(id) WHERE date>=? ORDER BY events.rowid",
@@ -125,6 +128,7 @@ export function reports(db) {
           handle,
           streak: streak(dates, today),
           total: solved.length,
+          xp: solved.reduce((n, l) => n + l.xp, 0),
           period: solved.filter((a) => a.date >= start).length,
           views: views.filter((e) => e.login === login).length,
           last: last.get(login) || "",

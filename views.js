@@ -1,4 +1,4 @@
-﻿import { methods, distance } from "./training.js";
+﻿import { methods, distance, PHOTO_XP } from "./training.js";
 import { rat, balloon, logo } from "./art.js";
 import { categories, family } from "./classify.js";
 export const esc = (s) =>
@@ -28,7 +28,7 @@ export function auth(create) {
 export function avatar(a) {
   return `<span class="avatar">${rat}${a.avatar ? `<img alt="" referrerpolicy="no-referrer" src="${esc(a.avatar)}">` : ""}</span>`;
 }
-export const xp = (n) => (n * 10).toLocaleString("pt-BR") + " XP";
+export const xp = (n) => n.toLocaleString("pt-BR") + " XP";
 const fire = (n) =>
   `<span class="fire">${icon("flame")}${n} ${n === 1 ? "dia" : "dias"}</span>`;
 export const badge = (a) =>
@@ -37,18 +37,18 @@ export const badge = (a) =>
     : `<span class="art badge">${icon("users")}</span>`;
 export function person(a, rank = "") {
   const sub = a.team || "@" + a.login;
-  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}" data-search="${esc("@" + a.login + " " + a.name + " " + (a.team || ""))}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>${esc(sub)}</em></span><b class="points">${xp(a.all)}${fire(a.streak)}</b></button>`;
+  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}" data-search="${esc("@" + a.login + " " + a.name + " " + (a.team || ""))}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>${esc(sub)}</em></span><b class="points">${xp(a.xp)}${fire(a.streak)}</b></button>`;
 }
 function groupsOf(people) {
   const groups = new Map();
   for (const a of people.filter((a) => a.team)) {
     if (!groups.has(a.teamId))
-      groups.set(a.teamId, { a, members: [], total: 0, days: 0, all: 0 });
+      groups.set(a.teamId, { a, members: [], total: 0, days: 0, earned: 0 });
     const t = groups.get(a.teamId);
     t.members.push(a);
     t.total += a.total;
     t.days += a.days;
-    t.all += a.all;
+    t.earned += a.xp;
   }
   return [...groups.values()].sort(
     (a, b) => b.days - a.days || b.total - a.total,
@@ -58,8 +58,8 @@ export function teamList(people) {
   return (
     groupsOf(people)
       .map(
-        ({ a, members, total, days, all }, i) =>
-          `<button data-do="roster" data-search="${esc(members.map((m) => m.login + " " + m.name + " " + m.team).join(" "))}" data-id="${a.teamId}" class="line player"><b>${i + 1}º</b>${badge(a)}<span>${esc(a.team)}<em>${members.length} / 3 integrantes</em></span><b class="points">${xp(all)}<em>${days} d · ${total} feitos</em></b></button>`,
+        ({ a, members, total, days, earned }, i) =>
+          `<button data-do="roster" data-search="${esc(members.map((m) => m.login + " " + m.name + " " + m.team).join(" "))}" data-id="${a.teamId}" class="line player"><b>${i + 1}º</b>${badge(a)}<span>${esc(a.team)}<em>${members.length} / 3 integrantes</em></span><b class="points">${xp(earned)}<em>${days} d · ${total} feitos</em></b></button>`,
       )
       .join("") || "<p>Nenhum trio ainda, bora criar o primeiro?</p>"
   );
@@ -145,8 +145,9 @@ export const cfUrl = (a) =>
 export function identity(a, editable) {
   const top = a.categories[0];
   return `<section class="who">${editable ? `<button class="editPic" aria-label="Trocar foto" data-do="editProfile">${avatar(a)}${icon("camera")}</button>` : avatar(a)}<div><h2>${esc(a.name)}</h2><em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${a.titleBadge ? `<em class="badgeText">${esc(a.titleBadge)}</em>` : ""}
- ${a.handle ? `<a class="cf" href="${cfUrl(a)}" target="_blank" rel="noopener noreferrer">CF · ${esc(a.handle)} ${icon("arrow-up-right")}</a>` : ""}</div></section>
- <section class="stats compactStats"><div><b>${icon("flame")}${a.streak}</b>${a.streak === 1 ? "Dia seguido" : "Dias seguidos"}</div><div><b>${a.all * 10}</b>XP</div><div><b>${a.rating}</b>Rating</div></section>
+ ${a.handle ? `<a class="cf" href="${cfUrl(a)}" target="_blank" rel="noopener noreferrer">CF · ${esc(a.handle)} ${icon("arrow-up-right")}</a>` : ""}
+ ${a.atHandle ? `<a class="cf" href="https://atcoder.jp/users/${encodeURIComponent(a.atHandle)}" target="_blank" rel="noopener noreferrer">AtCoder · ${esc(a.atHandle)} ${icon("arrow-up-right")}</a>` : ""}</div></section>
+ <section class="stats compactStats"><div><b>${icon("flame")}${a.streak}</b>${a.streak === 1 ? "Dia seguido" : "Dias seguidos"}</div><div><b>${a.xp}</b>XP</div><div><b>${a.rating}</b>Rating</div></section>
  ${top ? `<details class="topics"><summary><span>${balloon(family(top[0]))}${esc(top[0])}</span><em>${top[1]} de ${a.all}</em></summary>${a.categories.map(([k, n]) => `<div class="topic"><span>${balloon(family(k))}${esc(k)}</span><b>${n}</b></div>`).join("")}</details>` : ""}`;
 }
 export function publicProfile(a) {
@@ -183,7 +184,7 @@ export function proofForm(q) {
  <div class="captures"><label class="upload"><input id="camera" type="file" accept="image/*" capture="environment"><span>${icon("camera")} Foto</span></label><label class="upload gallery"><input id="file" type="file" accept="image/*" aria-label="Galeria"><span>${icon("image-plus")}</span></label></div>
  <img hidden alt="Comprovante">
  <p class="hint" id="logError" role="alert"></p>
- <button disabled class="primary">Registrar · +10 XP</button>
+ <button disabled class="primary">Registrar · +${PHOTO_XP} XP</button>
  <details class="logOptions"><summary>Mais opções</summary>
  <label>Como resolveu?<select name="method">${methods.map((m) => "<option>" + m + "</option>").join("")}</select></label>
  <button type="button" class="center" data-do="practice">Deu WA? Guardar tentativa · sem XP</button></details></form>`;

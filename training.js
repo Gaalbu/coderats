@@ -1,4 +1,7 @@
 ﻿import { shift, monday } from "./dates.js";
+// Anyone can send a photo, so only a confirmed solution is worth everything.
+export const XP = 10;
+export const PHOTO_XP = 5;
 export const methods = [
   "Resolvi sozinho",
   "Com uma dica",
@@ -40,6 +43,7 @@ export function weekly(logs, today) {
     end: shift(start, 6),
     active: new Set(week.map((l) => l.date)).size,
     total: week.length,
+    xp: week.reduce((n, l) => n + l.xp, 0),
     highest: Math.max(0, ...week.map((l) => l.level || 0)),
     favorite: [...domains].sort((a, b) => b[1] - a[1])[0]?.[0] || "—",
   };

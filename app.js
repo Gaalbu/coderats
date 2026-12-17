@@ -4,6 +4,8 @@ import { networkInterfaces } from "node:os";
 import { methods } from "./training.js";
 import { day, shift } from "./dates.js";
 import { codeforces, credit } from "./codeforces.js";
+import { atcoder, atcoderHandle } from "./atcoder.js";
+import { XP } from "./training.js";
 import { gain } from "./rating.js";
 import { reports } from "./reports.js";
 import { accounts, check, digest, profile } from "./accounts.js";
@@ -26,7 +28,12 @@ export function createApp(db, { origin: appOrigin, port }) {
     authenticate = accounts(db, secure),
     network = social(db),
     stats = reports(db);
-  const judge = codeforces(db, cf);
+  const judges = { Codeforces: codeforces(db, cf), AtCoder: atcoder(db) };
+  // Whose solutions to ask for, and if that account was confirmed.
+  const account = (user, site) =>
+    site === "AtCoder"
+      ? { handle: user.atHandle || "", verified: user.atVerified }
+      : { handle: user.handle, verified: user.verified };
   let catalog = [],
     expires = 0,
     lookup = problemIndex(),
@@ -74,6 +81,7 @@ export function createApp(db, { origin: appOrigin, port }) {
         });
     return loading;
   }
+  const verifying = (b) => (b.site === "AtCoder" ? "AtCoder" : "Codeforces");
   // Codeforces ratings change after contests, so one look every few hours is
   // enough. The time is saved first: a slow judge delays one request, not all.
   async function follow(user) {
@@ -106,6 +114,11 @@ export function createApp(db, { origin: appOrigin, port }) {
     checkName(name);
     let rating = Number(b.rating),
       handle = handleOf(b.handle),
+      // An older app does not send this field.
+      other =
+        b.atHandle === undefined
+          ? user.atHandle || ""
+          : atcoderHandle(b.atHandle),
       avatar = "",
       from = b.ratingFrom === "own" || !handle ? "own" : "cf";
     if (handle) {
@@ -131,6 +144,9 @@ export function createApp(db, { origin: appOrigin, port }) {
       )
         avatar = a.titlePhoto;
     }
+    if (other && other.toLowerCase() !== user.atHandle?.toLowerCase())
+      other = await judges.AtCoder.find(other);
+    else if (other) other = user.atHandle;
     check(
       Number.isInteger(rating) && rating >= 0 && rating <= 5000,
       "O rating vai de 0 a 5000",
@@ -147,7 +163,7 @@ export function createApp(db, { origin: appOrigin, port }) {
       keep = true;
     }
     await sql(
-      "UPDATE users SET name=?,rating=?,ratingFrom=?,ratingAt=?,handle=?,avatar=?,photo=CASE WHEN ? THEN photo ELSE ? END,photoKey=?, verified=CASE WHEN handle=? THEN verified END, challenge=CASE WHEN handle=? THEN challenge END WHERE id=?",
+      "UPDATE users SET name=?,rating=?,ratingFrom=?,ratingAt=?,handle=?,avatar=?,photo=CASE WHEN ? THEN photo ELSE ? END,photoKey=?, verified=CASE WHEN handle=? THEN verified END, challenge=CASE WHEN handle=? THEN challenge END, atHandle=?,atVerified=CASE WHEN atHandle=? THEN atVerified END,atChallenge=CASE WHEN atHandle=? THEN atChallenge END WHERE id=?",
     ).run(
       name,
       rating,
@@ -160,6 +176,9 @@ export function createApp(db, { origin: appOrigin, port }) {
       photoKey,
       handle,
       handle,
+      other,
+      other,
+      other,
       id,
     );
   }
@@ -178,44 +197,64 @@ export function createApp(db, { origin: appOrigin, port }) {
       ));
     if (await repeated()) return;
     const photo = b.photo ? await picture(b.photo) : null;
-    check(photo || user.verified, "Faltou a foto");
+    check(photo || user.verified || user.atVerified, "Faltou a foto");
     if (!lookup(input) && Date.now() > expires) await refresh().catch(() => {});
     let q = lookup(input),
       accepted;
-    if (b.submission || (q?.s === "Codeforces" && user.handle)) {
-      const recent = await judge.recent(user.handle);
+    const site = b.submission
+      ? b.site === "AtCoder"
+        ? "AtCoder"
+        : "Codeforces"
+      : q?.s;
+    const { handle } = judges[site] ? account(user, site) : {};
+    if (b.submission || handle) {
+      const recent = await judges[site].recent(handle).catch((e) => {
+        // With a photo the day still counts while AtCoder Problems is down.
+        if (site === "AtCoder" && photo && !b.submission) return [];
+        throw e;
+      });
       accepted = b.submission
         ? recent.find((a) => a.id === Number(b.submission))
         : recent.find((a) => a.code === q.id);
       if (b.submission) {
         check(
-          accepted && (!q || (q.s === "Codeforces" && q.id === accepted.code)),
+          accepted && (!q || (q.s === site && q.id === accepted.code)),
           "Não achei esse AC, escolha de novo",
         );
         const [, contest, index] =
           accepted.code.match(/^(\d+)([A-Za-z].*)$/) || [];
-        check(contest, "Problema inválido");
+        check(contest || accepted.url, "Problema inválido");
         q = lookup(accepted.code) || {
-          title: "Codeforces " + accepted.code + " · " + accepted.name,
-          s: "Codeforces",
+          title:
+            site +
+            " " +
+            accepted.code +
+            (accepted.name ? " · " + accepted.name : ""),
+          s: site,
           r: accepted.rating,
           url:
+            accepted.url ||
             "https://codeforces.com/problemset/problem/" +
-            contest +
-            "/" +
-            index,
+              contest +
+              "/" +
+              index,
         };
       }
     }
     const current = await sql(
-      "SELECT handle,verified FROM users WHERE id=?",
+      "SELECT handle,verified,atHandle,atVerified FROM users WHERE id=?",
     ).get(id);
     check(
-      current.handle === user.handle,
+      current.handle === user.handle && current.atHandle === user.atHandle,
       "Seu perfil mudou, abra o registro de novo",
     );
     const now = day(),
-      { date, credited, verifiedBy } = credit(current, accepted, now, photo);
+      { date, credited, verifiedBy, xp } = credit(
+        account(current, site),
+        accepted,
+        now,
+        photo,
+      );
     const category = b.category || q?.tag;
     check(categories.includes(category), "Escolha a categoria do problema");
     const title = q?.title || input;
@@ -223,7 +262,7 @@ export function createApp(db, { origin: appOrigin, port }) {
     const review =
       method === methods[0] ? null : shift(now, method === methods[1] ? 7 : 3);
     const saved = await sql(
-      "INSERT OR IGNORE INTO logs(id,date,title,photo,hash,category,tags,url,level,source,recordedOn,submittedAt,submission,credited,verifiedBy,attempt,method,reviewOn) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      "INSERT OR IGNORE INTO logs(id,date,title,photo,hash,category,tags,url,level,source,recordedOn,submittedAt,submission,credited,verifiedBy,attempt,method,reviewOn,xp) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
     ).run(
       id,
       date,
@@ -243,6 +282,7 @@ export function createApp(db, { origin: appOrigin, port }) {
       attempt,
       method,
       review,
+      xp,
     );
     // The first try may have been saved even though its answer got lost.
     if (!saved.changes && (await repeated())) return;
@@ -269,6 +309,55 @@ export function createApp(db, { origin: appOrigin, port }) {
       await sql("UPDATE users SET tour=0 WHERE id=?").run(id);
     }
     if (attempt) await stats.record(id, "submitted", attempt);
+  }
+  // A photo sent before the site listed the solution can be confirmed later.
+  async function confirmLog(user, n) {
+    const log = await sql(
+      "SELECT title,source,date FROM logs WHERE id=? AND rowid=? AND credited=1 AND verifiedBy IS NULL",
+    ).get(user.id, n);
+    check(log && judges[log.source], "Esse treino não dá pra confirmar");
+    const { handle, verified } = account(user, log.source);
+    check(
+      handle && verified === handle,
+      "Confirme sua conta do " + log.source + " primeiro",
+    );
+    const accepted = (await judges[log.source].recent(handle)).find(
+      (a) =>
+        a.date === log.date &&
+        (log.title + " ").startsWith(log.source + " " + a.code + " "),
+    );
+    check(
+      accepted,
+      "O AC desse dia ainda não apareceu no " +
+        log.source +
+        (log.source === "AtCoder"
+          ? ", e às vezes isso leva dias. Tente de novo depois"
+          : ", tente de novo daqui a pouco"),
+    );
+    const saved = await sql(
+      "UPDATE OR IGNORE logs SET verifiedBy=?,submission=?,submittedAt=?,xp=? WHERE id=? AND rowid=? AND verifiedBy IS NULL",
+    ).run(handle, accepted.id, accepted.submittedAt, XP, user.id, n);
+    check(saved.changes, "Esse AC já foi usado em outro registro");
+  }
+  // Confirmed accounts first. One site down does not hide the other.
+  async function recentOf(user) {
+    const sites = Object.keys(judges).filter((s) => account(user, s).handle);
+    check(sites.length, "Coloque seu Codeforces ou AtCoder no perfil");
+    const lists = await Promise.allSettled(
+      sites.map(async (site) =>
+        (await judges[site].recent(account(user, site).handle))
+          .slice(0, 20)
+          .map((a) => ({
+            ...a,
+            site,
+            name: a.name || lookup(a.code)?.name || "",
+          })),
+      ),
+    );
+    if (lists.every((r) => r.status === "rejected")) throw lists[0].reason;
+    return lists
+      .flatMap((r) => r.value || [])
+      .sort((a, b) => b.submittedAt - a.submittedAt);
   }
   return async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -420,9 +509,9 @@ export function createApp(db, { origin: appOrigin, port }) {
         return json(catalog);
       }
       if (route === "recent")
-        return json((await judge.recent(user.handle)).slice(0, 20));
+        return json(await recentOf(user));
       if (route === "verify" && b.start)
-        return json(await judge.verify(user, true));
+        return json(await judges[verifying(b)].verify(user, true));
       if (route.startsWith("photo/")) {
         const row = await sql(
           "SELECT photo FROM logs WHERE id=? AND rowid=?",
@@ -477,7 +566,9 @@ export function createApp(db, { origin: appOrigin, port }) {
           b.title || null,
           id,
         );
-      } else if (route === "verify") await judge.verify(user, false);
+      } else if (route === "verify")
+        await judges[verifying(b)].verify(user, false);
+      else if (route === "confirm") await confirmLog(user, Number(b.n));
       else if (route === "profile") await saveProfile(user, b);
       else if (route === "room") await network.team(user, b);
       else if (route === "friend") await network.friend(user, b);

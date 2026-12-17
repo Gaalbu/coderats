@@ -122,17 +122,17 @@ export function social(db) {
     const [people, squads, links, entries, solved, practice] = (
       await db.read([
         [
-          `SELECT id,login,name,handle,${avatarUrl} AS avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL`,
+          `SELECT id,login,name,handle,atHandle,${avatarUrl} AS avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL`,
         ],
         [
           "SELECT rowid AS num,code,owner,name,badge IS NOT NULL AS image FROM teams",
         ],
         ["SELECT * FROM friends WHERE sender=?1 OR recipient=?1", user.id],
         [
-          "SELECT rowid AS n,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn FROM logs WHERE id=? ORDER BY rowid DESC",
+          "SELECT rowid AS n,xp,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn FROM logs WHERE id=? ORDER BY rowid DESC",
           user.id,
         ],
-        ["SELECT id,date,category FROM logs WHERE credited=1 ORDER BY rowid"],
+        ["SELECT id,date,category,xp FROM logs WHERE credited=1 ORDER BY rowid"],
         [
           "SELECT title,category,url,last,tries FROM practice WHERE id=? ORDER BY rowid DESC",
           user.id,
@@ -173,6 +173,7 @@ export function social(db) {
           ).count,
           categories,
           all: logs.length,
+          xp: logs.reduce((n, l) => n + l.xp, 0),
           days: new Set(monthly.map((l) => l.date)).size,
           total: monthly.length,
         };
@@ -211,6 +212,8 @@ export function social(db) {
       titles: titles(me),
       practice,
       verified: !!user.verified && user.verified === handle,
+      atHandle: user.atHandle || "",
+      atVerified: !!user.atVerified && user.atVerified === user.atHandle,
       habit: habit(
         logs.filter((l) => l.credited).map((l) => l.date),
         today,

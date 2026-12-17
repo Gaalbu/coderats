@@ -150,7 +150,7 @@ export function dashboard(d, page, ops, tab) {
         const u=users.get(a.login);
         return [
           `<button data-do="filterUser" data-login="${esc(a.login)}">${esc(a.name)} · @${esc(a.login)}</button>`,
-          a.streak+" d",a.total*10,a.period,a.views,a.last?fmt(a.last):"—",esc(a.category||"—"),
+          a.streak+" d",a.xp,a.period,a.views,a.last?fmt(a.last):"—",esc(a.category||"—"),
           (u?.admin ? '<strong>Administrador</strong>' : u ? `<button data-do="suspend" data-login="${esc(a.login)}" data-flag="${u.suspended}" class="${u.suspended?"":"danger"}">${u.suspended?"Reativar":"Suspender"}</button>`:"")+
           `<button data-do="revokeAll" data-login="${esc(a.login)}">Sair do app em todos os dispositivos</button>`
         ]

@@ -17,7 +17,7 @@ export function deviceName(ua = "") {
 }
 // Columns the app needs on every request. The photo stays out since it is large.
 export const profile =
-  "id,login,name,room,rating,ratingFrom,ratingAt,handle,titleBadge,tour,verified,challenge,expiresAt,avatar,photoKey";
+  "id,login,name,room,rating,ratingFrom,ratingAt,handle,titleBadge,tour,verified,challenge,expiresAt,atHandle,atVerified,atChallenge,atExpires,avatar,photoKey";
 // Counts tries in the database, as cloud instances do not share memory.
 export async function throttle(db, who, limit, message) {
   const now = Date.now();

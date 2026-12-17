@@ -205,3 +205,93 @@ test("rating segue o Codeforces ou anda com os acertos", async (t) => {
   user = await save({ handle: "ana", ratingFrom: "cf", rating: 1000 });
   assert.deepEqual([user.rating, user.ratingFrom], [1000, "own"]);
 });
+test("AC confirmado vale 10 XP, foto vale 5 e pode ser confirmada depois", async (t) => {
+  const { db, call } = await start(t, 48754);
+  const real = globalThis.fetch;
+  let affiliation = "UFX",
+    solved = [],
+    broken = false;
+  const ac = (id, problem_id, daysAgo = 0, result = "AC") => ({
+    id,
+    problem_id,
+    contest_id: problem_id.split("_")[0],
+    user_id: "ana_at",
+    result,
+    epoch_second: Math.floor(Date.now() / 1000) - daysAgo * 86400,
+  });
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    url = String(url);
+    if (url.startsWith("https://atcoder.jp/users/"))
+      return new Response(
+        `<a href="/users/ana_at" class="username">ana_at</a><tr><th class="no-break">Affiliation</th><td class="break-all">${affiliation}</td></tr>`,
+        { status: url.includes("ninguem") ? 404 : 200 },
+      );
+    if (url.startsWith("https://kenkoooo.com/")) {
+      if (broken) throw Error("fora do ar");
+      return Response.json(solved);
+    }
+    if (url.startsWith("https://codeforces.com/")) throw Error("fora do ar");
+    return real(url, options);
+  });
+  const { cookie } = await call("register", { login: "ana", password: "Aa-123" });
+  const post = (path, body) => call(path, body, cookie);
+  const me = async () => (await call("me", null, cookie)).data;
+  const { default: sharp } = await import("sharp");
+  let n = 0;
+  const picture = async () => {
+    const noise = Buffer.from(
+      Array.from({ length: 48 }, (_, i) => (i * 53 + ++n * 77) % 256),
+    );
+    const jpeg = await sharp(noise, { raw: { width: 4, height: 4, channels: 3 } })
+      .resize(64)
+      .jpeg()
+      .toBuffer();
+    return "data:image/jpeg;base64," + jpeg.toString("base64");
+  };
+  const profile = { name: "Ana", rating: 800, handle: "", ratingFrom: "own" };
+  assert.equal((await post("profile", { ...profile, atHandle: "ninguem" })).status, 400);
+  assert.equal((await post("profile", { ...profile, atHandle: "a/b" })).status, 400);
+  const saved = await post("profile", { ...profile, atHandle: "ANA_AT" });
+  assert.equal(saved.data.atHandle, "ana_at");
+  // Before the account is confirmed, its solutions are worth what a photo is.
+  solved = [ac(1, "abc086_a")];
+  assert.equal((await post("log", { title: "ABC086 A", submission: -1, site: "AtCoder" })).status, 400);
+  let user = (await post("log", { title: "ABC086 A", photo: await picture() })).data;
+  assert.equal(user.logs[0].xp, 5);
+  assert.equal(user.board[0].xp, 5);
+  assert.equal((await post("confirm", { n: user.logs[0].n })).status, 400);
+  const { challenge } = (await post("verify", { start: true, site: "AtCoder" })).data;
+  assert.equal((await post("verify", { site: "AtCoder" })).status, 400);
+  affiliation = challenge;
+  user = (await post("verify", { site: "AtCoder" })).data;
+  assert.equal(user.atVerified, true);
+  assert.equal(user.verified, false);
+  user = (await post("confirm", { n: user.logs[0].n })).data;
+  assert.equal(user.logs[0].xp, 10);
+  assert.equal(user.logs[0].verifiedBy, "ana_at");
+  assert.equal((await post("confirm", { n: user.logs[0].n })).status, 400);
+  // Straight from the list, without a photo.
+  solved = [ac(2, "abc081_a"), ac(3, "xyz001_b"), ac(4, "dp_a", 2), ac(5, "dp_d", 0, "WA")];
+  const { data: list } = await call("recent", null, cookie);
+  assert.deepEqual(list.map((a) => a.code), ["ABC081 A", "XYZ001 B", "DP A"]);
+  assert.equal(list[0].name, "Placing Marbles");
+  user = (await post("log", { title: "ABC081 A", submission: -2, site: "AtCoder" })).data;
+  assert.equal(user.board[0].xp, 20);
+  assert.equal((await post("log", { title: "DP D", submission: -5, site: "AtCoder" })).status, 400);
+  user = (await post("log", { title: "XYZ001 B", submission: -3, site: "AtCoder", category: "Grafos" })).data;
+  assert.equal(user.logs[0].url, "https://atcoder.jp/contests/xyz001/tasks/xyz001_b");
+  // Old solutions only go to the history.
+  user = (await post("log", { title: "DP A", submission: -4, site: "AtCoder" })).data;
+  assert.equal(user.logs[0].credited, 0);
+  assert.equal(user.board[0].xp, 30);
+  // The site being down does not cost the day to who has a photo.
+  broken = true;
+  user = (await post("log", { title: "DP F", photo: await picture() })).data;
+  assert.equal(user.logs[0].xp, 5);
+  assert.equal(user.week.xp, 35);
+  // What was solved before this rule keeps its 10 XP.
+  await db.sql("INSERT INTO logs(id,date,title) SELECT id,'2026-01-01','Antigo' FROM users").run();
+  assert.equal((await me()).board[0].xp, 45);
+  // Another account means confirming again.
+  assert.equal((await post("profile", { ...profile, atHandle: "" })).data.atVerified, false);
+});

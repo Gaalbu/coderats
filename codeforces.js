@@ -1,6 +1,7 @@
 ﻿import { randomInt } from "node:crypto";
 import { day } from "./dates.js";
 import { check } from "./accounts.js";
+import { XP, PHOTO_XP } from "./training.js";
 export function codeforces(db, cf) {
   const { sql } = db;
   async function verify(user, start) {
@@ -81,5 +82,10 @@ export function credit(user, accepted, today, photo) {
   );
   const date = accepted?.date || today;
   check(date <= today, "Data de submissão inválida");
-  return { date, credited: date === today ? 1 : 0, verifiedBy };
+  return {
+    date,
+    credited: date === today ? 1 : 0,
+    verifiedBy,
+    xp: verifiedBy ? XP : PHOTO_XP,
+  };
 }

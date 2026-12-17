@@ -17,7 +17,7 @@ export function sampleWeek(u, native) {
     values = [
       ["Dias ativos", w.active + "/7"],
       ["Soluções", w.total],
-      ["XP na semana", w.total * 10],
+      ["XP na semana", w.xp],
       ["Maior nível", w.highest || "—"],
       ["Posição semanal", w.rank + "º"],
       ["Maior sequência", u.habit.best + " d"],
@@ -58,7 +58,7 @@ export async function shareWeek(u, send) {
   const stats = [
     ["Dias ativos", w.active + "/7"],
     ["Soluções", w.total],
-    ["XP na semana", w.total * 10],
+    ["XP na semana", w.xp],
     ["Maior nível", w.highest || "—"],
     ["Posição semanal", w.rank + "º"],
     ["Maior sequência", u.habit.best + " dias"],

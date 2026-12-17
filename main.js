@@ -1,5 +1,5 @@
 ﻿import { study, sampleWeek, shareWeek, br } from "./study.js";
-import { recommend } from "./training.js";
+import { recommend, XP, PHOTO_XP } from "./training.js";
 import { monday, day } from "./dates.js";
 import "./retention.css";
 import {
@@ -441,7 +441,7 @@ function home() {
  ${
    p
      ? `<section class="card challenge"><div class="row">${balloon(family(p.tag))}<div><small>${esc(p.s)} · ${p.id}</small><h3>${esc(p.name)}</h3></div></div>
- <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} +10 XP</span></div>
+ <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} até ${XP} XP</span></div>
  <a data-do="open" class="${started ? "external" : "primary"}" target="_blank" rel="noopener" href="${p.url}">${started ? "Abrir de novo" : "Resolver"} ${icon("arrow-up-right")}</a>
  <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
      : "<p>Zerou a lista! Respeito</p>"
@@ -457,7 +457,7 @@ function calendar() {
     const has = logs.some((l) => l.date === d);
     cells += `<button aria-label="${br(d)} ${shielded(d) ? "protegido" : days.has(d) ? "treinado" : has ? "histórico" : ""}" class="${shielded(d) ? "kept" : days.has(d) ? "hit" : has ? "archived" : ""} ${d === today ? "current" : ""}" data-do="date" data-day="${d}" ${has || shielded(d) ? "" : "disabled"}>${shielded(d) ? icon("shield-check") : `${Number(d.slice(-2))}${days.has(d) ? balloon(colorOf(d)) : ""}`}</button>`;
   }
-  return `<button class="center" data-do="profileHome">← Perfil</button><h1>Calendário</h1><section class="card"><div class="heading"><button aria-label="Mês anterior" data-do="prev">${icon("chevron-left")}</button><strong>${label(month)}</strong><button aria-label="Mês seguinte" data-do="next">${icon("chevron-right")}</button></div><div class="grid">${weekNames.map((n) => "<b>" + n + "</b>").join("")}${cells}</div></section><h2>Treinos do mês</h2><p>${new Set(logs.filter((l) => l.credited).map((l) => l.date)).size} dias ativos · ${logs.filter((l) => l.credited).length * 10} XP</p>${logs.map((l) => `<button class="line" data-do="view" data-id="${l.n}"><span>${l.date.slice(-2)} · ${esc(l.title)}<em>${esc(l.category)} · ${l.verifiedBy ? "Verificado" : "Foto"}${l.credited ? "" : " · Histórico"}</em></span> ${icon(l.hasPhoto ? "camera" : "check")}</button>`).join("") || "<p>Mês zerado por enquanto</p>"}`;
+  return `<button class="center" data-do="profileHome">← Perfil</button><h1>Calendário</h1><section class="card"><div class="heading"><button aria-label="Mês anterior" data-do="prev">${icon("chevron-left")}</button><strong>${label(month)}</strong><button aria-label="Mês seguinte" data-do="next">${icon("chevron-right")}</button></div><div class="grid">${weekNames.map((n) => "<b>" + n + "</b>").join("")}${cells}</div></section><h2>Treinos do mês</h2><p>${new Set(logs.filter((l) => l.credited).map((l) => l.date)).size} dias ativos · ${logs.filter((l) => l.credited).reduce((n, l) => n + l.xp, 0)} XP</p>${logs.map((l) => `<button class="line" data-do="view" data-id="${l.n}"><span>${l.date.slice(-2)} · ${esc(l.title)}<em>${esc(l.category)} · ${l.verifiedBy ? "Verificado" : "Foto"}${l.credited ? "" : " · Histórico"}</em></span> ${icon(l.hasPhoto ? "camera" : "check")}</button>`).join("") || "<p>Mês zerado por enquanto</p>"}`;
 }
 function ranking() {
   const list = community(u, page === 4 ? section : 0, {
@@ -501,6 +501,7 @@ function settings() {
     .join("")}</div>
  ${menuItem("editProfile", "Editar perfil", "user-round")}
  ${u.handle && !u.verified ? menuItem("verify", "Confirmar Codeforces", "shield-check") : ""}
+ ${u.atHandle && !u.atVerified ? menuItem("verifyAt", "Confirmar AtCoder", "shield-check") : ""}
  ${menuItem("password", "Trocar senha", "key-round")}
  ${menuItem("bell", "Lembretes", "bell")}
  ${installable ? `<a class="menuItem" href="/instalar">${icon("smartphone")}<span>Instalar no celular</span>${icon("chevron-right")}</a>` : ""}
@@ -518,6 +519,7 @@ function editProfile() {
  ${pick("rat", rat, "Pingo")}</button></div>
  <label>Nome<input required name="name" maxlength="24" value="${esc(u.name)}"></label>
  <label>Codeforces<input name="handle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.handle)}"></label>
+ <label>AtCoder<input name="atHandle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.atHandle)}"></label>
  <label>Rating<select name="ratingFrom"><option value="cf">Seguir o Codeforces</option><option value="own" ${u.ratingFrom === "own" ? "selected" : ""}>Definir na mão</option></select></label>
  <label id="ownRating" ${u.ratingFrom === "own" ? "" : "hidden"}>Começar em<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"><small>Sobe conforme você resolve</small></label>
  <button class="primary">Salvar</button></form>`;
@@ -643,29 +645,38 @@ function infer() {
     ? `${balloon(family(tag))}<div><b>${esc(q.name)}</b><em>${esc(tag)}${q.r ? " · " + q.r : ""}</em></div>${select.hidden ? '<button type="button" data-do="recat">Trocar</button>' : ""}`
     : "";
 }
+const confirmed = (s) =>
+  s === "AtCoder" ? u.atVerified : s === "Codeforces" && u.verified;
+const linked = (s) =>
+  s === "AtCoder" ? u.atHandle : s === "Codeforces" && u.handle;
+const noAccounts = () => !u.handle && !u.atHandle;
 function evidence() {
   const f = $("#log");
   if (!f) return;
-  const canSkip = accepted && u.verified;
+  const canSkip = accepted && confirmed(accepted.site);
   $("#evidence").textContent =
     accepted && accepted.date !== today
       ? "Aceite de " + br(accepted.date) + " · Só histórico"
       : canSkip
         ? "✓ AC confirmado · foto opcional"
-        : "";
+        : linked(lookup(f.elements.title.value)?.s)
+          ? "Com foto vale " +
+            PHOTO_XP +
+            " XP, e o resto vem quando o AC for confirmado"
+          : "";
   const btn = f.querySelector(".primary");
   btn.disabled = !canSkip && !photo;
   btn.textContent =
     accepted && accepted.date !== today
       ? "Guardar no histórico"
-      : "Registrar · +10 XP";
+      : "Registrar · +" + (canSkip ? XP : PHOTO_XP) + " XP";
 }
 function mountForm() {
   const slot = $("#formSlot");
   if (draft) {
     slot.append(draft);
     const recentButton = draft.querySelector('[data-do="recent"]');
-    if (recentButton) recentButton.hidden = !u.handle;
+    if (recentButton) recentButton.hidden = noAccounts();
     infer();
     evidence();
     return;
@@ -673,7 +684,7 @@ function mountForm() {
   // Only the tutorial fills the problem in. Anyone else may have another one.
   const q = u.tour ? opened : null;
   slot.innerHTML = proofForm(q);
-  slot.querySelector('[data-do="recent"]').hidden = !u.handle;
+  slot.querySelector('[data-do="recent"]').hidden = noAccounts();
   draft = $("#log");
   attempt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
     b.toString(16).padStart(2, "0"),
@@ -683,7 +694,7 @@ function mountForm() {
   photo = "";
   infer();
   evidence();
-  if (q?.s === "Codeforces" && u.handle) loadAccepts(draft, q.id);
+  if (linked(q?.s)) loadAccepts(draft, q.id);
 }
 function resetDraft() {
   draft = null;
@@ -718,13 +729,13 @@ function proof(other, custom) {
     if (!f.elements.category.value && q.category)
       f.elements.category.value = q.category;
     const known = lookup(q.title);
-    if (known?.s === "Codeforces" && u.handle) loadAccepts(f, known.id);
+    if (linked(known?.s)) loadAccepts(f, known.id);
   }
 }
 async function loadAccepts(form, code) {
   const target = $("#matches");
   if (!target) return;
-  target.textContent = "Perguntando pro Codeforces…";
+  target.textContent = "Procurando seus aceites…";
   try {
     const list = await api("recent");
     if (
@@ -738,14 +749,14 @@ async function loadAccepts(form, code) {
       matches
         .map(
           (a) =>
-            `<button class="line" type="button" data-do="pick" data-code="${esc(a.code)}" data-date="${a.date}" data-id="${a.id}">${esc(a.code + " · " + a.name)} · ${br(a.date)}</button>`,
+            `<button class="line" type="button" data-do="pick" data-code="${esc(a.code)}" data-site="${a.site}" data-date="${a.date}" data-id="${a.id}">${esc(a.code + (a.name ? " · " + a.name : ""))} · ${br(a.date)}</button>`,
         )
         .join("") ||
-      `<p class="hint">Nenhum AC ${code ? "desse problema " : ""}nas últimas 100 submissões</p>`;
+      `<p class="hint">Nenhum AC ${code ? "desse problema " : ""}recente por enquanto${code ? ", mas a foto vale" : ""}</p>`;
     if (code && matches.length) target.querySelector("button").click();
   } catch (e) {
     if (form.isConnected)
-      target.textContent = "O Codeforces não respondeu, tente de novo";
+      target.textContent = "Não deu pra ver seus aceites, tente de novo";
   }
 }
 document.addEventListener("input", (e) => {
@@ -1029,7 +1040,7 @@ async function action(a, b) {
   if (a === "rankingInfo")
     return modal(
       "Ranking",
-      "<p>Sobe quem treina em mais dias, e as soluções desempatam</p><p>A equipe soma os treinos de quem está nela, até os de antes de entrar</p><p>XP e sequência são sempre totais</p>",
+      `<p>Sobe quem treina em mais dias, e as soluções desempatam</p><p>A equipe soma os treinos de quem está nela, até os de antes de entrar</p><p>AC confirmado vale ${XP} XP, e com foto vale ${PHOTO_XP}</p><p>XP e sequência são sempre totais</p>`,
     );
   if (a === "dates") {
     const d = bounds(today),
@@ -1097,6 +1108,23 @@ async function action(a, b) {
       "Confirmar Codeforces",
       `<p>Na conta <b>${esc(u.handle)}</b>, cole este código em First name ou Last name e salve</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://codeforces.com/settings/social" target="_blank" rel="noopener">Editar perfil no Codeforces ↗</a><p>Vale por 30 minutos, e depois de confirmar você já pode voltar seu nome</p><button class="primary" data-do="checkCF">Já salvei, confirmar</button>`,
     );
+  }
+  if (a === "verifyAt") {
+    const { challenge } = await api("verify", { start: true, site: "AtCoder" });
+    return modal(
+      "Confirmar AtCoder",
+      `<p>Na conta <b>${esc(u.atHandle)}</b>, cole este código em Affiliation e salve</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://atcoder.jp/settings" target="_blank" rel="noopener">Editar perfil no AtCoder ↗</a><p>Vale por 30 minutos, e depois de confirmar você já pode voltar como era</p><button class="primary" data-do="checkAt">Já salvei, confirmar</button>`,
+    );
+  }
+  if (a === "checkAt") {
+    update(await api("verify", { site: "AtCoder" }));
+    dialog.close();
+    return toast("Conta confirmada! Já pode voltar seu perfil no AtCoder");
+  }
+  if (a === "confirmLog") {
+    update(await api("confirm", { n: b.dataset.n }));
+    dialog.close();
+    return toast("AC confirmado! Agora vale " + XP + " XP");
   }
   if (a === "checkCF") {
     update(await api("verify", {}));
@@ -1226,7 +1254,8 @@ async function action(a, b) {
   }
   if (a === "pick") {
     const f = $("#log");
-    accepted = { id: Number(b.dataset.id), date: b.dataset.date };
+    const { id, date, site } = b.dataset;
+    accepted = { id: Number(id), date, site };
     if (!f.elements.title.readOnly) f.elements.title.value = b.dataset.code;
     $("#matches").innerHTML = "";
     f.elements.category.dataset.settled = "1";
@@ -1294,9 +1323,9 @@ async function action(a, b) {
         )
         .map(
           (l) =>
-            `<h3>${esc(l.title)}</h3><p class="hint">${l.verifiedBy ? "✓ Verificado no Codeforces · " + esc(l.verifiedBy) : "Declarado com foto"}${l.submittedAt ? " · Enviado em " + br(l.date) : ""} · Registrado em ${br(l.recordedOn)}${l.credited ? "" : " · Apenas histórico"}<br>${esc(l.method || "")}</p><p class="hint">${esc(l.source)} ${l.level ? "· " + l.level : ""} · ${esc(l.tags.join(", "))}</p>
+            `<h3>${esc(l.title)}</h3><p class="hint">${l.verifiedBy ? "✓ Verificado no " + esc(l.source) + " · " + esc(l.verifiedBy) : "Declarado com foto"}${l.submittedAt ? " · Enviado em " + br(l.date) : ""} · Registrado em ${br(l.recordedOn)}${l.credited ? "" : " · Apenas histórico"}<br>${esc(l.method || "")}</p><p class="hint">${esc(l.source)} ${l.level ? "· " + l.level : ""} · ${esc(l.tags.join(", "))}</p>
  ${l.url ? `<a class="cf" href="${esc(l.url)}" target="_blank" rel="noopener">Abrir exercício ↗</a>` : ""}
- <form id="edit${l.n}"><input type="hidden" name="n" value="${l.n}"><label>Categoria<select name="category">${options(l.category)}</select></label><button class="external space">Atualizar categoria</button></form><button class="center" data-do="review" data-n="${l.n}">Revisar em 3 dias</button>${l.hasPhoto ? `<img alt="Registro" src="/api/photo/${l.n}">` : ""}`,
+ <form id="edit${l.n}"><input type="hidden" name="n" value="${l.n}"><label>Categoria<select name="category">${options(l.category)}</select></label><button class="external space">Atualizar categoria</button></form>${l.credited && l.xp < XP && confirmed(l.source) ? `<button class="external space" data-do="confirmLog" data-n="${l.n}">Confirmar AC · +${XP - l.xp} XP</button>` : ""}<button class="center" data-do="review" data-n="${l.n}">Revisar em 3 dias</button>${l.hasPhoto ? `<img alt="Registro" src="/api/photo/${l.n}">` : ""}`,
         )
         .join(""),
     );
@@ -1386,14 +1415,14 @@ document.addEventListener("submit", async (e) => {
       dialog.close();
       toast("Agora abra o arquivo e salve na agenda!");
     } else if (f.id === "log") {
-      if (!photo && !(accepted && u.verified)) throw Error("Faltou a foto");
+      if (!photo && !(accepted && confirmed(accepted.site))) throw Error("Faltou a foto");
       const rank = () => u.board.findIndex((a) => a.me) + 1;
       const before = {
         rank: rank(),
         done: days.has(today),
         tour: u.tour,
         rating: u.rating,
-        xp: u.board.find((a) => a.me).all * 10,
+        xp: u.board.find((a) => a.me).xp,
       };
       b.textContent = "Enchendo o balão…";
       const updated = await api("log", {
@@ -1401,6 +1430,7 @@ document.addEventListener("submit", async (e) => {
         photo,
         attempt,
         submission: accepted?.id,
+        site: accepted?.site,
       });
       const log = updated.logs.find((l) => l.attempt === attempt);
       resetDraft();
@@ -1409,11 +1439,11 @@ document.addEventListener("submit", async (e) => {
       window.scrollTo(0, 0);
       if (opened?.title === log?.title) remember(null);
       photo = "";
-      const after = u.board.find((a) => a.me).all * 10;
+      const after = u.board.find((a) => a.me).xp;
       const points = u.rating - before.rating;
       const first = log?.credited && !before.done;
       if (!log?.credited) toast("Guardado no histórico · sem XP");
-      else if (!first) toast("Mais um balão! +10 XP" + (points > 0 ? " · Rating +" + points : ""));
+      else if (!first) toast("Mais um balão! +" + log.xp + " XP" + (points > 0 ? " · Rating +" + points : ""));
       else {
         modal(
           "",
@@ -1458,13 +1488,17 @@ document.addEventListener("submit", async (e) => {
       p = null;
       site = "Todos";
       picking = fresh();
-      const changed = user.handle !== u.handle;
+      const changed = user.handle !== u.handle,
+        moved = user.atHandle !== u.atHandle;
       update(user);
-      if (changed) {
+      if (changed || moved) {
         accepted = null;
         draft?.querySelector("#matches")?.replaceChildren();
       }
-      if (changed && user.handle && !user.verified)
+      if (
+        (changed && user.handle && !user.verified) ||
+        (moved && user.atHandle)
+      )
         modal("Configurações", settings());
       else dialog.close();
       toast("Perfil salvo!");

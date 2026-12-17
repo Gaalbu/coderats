@@ -19,7 +19,7 @@ O ACaí é um treino diário de programação competitiva. Resolva um problema, 
 - **Ranking** por dia, semana, mês ou ano, de pessoas e equipes
 - **Equipes** de até três, como na maratona
 - **Caderno** com tentativas e revisões agendadas
-- **Codeforces** vinculado, para registrar um aceite sem precisar de foto
+- **Codeforces e AtCoder** vinculados, para registrar um aceite sem precisar de foto
 - **Contests** do Codeforces e do AtCoder que vêm aí, com aviso de 15 minutos a 1 dia antes
 - **Lembrete** diário no app Android ou na agenda do celular
 
@@ -37,9 +37,10 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 <details>
 <summary><b>Registros e pontos</b></summary>
 
-- Uma solução do dia vale 10 XP. O primeiro registro do dia conta para a sequência.
+- Uma solução do dia vale 10 XP com o AC confirmado no Codeforces ou no AtCoder, e 5 XP com foto. O primeiro registro do dia conta para a sequência.
 - O problema pode vir por link, código ou nome, como `4A`, `ABC086 A` ou `beecrowd 1001`.
-- O registro pede uma foto, que fica privada. Ela é opcional quando a conta do Codeforces e o aceite foram confirmados. O app não confere se a foto mostra mesmo um aceite.
+- O registro pede uma foto, que fica privada. Ela é opcional quando a conta e o aceite foram confirmados. O app não confere se a foto mostra mesmo um aceite, por isso ela vale menos.
+- Um registro com foto pode ser confirmado depois, no Calendário, e ganha o XP que faltava. No AtCoder isso pode levar dias, porque os aceites vêm do AtCoder Problems.
 - Aceites antigos do Codeforces entram no calendário, mas não dão XP nem contam para a sequência ou o ranking.
 - Quem resolve com dica revisa em sete dias. Com editorial, em três. Tentativas e revisões não dão XP.
 
@@ -71,6 +72,7 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 - Informe seu usuário no Perfil para trazer rating e foto. O rating acompanha o do Codeforces, consultado a cada três horas de uso.
 - Também dá para definir o rating na mão. Ele sobe a cada acerto pela fórmula Elo: um problema do seu nível vale 12 pontos, os mais difíceis valem até 24 e os que ficam mais de 200 abaixo não valem. Dica, editorial e tentativas erradas diminuem o ganho. Ele nunca cai.
 - Para confirmar que a conta é sua, coloque o código gerado pelo app no First name ou Last name do Codeforces e valide em até 30 minutos. Depois pode desfazer.
+- No AtCoder, o código vai no campo Affiliation.
 - O app lista até 20 aceitos entre as últimas 100 submissões e confere cada um de novo ao registrar.
 
 </details>

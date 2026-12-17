@@ -9,6 +9,10 @@ const columns = {
     login: "TEXT",
     joined: "TEXT",
     verified: "TEXT",
+    atHandle: "TEXT",
+    atVerified: "TEXT",
+    atChallenge: "TEXT",
+    atExpires: "INTEGER",
     challenge: "TEXT",
     expiresAt: "INTEGER",
     secret: "TEXT",
@@ -19,6 +23,8 @@ const columns = {
     suspended: "INTEGER NOT NULL DEFAULT 0",
   },
   logs: {
+    // Full for a confirmed solution, half for a photo. Older ones keep it all.
+    xp: "INTEGER NOT NULL DEFAULT 10",
     method: "TEXT",
     reviewOn: "TEXT",
     recordedOn: "TEXT",
@@ -60,6 +66,7 @@ const finish = `
 UPDATE logs SET recordedOn=date WHERE recordedOn IS NULL;
 UPDATE sessions SET sid=lower(hex(randomblob(16))) WHERE sid IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS confirmed_profiles ON users(verified COLLATE NOCASE);
+CREATE UNIQUE INDEX IF NOT EXISTS confirmed_atcoder ON users(atVerified COLLATE NOCASE);
 CREATE UNIQUE INDEX IF NOT EXISTS confirmed_submissions ON logs(submission) WHERE verifiedBy IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS one_submission ON logs(id,submission);
 CREATE UNIQUE INDEX IF NOT EXISTS log_attempts ON logs(id,attempt);
@@ -128,7 +135,7 @@ export async function copy(from, to) {
   }
   await to
     .sql(
-      "UPDATE users SET challenge=NULL,expiresAt=NULL WHERE challenge IS NOT NULL",
+      "UPDATE users SET challenge=NULL,expiresAt=NULL,atChallenge=NULL,atExpires=NULL WHERE challenge IS NOT NULL OR atChallenge IS NOT NULL",
     )
     .run();
   return totals;
