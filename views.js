@@ -1,5 +1,5 @@
 ﻿import { methods, distance, PHOTO_XP } from "./training.js";
-import { rat, balloon, logo } from "./art.js";
+import { rat, portrait, balloon, logo } from "./art.js";
 import { categories, family } from "./classify.js";
 export const esc = (s) =>
   String(s)
@@ -26,7 +26,7 @@ export function auth(create) {
  <button class="primary">${create ? "Criar conta" : "Entrar"}</button></form>`;
 }
 export function avatar(a) {
-  return `<span class="avatar">${rat}${a.avatar ? `<img alt="" referrerpolicy="no-referrer" src="${esc(a.avatar)}">` : ""}</span>`;
+  return `<span class="avatar">${portrait}${a.avatar ? `<img alt="" referrerpolicy="no-referrer" src="${esc(a.avatar)}">` : ""}</span>`;
 }
 export const xp = (n) => n.toLocaleString("pt-BR") + " XP";
 const fire = (n) =>

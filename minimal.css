@@ -24,8 +24,7 @@
   font-size: 32px;
 }
 .entry .rat {
-  width: 38%;
-  max-width: 132px;
+  width: 144px;
   margin: 0;
 }
 .entry .fire {
@@ -34,7 +33,7 @@
   margin-top: 10px;
 }
 .entry .paw {
-  animation: type 0.55s steps(2, end) 5;
+  animation: type 0.55s steps(1) 5;
 }
 .fieldHead label,
 .fieldHead button {
@@ -254,9 +253,6 @@ summary {
   }
   .entry h1 {
     font-size: 29px;
-  }
-  .entry .rat {
-    width: 40%;
   }
   #log .upload {
     padding: 15px 0;

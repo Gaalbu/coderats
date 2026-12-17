@@ -72,9 +72,6 @@
   max-width: 155px;
   display: inline-block;
 }
-.scene .rat {
-  width: 50%;
-}
 #app .modes {
   margin: 0 0 13px;
 }
@@ -147,7 +144,7 @@
   opacity: 1;
 }
 .scene.typing .paw {
-  animation: type 0.5s steps(2, end) 8;
+  animation: type 0.5s steps(1) 8;
 }
 .scene.typing .thinking {
   animation: think 14s 1;
@@ -171,14 +168,19 @@
   animation: tear 2.8s 1;
 }
 .scene.lost .mouse {
-  animation: cheer 0.7s ease-out 1.6s 1;
+  animation: cheer 0.7s steps(1) 1.6s 1;
 }
 .scene.rest .blink {
-  transform: scaleY(0.2);
-  transform-origin: 56px 38px;
+  opacity: 0;
+}
+.shut {
+  opacity: 0;
+}
+.scene.rest .shut {
+  opacity: 1;
 }
 .reward .mouse {
-  animation: cheer 0.65s ease-out;
+  animation: cheer 0.65s steps(1);
 }
 .reward h2 {
   animation: pop 0.45s ease 0.25s;
@@ -200,9 +202,6 @@ body:has(dialog[open]) .scene * {
   outline-offset: 2px;
 }
 @media (max-width: 375px) {
-  .scene .rat {
-    width: 47%;
-  }
   .scene span {
     max-width: 142px;
     font-size: 13px;

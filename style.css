@@ -146,7 +146,7 @@ small svg {
   font-weight: 600;
 }
 .rat {
-  width: 55%;
+  width: 160px;
   height: auto;
   display: block;
   margin: auto;
@@ -468,9 +468,6 @@ dialog output {
   .tags {
     margin: 13px 0;
   }
-  .scene .rat {
-    max-height: 110px;
-  }
   .primary {
     min-height: 48px;
   }
@@ -499,7 +496,7 @@ dialog output {
 }
 .welcome .rat {
   position: absolute;
-  width: 41%;
+  width: calc(320px / 3 + 24px);
   right: 2%;
   bottom: 9%;
 }
@@ -565,7 +562,7 @@ select {
   flex: none !important;
 }
 .avatar .rat {
-  width: 95%;
+  width: 100%;
   height: auto;
 }
 .avatar img {

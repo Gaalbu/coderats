@@ -326,8 +326,7 @@ p.code {
   width: 100%;
 }
 .say .rat {
-  width: 41%;
-  max-width: 160px;
+  width: calc(400px / 3);
   flex: none;
   margin: 0;
 }
@@ -360,7 +359,7 @@ p.code {
   animation: arrive 0.3s ease-out;
 }
 .tip .rat {
-  width: 84px;
+  width: 80px;
 }
 .tip .bubble {
   font-size: 14px;
@@ -498,19 +497,23 @@ dialog.party[open] {
 }
 .party .stage {
   position: relative;
-  width: 210px;
+  width: 200px;
 }
 .party .stage .rat {
   width: 100%;
   margin: 0;
 }
-.party .mouse {
-  transform-origin: 50px 68px;
-}
 
 /* The rat lives in a burrow and gets cheese */
-.rat .cloud {
-  display: none;
+/* Widths are multiples of 40, or of 40/3 for phone screens, so each pixel of
+   the drawing covers the same number of pixels on screen. */
+.scene .rat {
+  width: calc(400px / 3 + 24px);
+}
+@media (min-width: 400px) {
+  .scene .rat {
+    width: 184px;
+  }
 }
 :is(.scene, .entry, .welcome) > .rat {
   background: var(--den);
@@ -541,7 +544,7 @@ header .logo {
   width: 20px;
 }
 .starry .rat {
-  width: 150px;
+  width: 160px;
   margin: 0 auto;
 }
 
@@ -928,7 +931,7 @@ dialog .danger {
 }
 #guide .rat {
   flex: none;
-  width: 52px;
+  width: calc(160px / 3);
 }
 #guide p {
   flex: 1;

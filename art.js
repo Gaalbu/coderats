@@ -1,39 +1,148 @@
-﻿// Colors come from theme.css so the same art works in both themes.
-const ink = "var(--rat)",
-  blue = "var(--rat-2)",
-  light = "var(--rat-3)";
-export const rat = `<svg class="rat" viewBox="0 0 108 76" fill="${ink}" shape-rendering="crispEdges" aria-hidden="true">
-<ellipse cx="55" cy="70" rx="49" ry="4" fill="var(--rat-floor)"/>
-<path class="cloud" fill="white" d="M1 22h6v-4h5v-5h11v5h4v4h6v4H1zM78 11h5V7h9v4h4v3h6v3H78z"/>
-<path fill="${blue}" d="M9 41h3v-4h2v4h3v2h-3v4h-2v-4H9zM71 21h4v-5h2v5h4v2h-4v4h-2v-4h-4zM32 5h2v2h-2zM99 32h3v3h-3zM6 31h2v2H6z"/>
-<g class="mouse"><path class="tail" d="M35 62H21V51h-3v-3H9v3H6v7h4v-6h7v13h4v2h16z"/>
-<path d="M28 69V55h3v-8h4v-8h-5v-3h-4V23h3v-4h4v-2h12v3h4v4h4v-8h3v-4h12v3h4v12h-3v4h-3v5h5v4h5v9h-4v5h-9v15z"/>
-<path fill="${light}" d="M56 24v-7h3v-2h7v2h3v9h-4v3h-3v-5z"/>
-<path fill="#fff" d="M31 65V55h3v-7h4V37h-6v-3h-3V24h3v-3h4v-1h8v3h3v5h4v-2h9v3h3v9h5v4h5v6h-4v3H56v4h-5v10z"/>
-<path fill="${light}" d="M33 26h3v-2h6v3h2v6H34v-2h-1zM31 65V55h3v-7h4V38h4v10h3v5h-4v8h5v4z"/>
-<g class="blink"><path d="M54 34h5v8h-5z"/><path fill="white" d="M55 35h2v2h-2z"/></g><path d="M70 40h7v6h-7zM59 47h6v2h-6zM43 42h7v2h-7zM40 46h8v2h-8z"/>
-<path fill="${blue}" d="M35 49h5v3h13v5H38v-2h-3zM34 55h4v7h-7v-4h3z"/>
-<g class="paw"><path d="M42 63v-6h4v-3h11v3h4v7h-4v3H42z"/>
-<path fill="white" d="M45 63v-5h4v-1h6v2h3v4z"/>
-</g><g class="feeling"><path fill="#377efa" d="M55 43h3v4h2v3h-7v-3h2z"/></g></g>
-<g class="watch"><circle cx="85" cy="16" r="12" fill="${blue}"/><circle cx="85" cy="16" r="10" fill="white"/><path d="M84 9h2v6h5v2h-7z"/></g><g class="thinking"><path fill="white" d="M76 3h19v3h3v15h-3v3H76v-3h-3V6h3zM71 24h4v4h-4z"/><path d="M81 7h10v7h-4v3h-3v-5h4v-2h-7zM84 19h3v3h-3z"/></g>
-<g class="laptop"><path d="M42 64h18v-6h2v-7h2v-7h2v-3h34v6h-2v7h-2v7h-2v6h-3v2H42z"/>
-<path fill="${blue}" d="M64 64v-5h2v-8h2v-7h28v3h-2v7h-2v7h-2v3z"/>
-<path fill="#fff" d="M75 52h3v2h-2v2h2v2h-3v-2h-2v-2h2zM82 52h3v2h2v2h-2v2h-3v-2h2v-2h-2z"/>
-</g><g class="puzzle" transform="translate(65 43)"><rect width="26" height="26" rx="2"/>${Array.from({ length: 9 }, (_, i) => `<rect class="tile t${i % 3}" x="${2 + (i % 3) * 8}" y="${2 + Math.floor(i / 3) * 8}" width="6" height="6" fill="#90bbff"/>`).join("")}</g>
-</svg>`;
-function sprite(rows, colors, cls) {
-  const cells = Object.entries(colors)
+// Colors come from theme.css so the same art works in both themes.
+const palette = {
+  "#": "var(--rat)",
+  b: "var(--rat-2)",
+  l: "var(--rat-3)",
+  f: "var(--rat-floor)",
+  w: "#fff",
+  p: "#ff7a90",
+  t: "#377efa",
+};
+// Draws rows of characters, one per pixel. Equal neighbors become one piece.
+const pixels = (rows, colors, left = 0, top = 0) =>
+  Object.entries(colors)
     .map(([key, color]) => {
       const d = rows
-        .flatMap((row, y) =>
-          [...row].map((c, x) => (c === key ? `M${x} ${y}h1v1h-1z` : "")),
-        )
+        .flatMap((row, y) => {
+          const runs = [];
+          for (let x = 0; x < row.length; x++) {
+            if (row[x] !== key) continue;
+            const from = x;
+            while (row[x + 1] === key) x++;
+            const n = x - from + 1;
+            runs.push(`M${left + from} ${top + y}h${n}v1h-${n}z`);
+          }
+          return runs;
+        })
         .join("");
-      return `<path fill="${color}" d="${d}"/>`;
+      return d && `<path fill="${color}" d="${d}"/>`;
     })
     .join("");
-  return `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${cells}</svg>`;
+// Pingo. Every part sits on one 40 x 28 grid: no pixel is bigger than another,
+// and the animations only move whole pixels.
+const part = (name, x, y, rows) =>
+  `<g class="${name}">${pixels(rows, palette, x, y)}</g>`;
+const floor = part("floor", 1, 25, [
+  "..ffffffffffffffffffffffffffffffffff..",
+  "ffffffffffffffffffffffffffffffffffffff",
+  "..ffffffffffffffffffffffffffffffffff..",
+]);
+const sparks = part("sparks", 1, 1, [
+  "",
+  ".................b...................",
+  "",
+  ".............................b.......",
+  ".............................b.......",
+  "...........................bbbbb.....",
+  ".............................b.......",
+  ".............................b.......",
+  "b....................................",
+  "",
+  "..................................b..",
+  "...b.................................",
+  "...b.................................",
+  ".bbbbb...............................",
+  "...b.................................",
+  "...b.................................",
+]);
+const tail = part("tail", 2, 17, [
+  ".###...",
+  "#...#..",
+  "....#..",
+  "....#..",
+  "....#..",
+  ".....#.",
+  "......#",
+]);
+const body = part("body", 8, 1, [
+  ".............####.......",
+  "............#wwww#......",
+  "....####...#wwllww#.....",
+  "...#wwww#..#wlllww#.....",
+  "..#wwllww###wlllww#.....",
+  ".#wwllllwwwwwwllww#.....",
+  ".#wwllllwwwwwwwww#......",
+  ".#wwwllwwwwwwwwwww#.....",
+  "..#wwwwwwwwwwwwwww#.....",
+  "...#wwwwwwwwwwwwwww#....",
+  "....#wwwwwwwwwwwwwww##..",
+  "....#wwwwwwwwwwwwwwpp#..",
+  "....#lwwwwwwwwwwwwww#...",
+  "....#llwwwwwwwwwww##....",
+  ".....#llwwwwwww###......",
+  "....##bbbbbbbbb#........",
+  "...#bbbbbbbbbbbb#.......",
+  "..#bbbbbbbbbbbbbb#......",
+  "..#bbbb#bbbbbbbbbb......",
+  ".#bbbbb#bbbbbbbbbb......",
+  ".#bbbbbb#########.......",
+  ".#lbbbbwwwww#...........",
+  ".#llbbwwwwwww#..........",
+  "..#############.........",
+]);
+const awake = part("blink", 21, 9, ["###", "#w#", "###", "###"]);
+const asleep = part("shut", 21, 10, ["#.#", ".#."]);
+const tear = part("feeling", 22, 13, [".t", "tt", "tt"]);
+const paw = part("paw", 23, 18, [".####.", "#wwww#", "#wwww#", ".####."]);
+const laptop = part("laptop", 22, 14, [
+  "....#############",
+  "....#bbbbbbbbbbb#",
+  "....#bbbbbbbbbbb#",
+  "....#bbbwbbbwbbb#",
+  "...#bbbwbbbbbwbb#",
+  "...#bbbbwbbbwbbb#",
+  "...#bbbbbbbbbbb#.",
+  "...#bbbbbbbbbbb#.",
+  "...#bbbbbbbbbbb#.",
+  "..#############..",
+  "###############..",
+]);
+const watch = part("watch", 28, 0, [
+  "...bbbbb...",
+  "..bwwwwwb..",
+  ".bwww#wwwb.",
+  "bwwww#wwwwb",
+  "bwwww#wwwwb",
+  "bwwww###wwb",
+  "bwwwwwwwwwb",
+  ".bwwwwwwwb.",
+  "..bwwwwwb..",
+  "...bbbbb...",
+]);
+const thinking = part("thinking", 27, 0, [
+  "..wwwwwwwww.",
+  ".wwwwwwwwwww",
+  ".wwww###wwww",
+  ".wwwwww#wwww",
+  ".wwwww##wwww",
+  ".wwwwwwwwwww",
+  ".wwwww#wwwww",
+  ".wwwwwwwwwww",
+  "..wwwwwwwww.",
+  ".w..........",
+]);
+const puzzle = `<g class="puzzle">${pixels(Array(10).fill("#".repeat(10)), palette, 27, 14)}${Array.from({ length: 9 }, (_, i) => `<rect class="tile t${i % 3}" x="${28 + (i % 3) * 3}" y="${15 + Math.floor(i / 3) * 3}" width="2" height="2" fill="#90bbff"/>`).join("")}</g>`;
+const mouse = `<g class="mouse">${tail}${body}${awake}${asleep}${paw}${tear}</g>`;
+const pingo = (view, art) =>
+  `<svg class="rat" viewBox="${view}" shape-rendering="crispEdges" aria-hidden="true">${art}</svg>`;
+export const rat = pingo(
+  "0 0 40 28",
+  floor + sparks + mouse + watch + thinking + laptop + puzzle,
+);
+// Small pictures only fit the face.
+export const portrait = pingo("7 -1 24 24", body + awake);
+function sprite(rows, colors, cls) {
+  return `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${pixels(rows, colors)}</svg>`;
 }
 // The rat looking out of a terminal: header and app icon.
 const face = [

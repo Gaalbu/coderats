@@ -95,7 +95,7 @@ import {
   Download,
   MessageCircle,
 } from "lucide";
-import { rat, balloon, logo } from "./art";
+import { rat, portrait, balloon, logo } from "./art";
 import { shift } from "./dates";
 import { choices } from "./problems";
 import {
@@ -563,7 +563,7 @@ function editProfile() {
   return `<form id="profile"><input type="hidden" name="picture" value="${u.picture}"><div class="pics">
  ${pick("own", `${icon("image-plus")}<img alt="" ${own ? `src="${esc(u.avatar)}"` : "hidden"}>`, own ? "Trocar foto" : "Sua foto", "label")}<input id="ownPhoto" type="file" accept="image/*"></label>
  ${u.handle ? pick("cf", u.cfPhoto ? `<img alt="" referrerpolicy="no-referrer" src="${esc(u.cfPhoto)}">` : icon("code-xml"), "Codeforces") + "</button>" : ""}
- ${pick("rat", rat, "Pingo")}</button></div>
+ ${pick("rat", portrait, "Pingo")}</button></div>
  <label>Nome<input required name="name" maxlength="24" value="${esc(u.name)}"></label>
  <label>Codeforces<input name="handle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.handle)}"></label>
  <label>AtCoder<input name="atHandle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.atHandle)}"></label>

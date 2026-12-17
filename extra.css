@@ -296,7 +296,7 @@ dialog .badge,
   margin: 10px;
 }
 .invite > .rat {
-  max-width: 116px;
+  width: 120px;
   margin: 4px auto;
 }
 #shareUrl {
@@ -393,49 +393,20 @@ dialog[open]::backdrop {
 }
 @keyframes type {
   50% {
-    transform: translate(2px, -3px);
+    transform: translateY(-1px);
   }
 }
-@keyframes tail {
-  50% {
-    transform: rotate(10deg);
-  }
-}
-@keyframes blink {
-  0%,
-  45%,
-  49%,
-  100% {
-    transform: scaleY(1);
-  }
-  47% {
-    transform: scaleY(0.1);
-  }
-}
-@keyframes jump {
-  0%,
-  78%,
-  86%,
-  100% {
-    transform: none;
-  }
-  80% {
-    transform: scale(1.04, 0.93);
-  }
-  83% {
-    transform: translateY(-10px);
-  }
-  85% {
-    transform: scale(1.08, 0.9);
-  }
-}
+/* Pingo moves in whole pixels: 1px here is one pixel of the drawing. */
 @keyframes cheer {
-  30% {
-    transform: translateY(-10px);
+  15%,
+  60% {
+    transform: translateY(-2px);
   }
-  65% {
-    transform: scale(1.04, 0.94);
-    transform-origin: bottom;
+  30% {
+    transform: translateY(-4px);
+  }
+  75% {
+    transform: none;
   }
 }
 @keyframes think {
@@ -444,7 +415,7 @@ dialog[open]::backdrop {
   39%,
   100% {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(1px);
   }
   24%,
   37% {
@@ -453,47 +424,23 @@ dialog[open]::backdrop {
   }
 }
 @keyframes tear {
-  0%,
-  40%,
-  46%,
-  52%,
-  100% {
+  0% {
     opacity: 0;
-    transform: none;
   }
-  41%,
-  47% {
+  40% {
     opacity: 1;
     transform: none;
   }
-  45%,
-  51% {
+  42% {
     opacity: 1;
-    transform: translateY(10px);
+    transform: translateY(1px);
   }
-}
-@keyframes hideNote {
-  0%,
-  53%,
-  83%,
-  100% {
+  44% {
     opacity: 1;
+    transform: translateY(3px);
   }
-  55%,
-  81% {
+  46% {
     opacity: 0;
-  }
-}
-@keyframes solve {
-  0%,
-  54%,
-  82%,
-  100% {
-    opacity: 0;
-  }
-  56%,
-  80% {
-    opacity: 1;
   }
 }
 @keyframes colors {
