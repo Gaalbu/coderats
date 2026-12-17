@@ -516,6 +516,8 @@ dialog.party[open] {
   }
 }
 :is(.scene, .entry, .welcome) > .rat {
+  /* Balloons and thoughts may leave the burrow, never be cut by it. */
+  overflow: visible;
   background: var(--den);
   border-radius: 999px 999px 0 0;
   padding: 10px 12px 0;

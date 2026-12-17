@@ -7,6 +7,10 @@ const palette = {
   w: "#fff",
   p: "#ff7a90",
   t: "#377efa",
+  a: "var(--accent)",
+  r: "#f4515c",
+  y: "#ffb52e",
+  s: "var(--balloon-string)",
 };
 // Draws rows of characters, one per pixel. Equal neighbors become one piece.
 const pixels = (rows, colors, left = 0, top = 0) =>
@@ -62,7 +66,7 @@ const tail = part("tail", 2, 17, [
   "....#..",
   "....#..",
   ".....#.",
-  "......#",
+  "......##",
 ]);
 const body = part("body", 8, 1, [
   ".............####.......",
@@ -77,23 +81,24 @@ const body = part("body", 8, 1, [
   "...#wwwwwwwwwwwwwww#....",
   "....#wwwwwwwwwwwwwww##..",
   "....#wwwwwwwwwwwwwwpp#..",
-  "....#lwwwwwwwwwwwwww#...",
+  "....#lw###wwwwwwwwww#...",
   "....#llwwwwwwwwwww##....",
-  ".....#llwwwwwww###......",
-  "....##bbbbbbbbb#........",
-  "...#bbbbbbbbbbbb#.......",
-  "..#bbbbbbbbbbbbbb#......",
-  "..#bbbb#bbbbbbbbbb......",
-  ".#bbbbb#bbbbbbbbbb......",
-  ".#bbbbbb#########.......",
-  ".#lbbbbwwwww#...........",
-  ".#llbbwwwwwww#..........",
-  "..#############.........",
+  "....#l###wwwww#####.....",
+  "....#lbbllwwww#####.....",
+  "...#lbbbllwww######.....",
+  "...#lbbbbbbbb######.....",
+  "..#llbbbbb#########.....",
+  "..#lbbbb###########.....",
+  "..#bbbbllw#########.....",
+  "..#bbblllw#########.....",
+  "..#lllllll#########.....",
+  "..#################.....",
 ]);
 const awake = part("blink", 21, 9, ["###", "#w#", "###", "###"]);
-const asleep = part("shut", 21, 10, ["#.#", ".#."]);
+const asleep = part("shut", 21, 10, [".#.", "#.#"]);
 const tear = part("feeling", 22, 13, [".t", "tt", "tt"]);
-const paw = part("paw", 23, 18, [".####.", "#wwww#", "#wwww#", ".####."]);
+// The dark behind it is the keyboard, so it needs no outline of its own.
+const paw = part("paw", 19, 20, [".www.", "wwwww", "wwwww"]);
 const laptop = part("laptop", 22, 14, [
   "....#############",
   "....#bbbbbbbbbbb#",
@@ -107,40 +112,41 @@ const laptop = part("laptop", 22, 14, [
   "..#############..",
   "###############..",
 ]);
-const watch = part("watch", 28, 0, [
-  "...bbbbb...",
-  "..bwwwwwb..",
-  ".bwww#wwwb.",
-  "bwwww#wwwwb",
-  "bwwww#wwwwb",
-  "bwwww###wwb",
-  "bwwwwwwwwwb",
-  ".bwwwwwwwb.",
-  "..bwwwwwb..",
-  "...bbbbb...",
-]);
-const thinking = part("thinking", 27, 0, [
-  "..wwwwwwwww.",
-  ".wwwwwwwwwww",
-  ".wwww###wwww",
-  ".wwwwww#wwww",
-  ".wwwww##wwww",
-  ".wwwwwwwwwww",
-  ".wwwww#wwwww",
-  ".wwwwwwwwwww",
-  "..wwwwwwwww.",
-  ".w..........",
-]);
-const puzzle = `<g class="puzzle">${pixels(Array(10).fill("#".repeat(10)), palette, 27, 14)}${Array.from({ length: 9 }, (_, i) => `<rect class="tile t${i % 3}" x="${28 + (i % 3) * 3}" y="${15 + Math.floor(i / 3) * 3}" width="2" height="2" fill="#90bbff"/>`).join("")}</g>`;
+const bubble = (name, rows) =>
+  part(name, 28, 4, [
+    ".wwwwwww.",
+    ...rows.map((row) => "ww" + row.replaceAll(".", "w") + "ww"),
+    ".wwwwwww.",
+    ".w.......",
+  ]);
+const thoughts =
+  bubble("dots", [".....", ".....", "#.#.#", ".....", "....."]) +
+  bubble("ask", [".###.", "...#.", "..##.", ".....", "..#.."]) +
+  bubble("shout", ["..#..", "..#..", "..#..", ".....", "..#.."]) +
+  part("marks", 3, 6, ["aaa..a", "..a..a", ".aa..a", "......", ".a...a"]);
+const party = (color, x, y) =>
+  part("float", x, y, [
+    "..###..",
+    ".#ooo#.",
+    "#owooo#",
+    "#ooooo#",
+    "#ooooo#",
+    ".#ooo#.",
+    "..###..",
+    "...s...",
+    "..s....",
+    "...s...",
+  ].map((row) => row.replaceAll("o", color)));
+const balloons = `<g class="balloons">${party("r", 2, 5)}${party("y", 27, 1)}${party("t", 32, 5)}</g>`;
 const mouse = `<g class="mouse">${tail}${body}${awake}${asleep}${paw}${tear}</g>`;
 const pingo = (view, art) =>
   `<svg class="rat" viewBox="${view}" shape-rendering="crispEdges" aria-hidden="true">${art}</svg>`;
 export const rat = pingo(
   "0 0 40 28",
-  floor + sparks + mouse + watch + thinking + laptop + puzzle,
+  floor + sparks + balloons + mouse + thoughts + laptop,
 );
 // Small pictures only fit the face.
-export const portrait = pingo("7 -1 24 24", body + awake);
+export const portrait = pingo("7 -2 22 22", body + awake);
 function sprite(rows, colors, cls) {
   return `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${pixels(rows, colors)}</svg>`;
 }

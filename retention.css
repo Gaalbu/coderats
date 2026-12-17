@@ -137,32 +137,59 @@
   color: var(--flame);
   fill: var(--flame-fill);
 }
-.watch {
+/* Pingo's day: typing, then thinking, then running out of time. The still
+   picture of each moment also works with animations turned off. */
+.balloons,
+.dots,
+.ask,
+.shout,
+.marks,
+.shut,
+.feeling {
   opacity: 0;
-}
-.scene.clock .watch {
-  opacity: 1;
 }
 .scene.typing .paw {
-  animation: type 0.5s steps(1) 8;
+  animation: type 0.5s steps(1) infinite;
 }
-.scene.typing .thinking {
-  animation: think 14s 1;
+.scene.think .paw {
+  animation-duration: 0.3s;
 }
-.scene.cube .puzzle {
-  opacity: 1;
+.scene.hurry .paw {
+  animation-duration: 0.16s;
 }
-.scene.cube .laptop {
+.scene:is(.muse, .think, .hurry, .rest) .sparks {
   opacity: 0;
 }
-.scene.cube .tile {
-  animation: colors 4s steps(1) 1;
+.scene.muse .dots,
+.scene.think .ask,
+.scene.hurry :is(.shout, .marks) {
+  opacity: 1;
 }
-.scene.cube .t1 {
-  animation-delay: 0.2s;
+.scene.muse .dots {
+  animation: show 6s steps(1) infinite;
 }
-.scene.cube .t2 {
-  animation-delay: 0.4s;
+.scene.think .ask {
+  animation: show 5s steps(1) infinite;
+}
+.scene.think .dots {
+  animation: show 5s steps(1) -2.5s infinite;
+}
+.scene.hurry .shout {
+  animation: show 1.6s steps(1) infinite;
+}
+.scene.hurry .ask {
+  animation: show 1.6s steps(1) -0.8s infinite;
+}
+.scene.hurry .marks {
+  animation: show 0.8s steps(1) infinite;
+}
+@keyframes show {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
 }
 .scene.lost .feeling {
   animation: tear 2.8s 1;
@@ -173,11 +200,22 @@
 .scene.rest .blink {
   opacity: 0;
 }
-.shut {
-  opacity: 0;
-}
-.scene.rest .shut {
+.scene.rest :is(.shut, .balloons) {
   opacity: 1;
+}
+.scene.rest .float {
+  animation: bob 2.4s steps(1) infinite;
+}
+.scene.rest .float:nth-child(2) {
+  animation-delay: -0.8s;
+}
+.scene.rest .float:nth-child(3) {
+  animation-delay: -1.6s;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(1px);
+  }
 }
 .reward .mouse {
   animation: cheer 0.65s steps(1);

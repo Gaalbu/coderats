@@ -264,15 +264,29 @@ function restore() {
       opened = pool.find((q) => q.title === saved.title);
   } catch {}
 }
-function state() {
-  if (days.has(today)) return "done";
-  const hour = Number(
+const hourNow = () =>
+  Number(
     new Date().toLocaleTimeString("en-GB", {
       hour: "2-digit",
       hourCycle: "h23",
       timeZone: "America/Sao_Paulo",
     }),
   );
+// Pingo gets more worried as the day ends without a solution.
+function mood() {
+  if (days.has(today)) return "rest";
+  const hour = hourNow();
+  return hour >= 20
+    ? "typing hurry"
+    : hour >= 17
+      ? "typing think"
+      : hour >= 12
+        ? "typing muse"
+        : "typing";
+}
+function state() {
+  if (days.has(today)) return "done";
+  const hour = hourNow();
   if (count && hour >= 20) return "risk";
   if (u.habit.protectedDays.includes(shift(today, -1))) return "safe";
   return "pending";
@@ -298,18 +312,8 @@ function scene() {
           ])
         : "Bora pro primeiro?",
   }[st];
-  const mood =
-    st === "done"
-      ? "rest"
-      : st === "risk"
-        ? "clock"
-        : opened
-          ? "cube"
-          : lost
-            ? "lost"
-            : "typing";
   const shield = h.balance || h.active >= 7;
-  return `<div class="scene ${st} ${mood} ${!count ? "zero" : ""}"><div><h1>${count}<small>${icon(st === "safe" ? "shield-check" : st === "risk" ? "clock" : "flame")}${plural(count)}</small></h1><span>${text}</span></div>${rat}</div>
+  return `<div class="scene ${st} ${mood()} ${lost && st === "pending" ? "lost" : ""} ${!count ? "zero" : ""}" data-mood="${mood()}"><div><h1>${count}<small>${icon(st === "safe" ? "shield-check" : st === "risk" ? "clock" : "flame")}${plural(count)}</small></h1><span>${text}</span></div>${rat}</div>
  ${h.active ? `<div class="progressLine"><span>Recorde · ${h.best}</span>${shield ? `<button data-do="shields" aria-label="${h.balance} de 2 escudos">${icon("shield-check").repeat(h.balance) || icon("shield-check") + " 0"}</button>` : ""}</div>` : ""}`;
 }
 const colorOf = (d) =>
@@ -1252,11 +1256,6 @@ async function action(a, b) {
   }
   if (a === "open") {
     remember(p);
-    const sceneNode = document.querySelector(".scene");
-    if (sceneNode && !sceneNode.matches(".risk,.done")) {
-      sceneNode.classList.remove("typing", "lost");
-      sceneNode.classList.add("cube");
-    }
     track("open", p.title);
     // Let the link open before the buttons swap places.
     setTimeout(() => u && page === 0 && render(), 400);
@@ -1794,6 +1793,7 @@ setInterval(() => {
       api("me")
         .then(update)
         .catch(() => {});
-    else if (page === 0 && !$(".scene")?.classList.contains(state())) render();
+    else if (page === 0 && ($(".scene")?.dataset.mood !== mood() ||
+        !$(".scene").classList.contains(state()))) render();
   }
 }, 60000).unref?.();

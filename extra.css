@@ -346,11 +346,6 @@ main.enter + nav .active svg {
 dialog[open]::backdrop {
   animation: fade 0.2s ease;
 }
-.thinking,
-.puzzle,
-.feeling {
-  opacity: 0;
-}
 @keyframes arrive {
   from {
     opacity: 0;
@@ -409,20 +404,6 @@ dialog[open]::backdrop {
     transform: none;
   }
 }
-@keyframes think {
-  0%,
-  22%,
-  39%,
-  100% {
-    opacity: 0;
-    transform: translateY(1px);
-  }
-  24%,
-  37% {
-    opacity: 1;
-    transform: none;
-  }
-}
 @keyframes tear {
   0% {
     opacity: 0;
@@ -441,25 +422,6 @@ dialog[open]::backdrop {
   }
   46% {
     opacity: 0;
-  }
-}
-@keyframes colors {
-  0%,
-  55% {
-    fill: #fff;
-  }
-  59% {
-    fill: #2467df;
-  }
-  64% {
-    fill: #9fc7ff;
-  }
-  69% {
-    fill: #fff;
-  }
-  74%,
-  100% {
-    fill: #6096fa;
   }
 }
 @media (prefers-reduced-motion: reduce) {
