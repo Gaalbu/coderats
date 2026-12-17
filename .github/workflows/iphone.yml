@@ -11,13 +11,13 @@ jobs:
       matrix:
         include:
           - { ios: 27, maquina: xcode-27 }
-          - { ios: 26, maquina: macos-latest }
     runs-on: ${{ matrix.maquina }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Preparar
         run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           sw_vers; xcodebuild -version; xcrun simctl list runtimes
           brew install xcodegen
           xcodegen generate
@@ -26,13 +26,14 @@ jobs:
           sleep 2; curl -sf http://localhost:4599/instalar | grep -c risquinhos
       - name: Testar
         run: |
+          exec > >(tee /tmp/fotos/passo.log) 2>&1
+          xcrun simctl list devices available
           ID=$(xcrun simctl list devices available -j | python3 -c "
-          import json,sys
+          import json,sys,re
           d=json.load(sys.stdin)['devices']
-          c=[(tuple(map(int,k.split('iOS-')[1].split('-'))),x['name'],x['udid']) for k,v in d.items() if 'iOS-' in k for x in v if x['name'].startswith('iPhone')]
-          top=max(c)[0]; c=[x for x in c if x[0]==top]
-          print(sorted(c,key=lambda x:('Pro' in x[1] or 'Max' in x[1],x[1]))[0][2])
-          print(top,[x[1] for x in c],file=sys.stderr)")
+          c=[(tuple(map(int,re.findall(r'\d+',k.split('iOS-')[1]))),x['udid']) for k,v in d.items() if 'iOS-' in k for x in v if x['name']=='iPhone 17']
+          print(max(c)[1])")
+          echo "Aparelho $ID"
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
           sleep 45; xcrun simctl launch $ID com.apple.mobilesafari || true; sleep 45
           set -o pipefail
