@@ -27,16 +27,17 @@ const extra = [
 export const ours = "ACaí";
 export function choices(user, site, remote = [], added = []) {
   const done = new Set(user.logs.map((l) => l.title.toLowerCase()));
+  const past = user.past || new Set();
   const seen = new Set();
   const official = new Map(remote.map((row) => [row[2] + row[3], row[5]]));
   const items = [];
-  for (const [s, name, r, c, i, tag, tags, link] of [
+  for (const [s, name, r, c, i, tag, tags, solved, link] of [
     ...local.map((p) => ["Codeforces", ...p]),
     ...extra,
     ...remote.map((p) => ["Codeforces", ...p]),
     ...atcoder.map((p) => ["AtCoder", ...p]),
     ...beecrowd.map(([name, r, c, tag]) => ["beecrowd", name, r, c, "", tag]),
-    ...added.map((q) => [ours, q.name, q.level, q.n, "", q.category, null, q.url]),
+    ...added.map((q) => [ours, q.name, q.level, q.n, "", q.category, null, 0, q.url]),
   ]) {
     if (site !== "Todos" && s !== site) continue;
     const id =
@@ -44,6 +45,7 @@ export function choices(user, site, remote = [], added = []) {
     const title = s + " " + id + " · " + name;
     if (seen.has(title) || done.has(title.toLowerCase())) continue;
     seen.add(title);
+    if (s === "Codeforces" && past.has(id)) continue;
     const url = link
       ? link
       : s === "Codeforces"
@@ -60,6 +62,7 @@ export function choices(user, site, remote = [], added = []) {
       url,
       tag: tag || "Outros",
       tags: (s === "Codeforces" && official.get(id)) || tags || (tag ? [tag] : []),
+      solved: solved || 0,
       distance: Math.abs(r - user.rating),
     });
   }

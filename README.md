@@ -16,6 +16,7 @@ O ACaí é um treino diário de programação competitiva. Resolva um problema, 
 
 - **Desafio do dia** perto do seu rating, com problemas do Codeforces, AtCoder e beecrowd
 - **Questões da galera**, de qualquer site, sugeridas no app e aprovadas no painel
+- **Trilha** por assunto, com problemas em ordem de dificuldade e o que você já fez no Codeforces
 - **Sequência** com escudos que seguram um dia de folga
 - **Ranking** por dia, semana, mês ou ano, de pessoas e equipes
 - **Equipes** de até três, como na maratona
@@ -44,6 +45,18 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 - Um registro com foto pode ser confirmado depois, no Calendário, e ganha o XP que faltava. No AtCoder isso pode levar dias, porque os aceites vêm do AtCoder Problems.
 - Aceites antigos do Codeforces entram no calendário, mas não dão XP nem contam para a sequência ou o ranking.
 - Quem resolve com dica revisa em sete dias. Com editorial, em três. Tentativas e revisões não dão XP.
+
+</details>
+
+<details>
+<summary><b>Trilha</b></summary>
+
+- Cada assunto tem níveis de 100 em 100. Três problemas resolvidos em um nível abrem o próximo.
+- Contam os registros do app e os aceitos antigos do Codeforces da conta no Perfil, consultados a cada seis horas. O que foi feito com editorial não conta.
+- Quem já tem rating começa até 300 pontos abaixo dele, e não do zero.
+- Os problemas são do Codeforces. Entre os do mesmo nível, vem primeiro o mais resolvido e com menos assuntos misturados.
+- Quem define o rating na mão recebe uma sugestão quando já resolveu 30 problemas: o nível do 30º mais difícil, menos 200. É uma aproximação, e só muda se a pessoa aceitar.
+- O que já foi resolvido no Codeforces sai das sugestões.
 
 </details>
 

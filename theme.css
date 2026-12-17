@@ -873,3 +873,38 @@ dialog .danger {
   flex-basis: 30%;
   min-height: 38px;
 }
+#trail h3 {
+  margin: 20px 0 4px;
+}
+.pick .steps {
+  display: flex;
+  flex: none;
+  width: auto;
+  gap: 4px;
+}
+.steps i {
+  flex: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--soft);
+}
+.steps .on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.guess {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+}
+.guess p {
+  margin: 0 0 12px;
+}
+#trail .line {
+  overflow-wrap: normal;
+}

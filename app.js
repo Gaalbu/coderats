@@ -14,6 +14,7 @@ import { checkName, picture } from "./moderation.js";
 import { reminder, contestEvent } from "./reminder.js";
 import { contests } from "./contests.js";
 import { questions } from "./questions.js";
+import { history } from "./history.js";
 import { problemIndex, handleOf, categories, tags } from "./classify.js";
 import { httpsOrigin } from "./access.js";
 import { mark } from "./operations.js";
@@ -56,6 +57,7 @@ export function createApp(db, { origin: appOrigin, port }) {
   }
   const upcoming = contests(cf);
   const extra = questions(db);
+  const past = history(db, cf);
   let added = [],
     checked = 0;
   // The panel is another program, so its changes are looked up now and then.
@@ -71,7 +73,13 @@ export function createApp(db, { origin: appOrigin, port }) {
     if (Date.now() < expires) return;
     if (!loading)
       loading = cf("problemset.problems")
-        .then(({ problems }) => {
+        .then(({ problems, problemStatistics = [] }) => {
+          const solved = new Map(
+            problemStatistics.map((p) => [
+              p.contestId + p.index,
+              p.solvedCount,
+            ]),
+          );
           const all = problems
             .filter((p) => p.contestId)
             .map((p) => {
@@ -83,6 +91,7 @@ export function createApp(db, { origin: appOrigin, port }) {
                 p.index,
                 labels[0] || "Outros",
                 labels,
+                solved.get(p.contestId + p.index) || 0,
               ];
             });
           lookup = problemIndex(all, added);
@@ -417,7 +426,7 @@ export function createApp(db, { origin: appOrigin, port }) {
         ["localhost:" + port, "127.0.0.1:" + port].includes(req.headers.host);
       let b = {};
       if (
-        !["me", "catalog", "recent", "reminder", "contests", "questions"].includes(route) &&
+        !["me", "catalog", "recent", "reminder", "contests", "questions", "history"].includes(route) &&
         !route.startsWith("avatar/") &&
         !route.startsWith("photo/") &&
         !route.startsWith("badge/")
@@ -496,6 +505,7 @@ export function createApp(db, { origin: appOrigin, port }) {
         await refreshAdded();
         return json(added);
       }
+      if (route === "history") return json(await past(user));
       if (route === "suggest") {
         const found = lookup(String(b.url || ""));
         check(
@@ -578,6 +588,14 @@ export function createApp(db, { origin: appOrigin, port }) {
           await sql("UPDATE users SET rating=?,ratingFrom='own' WHERE id=?").run(rating, id);
         }
         await sql("UPDATE users SET tour=? WHERE id=?").run(b.step, id);
+      } else if (route === "rating") {
+        check(
+          Number.isInteger(b.rating) && b.rating >= 0 && b.rating <= 5000,
+          "O rating vai de 0 a 5000",
+        );
+        await sql(
+          "UPDATE users SET rating=?,ratingFrom='own' WHERE id=?",
+        ).run(b.rating, id);
       } else if (route === "review") {
         const saved = await sql(
           "UPDATE logs SET reviewOn=? WHERE id=? AND rowid=?",

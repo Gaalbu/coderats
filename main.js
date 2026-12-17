@@ -148,6 +148,17 @@ import {
   options,
 } from "./views.js";
 import { problemIndex, family } from "./classify.js";
+import {
+  better,
+  climbed,
+  estimate,
+  nextStep,
+  problemFor,
+  shortcut,
+  solved,
+  trail,
+  trailPage,
+} from "./trail.js";
 let section = 1,
   lookup = problemIndex(),
   photoVersion = 0;
@@ -169,6 +180,8 @@ let u,
   remote = [],
   // Questions the administrator approved.
   added = [],
+  // Solved on Codeforces before today.
+  past = new Set(),
   upcoming = [],
   page = 5,
   photo = "",
@@ -409,6 +422,20 @@ async function api(route, body) {
   if (!res.ok) throw Error(data.error);
   return data;
 }
+const available = () => choices({ ...u, past }, "Todos", remote, added);
+const steps = (rating = u.rating) =>
+  trail(solved(u.logs, past, remote), remote, rating);
+// Offered only when the rating is not the official one.
+function guess() {
+  const level = estimate(solved(u.logs, past, remote));
+  return u.ratingFrom === "own" && level >= u.rating + 100
+    ? better(level, u.rating)
+    : "";
+}
+const openTrail = () => {
+  const all = steps();
+  modal("Trilha", trailPage(all, nextStep(all), guess(), u.handle));
+};
 function update(user) {
   if (today && today !== user.today) {
     remember(null);
@@ -422,7 +449,7 @@ function update(user) {
   days = new Set(u.logs.filter((l) => l.credited).map((l) => l.date));
   count = u.habit.count;
   if (opened && u.logs.some((l) => l.title === opened.title)) remember(null);
-  pool = choices(u, "Todos", remote, added);
+  pool = available();
   if (!opened) restore();
   syncReminder(u.login, today, days.has(today)).catch(() => {});
   p =
@@ -455,6 +482,7 @@ function home() {
  <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
      : "<p>Zerou a lista! Respeito</p>"
  }
+ ${shortcut(nextStep(steps()), guess())}
  ${nextContest(upcoming)}
 `;
 }
@@ -490,7 +518,7 @@ function profile() {
    u.board.find((a) => a.me),
    true,
  )}
- <section class="profileMenu">${menuItem("1", "Calendário", "calendar-days")}${menuItem("study", "Caderno", "code-xml")}${menuItem("week", "Resumo semanal", "chart-no-axes-column")}${menuItem("titles", "Conquistas", "trophy")}</section>`;
+ <section class="profileMenu">${menuItem("1", "Calendário", "calendar-days")}${menuItem("trail", "Trilha", "chart-no-axes-column")}${menuItem("study", "Caderno", "code-xml")}${menuItem("week", "Resumo semanal", "calendar-clock")}${menuItem("titles", "Conquistas", "trophy")}</section>`;
 }
 const installable =
   !native &&
@@ -589,6 +617,19 @@ async function loadContests() {
   } catch {}
   if (u && page === 0 && !dialog.open) render();
 }
+async function loadPast() {
+  const { login, handle } = u;
+  const codes = handle ? await api("history").catch(() => null) : [];
+  if (!Array.isArray(codes) || u?.login !== login || u.handle !== handle)
+    return;
+  past = new Set(codes);
+  pool = available();
+  // Something solved long ago is not a challenge anymore.
+  if (p && p.title !== opened?.title && !pool.some((q) => q.title === p.title))
+    p = suggest(mode);
+  if ($("#trail")) openTrail();
+  if (page === 0 && !u.tour && !dialog.open) render();
+}
 async function openAgenda() {
   modal(
     "Próximos contests",
@@ -617,7 +658,7 @@ function showPicks() {
   $("#picks").innerHTML = results(picks(), picking, p?.title);
 }
 function openPicker() {
-  pool = choices(u, "Todos", remote, added);
+  pool = available();
   const { site, level, tag } = picking;
   const here = pool.filter((q) => site === "Todos" || q.s === site);
   // A filter whose last problem was solved would stay on without showing.
@@ -920,6 +961,22 @@ async function action(a, b) {
   }
   if (a === "suggestQuestion")
     return modal("Sugerir questão", suggestion());
+  if (a === "trail") return openTrail();
+  if (a === "useGuess") {
+    const user = await api("rating", { rating: Number(b.dataset.level) });
+    p = null;
+    chosen = false;
+    update(user);
+    openTrail();
+    return toast("Rating ajustado! Dá pra mudar no perfil");
+  }
+  if (a === "climb") {
+    const step = steps().find((s) => s.name === b.dataset.name);
+    const q = problemFor(pool, step);
+    if (!q) return toast("Zerou esse assunto! Respeito");
+    choose(q);
+    return changePage(0);
+  }
   if (a === "contests") return openAgenda();
   if (a === "contestLead")
     return setContests(relead(saved(u.login), Number(b.dataset.m)));
@@ -1408,6 +1465,7 @@ document.addEventListener("submit", async (e) => {
         afterClose = welcome;
       } else welcome();
       loadCatalog();
+      loadPast();
       loadContests();
       window.scrollTo(0, 0);
     } else if (f.id.startsWith("edit")) {
@@ -1440,6 +1498,7 @@ document.addEventListener("submit", async (e) => {
         xp: u.board.find((a) => a.me).xp,
       };
       b.textContent = "Enchendo o balão…";
+      const ladder = steps();
       const updated = await api("log", {
         ...data,
         photo,
@@ -1489,6 +1548,9 @@ document.addEventListener("submit", async (e) => {
         requestAnimationFrame(tick);
       }
       if (first && page === 0) $(".now")?.classList.add("earned");
+      // The rating may have moved too, and that alone climbs nothing.
+      const up = climbed(ladder, steps(before.rating));
+      if (up) toast("Subiu de nível! " + up.name + " agora é " + up.level);
     } else if (f.id === "password") {
       update(await api("password", data));
       dialog.close();
@@ -1506,6 +1568,10 @@ document.addEventListener("submit", async (e) => {
       const changed = user.handle !== u.handle,
         moved = user.atHandle !== u.atHandle;
       update(user);
+      if (changed) {
+        past = new Set();
+        loadPast();
+      }
       if (changed || moved) {
         accepted = null;
         draft?.querySelector("#matches")?.replaceChildren();
@@ -1537,6 +1603,7 @@ function showAuth(create) {
   icons();
 }
 function signOut() {
+  past = new Set();
   syncReminder("").catch(() => {});
   syncContests([]).catch(() => {});
   u = null;
@@ -1585,14 +1652,14 @@ async function loadCatalog() {
     lookup = problemIndex(all || [], added);
     // The approved questions still work while Codeforces is down.
     if (!all) {
-      if (u) pool = choices(u, "Todos", remote, added);
+      if (u) pool = available();
       throw Error();
     }
     remote = all.filter(
       ([, r, , , , labels]) => r && !labels.includes("Interativo"),
     );
     if (!u) return;
-    pool = choices(u, "Todos", remote, added);
+    pool = available();
     if ($("#log")?.isConnected && !$("#log").elements.category.dataset.manual)
       infer();
     if (!opened) {
@@ -1628,6 +1695,7 @@ async function init() {
     update(await api("me"));
     welcome();
     loadCatalog();
+    loadPast();
     loadContests();
   } catch (e) {
     if (e.message === "Entre na sua conta") showAuth(true);
