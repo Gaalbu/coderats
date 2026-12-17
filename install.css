@@ -9,7 +9,10 @@ body {
   padding: 24px max(20px, env(safe-area-inset-left));
   background: var(--page);
   color: var(--ink);
-  font: 400 17px/1.45 "Instrument Sans", system-ui, sans-serif;
+  font:
+    400 17px/1.45 "Instrument Sans",
+    system-ui,
+    sans-serif;
 }
 main {
   width: 100%;
@@ -110,12 +113,186 @@ svg {
 .hint {
   font-size: 15px;
 }
-#safari button {
-  padding: 8px 14px;
-  border: 2px solid var(--border);
-  border-radius: 10px;
+#safari {
+  display: grid;
+  gap: 14px;
+}
+/* Drawings of the real Safari screens, with the button to tap lit up. */
+main,
+#ios,
+#steps {
+  grid-template-columns: minmax(0, 1fr);
+}
+#steps li {
+  flex-wrap: wrap;
+  padding: 14px;
+}
+#steps li > span {
+  flex: 1;
+}
+.mock {
+  flex-basis: 100%;
+  min-width: 0;
+  border-radius: 16px;
+  background: var(--page);
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.2;
+}
+.mock svg {
+  width: 20px;
+  margin: 0;
+  stroke: currentColor;
+}
+.mock i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+.mock .here {
+  color: var(--on-fill);
+  background: var(--fill);
+  font-weight: 700;
+  animation: tap 1.6s ease-in-out infinite;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+}
+.bar > i:not(.here),
+.url,
+.actions i,
+.top i {
+  background: var(--surface);
+}
+.bar.flat > i:not(.here) {
   background: none;
+}
+.url {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 10px;
+  border-radius: 19px;
+}
+.url span {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.url > svg {
+  flex: none;
+  width: 16px;
+}
+.dots svg {
+  stroke-width: 4;
+}
+.list {
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+}
+.list div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+}
+.actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 12px 6px;
+  font-size: 12px;
+  text-align: center;
+}
+.actions div {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+}
+.actions i {
+  width: 46px;
+  height: 46px;
+}
+.actions .here {
   color: var(--accent);
+  background: none;
+  animation: none;
+}
+.actions .here i {
+  color: var(--on-fill);
+  background: var(--fill);
+  animation: tap 1.6s ease-in-out infinite;
+}
+.top,
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+}
+.top span {
+  white-space: nowrap;
+}
+.top b {
+  padding: 10px 14px;
+  border-radius: 20px;
+}
+.toggle {
+  margin: 0 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.toggle i {
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 13px;
+  background: #34c759;
+  justify-items: end;
+}
+.toggle i::after {
+  content: "";
+  width: 24px;
+  height: 20px;
+  border-radius: 10px;
+  background: #fff;
+}
+@keyframes tap {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--fill) 35%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mock * {
+    animation: none !important;
+  }
+}
+#done {
+  color: var(--ink);
+  font-weight: 700;
+}
+summary {
+  padding: 10px;
+  cursor: pointer;
+  color: var(--accent);
+}
+details p {
+  padding: 6px 0;
+  font-size: 15px;
 }
 #enter {
   padding: 10px;
