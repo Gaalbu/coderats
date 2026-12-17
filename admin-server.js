@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { check, token, digest, matches, deviceName, throttle } from "./accounts.js";
 import { guard, network } from "./guard.js";
 import { mark } from "./operations.js";
+import { questions } from "./questions.js";
 
 const mime={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css",woff:"font/woff",woff2:"font/woff2"};
 async function body(req) {
@@ -21,7 +22,7 @@ async function body(req) {
 }
 
 export function adminServer(db, access, ops, stats) {
-  const {sql}=db, watch=guard(db);
+  const {sql}=db, watch=guard(db), extra=questions(db);
   async function login(b,device,ip){
     const now=Date.now(), who=String(b.login||"").trim().toLowerCase();
     // What was typed may be a password by mistake, so only real names are kept.
@@ -43,7 +44,7 @@ export function adminServer(db, access, ops, stats) {
   }
   async function authorize(req) {
     const secret=req.headers.authorization?.match(/^Bearer ([a-f0-9]{48})$/)?.[1];
-    const session=secret && await sql(`SELECT sid,login,seen FROM admin_sessions JOIN users USING(id)
+    const session=secret && await sql(`SELECT sid,id,login,seen FROM admin_sessions JOIN users USING(id)
        WHERE hash=? AND expires>? AND admin=1 AND suspended=0`).get(digest(secret),Date.now());
     check(session,"Entre novamente no painel",401);
     if(Date.now()-session.seen>30000)await sql("UPDATE admin_sessions SET seen=? WHERE sid=?").run(Date.now(),session.sid);
@@ -68,7 +69,7 @@ export function adminServer(db, access, ops, stats) {
         res.setHeader("Content-Type",mime[file.split(".").pop()]);
         return res.end(content);
       }
-      const action=path.slice(5), read=["admin","operations","status"].includes(action);
+      const action=path.slice(5), read=["admin","operations","status","questions"].includes(action);
       check(req.method===(read?"GET":"POST"),"Método inválido",405);
       const b=read?null:await body(req);
       if(action==="login")return json(await login(b,device,network(req.socket.remoteAddress)));
@@ -79,9 +80,16 @@ export function adminServer(db, access, ops, stats) {
       }else if(action==="admin"){
         return json(await stats.dashboard(Number(params.get("days")||30),params.get("login")||""));
       }else if(action==="operations"){
-        return json(await ops.overview(session));
+        return json({...await ops.overview(session),waiting:await extra.waiting()});
+      }else if(action==="questions"){
+        return json(await extra.all());
+      }else if(action==="saveQuestion"){
+        await ops.audit("Questão aprovada",session.login,await extra.save(b,session.id));
+      }else if(action==="removeQuestion"){
+        await extra.remove(b.n);
+        await ops.audit("Questão removida",session.login,"#"+Number(b.n));
       }else if(action==="status"){
-        return json(await ops.status());
+        return json({...await ops.status(),waiting:await extra.waiting()});
       }else if(action==="resolve"){
         check(typeof b.done==="boolean" && Number.isSafeInteger(b.n),"Dados inválidos");
         await stats.manage({admin:true},action,b);

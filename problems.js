@@ -23,17 +23,20 @@ const extra = [
   ["beecrowd", "Diamantes e Areia", 1200, 1069, "", "Pilha"],
   ["beecrowd", "Camisetas", 1300, 1258, "", "Ordenação"],
 ];
-export function choices(user, site, remote = []) {
+// Questions the administrator approved, as if they were another site.
+export const ours = "ACaí";
+export function choices(user, site, remote = [], added = []) {
   const done = new Set(user.logs.map((l) => l.title.toLowerCase()));
   const seen = new Set();
   const official = new Map(remote.map((row) => [row[2] + row[3], row[5]]));
   const items = [];
-  for (const [s, name, r, c, i, tag, tags] of [
+  for (const [s, name, r, c, i, tag, tags, link] of [
     ...local.map((p) => ["Codeforces", ...p]),
     ...extra,
     ...remote.map((p) => ["Codeforces", ...p]),
     ...atcoder.map((p) => ["AtCoder", ...p]),
     ...beecrowd.map(([name, r, c, tag]) => ["beecrowd", name, r, c, "", tag]),
+    ...added.map((q) => [ours, q.name, q.level, q.n, "", q.category, null, q.url]),
   ]) {
     if (site !== "Todos" && s !== site) continue;
     const id =
@@ -41,8 +44,9 @@ export function choices(user, site, remote = []) {
     const title = s + " " + id + " · " + name;
     if (seen.has(title) || done.has(title.toLowerCase())) continue;
     seen.add(title);
-    const url =
-      s === "Codeforces"
+    const url = link
+      ? link
+      : s === "Codeforces"
         ? "https://codeforces.com/problemset/problem/" + c + "/" + i
         : s === "beecrowd"
           ? "https://judge.beecrowd.com/pt/problems/view/" + c

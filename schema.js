@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS invites(key TEXT PRIMARY KEY,sender TEXT,room TEXT,ex
 CREATE TABLE IF NOT EXISTS teams(code TEXT PRIMARY KEY,owner TEXT,name TEXT,badge BLOB);
 CREATE TABLE IF NOT EXISTS events(id TEXT,date TEXT,time TEXT,kind TEXT,detail TEXT,device TEXT);
 CREATE TABLE IF NOT EXISTS feedback(n INTEGER PRIMARY KEY,id TEXT,date TEXT,time TEXT,kind TEXT,message TEXT,done INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS questions(n INTEGER PRIMARY KEY,name TEXT NOT NULL,url TEXT NOT NULL,level INTEGER,category TEXT,author TEXT,date TEXT,status INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS admin_sessions(sid TEXT PRIMARY KEY,hash TEXT UNIQUE NOT NULL,id TEXT NOT NULL,device TEXT,created INTEGER,seen INTEGER,expires INTEGER);
 CREATE TABLE IF NOT EXISTS audit(at INTEGER,event TEXT,actor TEXT,target TEXT,device TEXT);
 CREATE TABLE IF NOT EXISTS pulse(minute INTEGER PRIMARY KEY,failures INTEGER DEFAULT 0,loginFailures INTEGER DEFAULT 0,denied INTEGER DEFAULT 0);
@@ -102,6 +103,7 @@ const copied = {
   friends: 400,
   events: 400,
   feedback: 400,
+  questions: 400,
   audit: 400,
 };
 // Keeps row numbers, since the app uses them to point at entries and teams.

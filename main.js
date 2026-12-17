@@ -90,7 +90,14 @@ import {
 import { rat, balloon, logo } from "./art";
 import { shift } from "./dates";
 import { choices } from "./problems";
-import { fresh, matching, picker, results, surprise } from "./picker.js";
+import {
+  fresh,
+  matching,
+  picker,
+  results,
+  suggestion,
+  surprise,
+} from "./picker.js";
 const icons = () =>
   createIcons({
     icons: {
@@ -160,6 +167,8 @@ let u,
   chosen = false,
   pool = [],
   remote = [],
+  // Questions the administrator approved.
+  added = [],
   upcoming = [],
   page = 5,
   photo = "",
@@ -413,7 +422,7 @@ function update(user) {
   days = new Set(u.logs.filter((l) => l.credited).map((l) => l.date));
   count = u.habit.count;
   if (opened && u.logs.some((l) => l.title === opened.title)) remember(null);
-  pool = choices(u, "Todos", remote);
+  pool = choices(u, "Todos", remote, added);
   if (!opened) restore();
   syncReminder(u.login, today, days.has(today)).catch(() => {});
   p =
@@ -441,7 +450,7 @@ function home() {
  ${
    p
      ? `<section class="card challenge"><div class="row">${balloon(family(p.tag))}<div><small>${esc(p.s)} · ${p.id}</small><h3>${esc(p.name)}</h3></div></div>
- <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} até ${XP} XP</span></div>
+ <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} ${["Codeforces", "AtCoder"].includes(p.s) ? "até " + XP : "+" + PHOTO_XP} XP</span></div>
  <a data-do="open" class="${started ? "external" : "primary"}" target="_blank" rel="noopener" href="${p.url}">${started ? "Abrir de novo" : "Resolver"} ${icon("arrow-up-right")}</a>
  <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
      : "<p>Zerou a lista! Respeito</p>"
@@ -608,7 +617,7 @@ function showPicks() {
   $("#picks").innerHTML = results(picks(), picking, p?.title);
 }
 function openPicker() {
-  pool = choices(u, "Todos", remote);
+  pool = choices(u, "Todos", remote, added);
   const { site, level, tag } = picking;
   const here = pool.filter((q) => site === "Todos" || q.s === site);
   // A filter whose last problem was solved would stay on without showing.
@@ -909,6 +918,8 @@ async function action(a, b) {
       ok ? "Agora é no minuto certo!" : "Tudo bem, pode atrasar um pouco",
     );
   }
+  if (a === "suggestQuestion")
+    return modal("Sugerir questão", suggestion());
   if (a === "contests") return openAgenda();
   if (a === "contestLead")
     return setContests(relead(saved(u.login), Number(b.dataset.m)));
@@ -1375,6 +1386,10 @@ document.addEventListener("submit", async (e) => {
         }),
       );
       dialog.close();
+    } else if (f.id === "suggest") {
+      await api("suggest", data);
+      dialog.close();
+      toast("Valeu! O admin vai dar uma olhada");
     } else if (f.id === "feedback") {
       await api("feedback", data);
       dialog.close();
@@ -1562,13 +1577,22 @@ dialog.addEventListener("close", () => {
 });
 async function loadCatalog() {
   try {
-    const all = await api("catalog");
-    lookup = problemIndex(all);
+    const [all, extra] = await Promise.all([
+      api("catalog").catch(() => null),
+      api("questions").catch(() => []),
+    ]);
+    added = Array.isArray(extra) ? extra : [];
+    lookup = problemIndex(all || [], added);
+    // The approved questions still work while Codeforces is down.
+    if (!all) {
+      if (u) pool = choices(u, "Todos", remote, added);
+      throw Error();
+    }
     remote = all.filter(
       ([, r, , , , labels]) => r && !labels.includes("Interativo"),
     );
     if (!u) return;
-    pool = choices(u, "Todos", remote);
+    pool = choices(u, "Todos", remote, added);
     if ($("#log")?.isConnected && !$("#log").elements.category.dataset.manual)
       infer();
     if (!opened) {

@@ -1,4 +1,4 @@
-import { choices } from "./problems.js";
+import { choices, ours } from "./problems.js";
 const translations = {
   "2-sat": "2-SAT",
   "binary search": "Busca binária",
@@ -106,7 +106,7 @@ const clean = (s) =>
     .replace(/\p{M}/gu, "")
     .replace(/\s+/g, " ")
     .trim();
-export function problemIndex(remote = []) {
+export function problemIndex(remote = [], added = []) {
   const byText = new Map(),
     byName = new Map();
   const key = (s) =>
@@ -114,12 +114,18 @@ export function problemIndex(remote = []) {
       .replace(/^https?:\/\/(www\.)?/, "")
       .split(/[?#]/)[0]
       .replace(/\/$/, "");
-  for (const q of choices({ rating: 800, logs: [] }, "Todos", remote)) {
+  for (const q of choices(
+    { rating: 800, logs: [] },
+    "Todos",
+    remote,
+    added,
+  )) {
     const add = (s) => byText.set(key(s), q);
     add(q.url);
     add(q.title);
     add(q.s + " " + q.id);
-    add(q.id);
+    // A plain number belongs to beecrowd.
+    if (q.s !== ours) add(q.id);
     if (q.s === "Codeforces") {
       const [, c, i] = q.id.match(/^(\d+)(.+)$/) || [];
       add("cf " + q.id);
@@ -128,7 +134,7 @@ export function problemIndex(remote = []) {
     } else if (q.s === "AtCoder") {
       add(q.id.replace(" ", "_"));
       add(q.id.replace(" ", ""));
-    } else {
+    } else if (q.s === "beecrowd") {
       add("bee " + q.id);
       add("judge.beecrowd.com/en/problems/view/" + q.id);
     }

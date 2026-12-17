@@ -113,3 +113,13 @@ nav button{overflow-wrap:normal}
   .tabs button{flex:1;justify-content:center;gap:6px;padding:10px 6px;font-size:14px}
   .tabs svg{display:none}
 }
+#waiting:not(:empty){background:#ffd75e;color:#553c00;font-size:12px;border-radius:20px;padding:2px 7px;margin-left:auto}
+.report+.report{margin-top:16px}
+.question{display:grid;grid-template-columns:2fr 3fr 112px 1.6fr auto;gap:12px;align-items:end;margin-top:12px}
+.question label{font-size:14px;font-weight:600;min-width:0}
+.question input,.question select{display:block;width:100%;margin-top:4px;padding:10px;border-radius:10px;cursor:text}
+.report .question button.action{margin:0;color:white;text-decoration:none}
+.report article button.danger{color:#ad3224}
+.messages h3{margin-bottom:12px}
+.messages article a{overflow-wrap:anywhere;font-size:14px}
+@media(max-width:900px){.question{grid-template-columns:1fr 1fr}.question label:nth-child(-n+2),.question button{grid-column:1/-1}}

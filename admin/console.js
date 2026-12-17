@@ -4,8 +4,8 @@ import "@fontsource/instrument-sans/latin-700.css";
 import "@fontsource/martian-mono/latin-700.css";
 import "../extra.css";
 import "./console.css";
-import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck, ShieldAlert, TriangleAlert, CircleCheck} from "lucide";
-import {dashboard, inbox, systemPage,chart, problemTable} from "../dashboard.js";
+import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck, ShieldAlert, TriangleAlert, CircleCheck, ListPlus} from "lucide";
+import {dashboard, inbox, questionsPage, systemPage,chart, problemTable} from "../dashboard.js";
 import {esc} from "../views.js";
 import {logo,rat} from "../art.js";
 
@@ -15,13 +15,14 @@ const pages={
   retention:["Retenção","chart-no-axes-combined"],
   accounts:["Contas","users"],
   inbox:["Mensagens","inbox"],
+  questions:["Questões","list-plus"],
   errors:["Erros","circle-alert"],
   sessions:["Sessões","monitor-smartphone"],
   logins:["Falhas de login","shield-alert"],
   audit:["Histórico","history"],
   system:["Servidor","hard-drive"]
 };
-const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck,ShieldAlert,TriangleAlert,CircleCheck}});
+const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck,ShieldAlert,TriangleAlert,CircleCheck,ListPlus}});
 const $=s=>document.querySelector(s), root=$("#root");
 const brand='<div class="brand">'+logo+'ACaí</div>';
 let session, page, tab="new", report, ops, days, login, revision=0, timeout, note;
@@ -60,13 +61,14 @@ async function api(route,data) {
 function shell(){
   page="home";tab="new";days=30;login="";
   root.innerHTML=`<aside>${brand}<small><i data-lucide="shield-check"></i> Painel privado</small><nav>
-  ${Object.entries(pages).map(([id,[label,icon]])=>`<button data-do="goto" data-id="${id}"><i data-lucide="${icon}"></i>${label}${id==="inbox"?'<b id="pending"></b>':""}</button>`).join("")}
+  ${Object.entries(pages).map(([id,[label,icon]])=>`<button data-do="goto" data-id="${id}"><i data-lucide="${icon}"></i>${label}${id==="inbox"?'<b id="pending"></b>':id==="questions"?'<b id="waiting"></b>':""}</button>`).join("")}
   </nav><button data-do="logout"><i data-lucide="log-out"></i>Sair · @${esc(session.login)}</button></aside>
   <main class="workspace"><header><h1></h1><span id="health" role="status"></span><button data-do="refresh" aria-label="Atualizar" title="Atualizar"><i data-lucide="refresh-cw"></i></button></header>
   <div id="alerts" role="alert"></div><div id="content"></div></main>`;
   icons();
 }
 function health(s){
+  $("#waiting").textContent=s.waiting||"";
   const badge=$("#pending");
   badge.textContent=s.pending||"";
   badge.className=s.reports?"urgent":"";
@@ -85,15 +87,16 @@ async function refresh(){
   content.setAttribute("aria-busy","true");
   try{
     const query=new URLSearchParams({days,login:view==="inbox"?"":login});
-    const system=["sessions","logins","audit","system"].includes(view);
+    const system=["sessions","logins","audit","system"].includes(view),extra=view==="questions";
     const [next,details]=await Promise.all([
-      system?null:api("admin?"+query),
+      extra?api("questions"):system?null:api("admin?"+query),
       api(system||view==="accounts"?"operations":"status")
     ]);
     if(ticket!==revision)return;
-    report=next;ops=details;
+    if(!extra)report=next;
+    ops=details;
     health(ops);
-    content.innerHTML=system?systemPage(view,ops):dashboard(report,view,ops,tab);
+    content.innerHTML=extra?questionsPage(next):system?systemPage(view,ops):dashboard(report,view,ops,tab);
     icons();
   }catch(e){
     if(ticket===revision)content.textContent="Não foi possível atualizar. Tente novamente.";
@@ -108,6 +111,18 @@ async function navigate(id){
 }
 document.addEventListener("submit",async e=>{
   const form=e.target;
+  if(form.className==="question"){
+    e.preventDefault();
+    const b=form.querySelector("button");
+    b.disabled=true;
+    try{
+      await api("saveQuestion",{...Object.fromEntries(new FormData(form)),n:+form.dataset.n});
+      notify("Questão no app! Pode levar um minuto pra aparecer");
+      await refresh();
+    }catch(err){notify(err instanceof TypeError?"Sem conexão com o painel":err.message)}
+    finally{b.disabled=false}
+    return;
+  }
   if(form.id!=="login")return;
   e.preventDefault();
   const b=form.querySelector("button");
@@ -161,6 +176,7 @@ async function perform(button) {
     revokeAll:["Desconectar @"+target+" do app em todos os dispositivos?",{login:target}],
     resolve:[null,{n:+n,done:done==="0"}],
     release:["Liberar a espera de "+ip+"?",{ip}],
+    removeQuestion:["Tirar esta questão da lista?",{n:+n}],
     backup:["Atualizar a cópia de hoje?",{}]
   };
   const [question,body]=actions[action];

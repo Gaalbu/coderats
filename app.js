@@ -13,6 +13,7 @@ import { social } from "./social.js";
 import { checkName, picture } from "./moderation.js";
 import { reminder, contestEvent } from "./reminder.js";
 import { contests } from "./contests.js";
+import { questions } from "./questions.js";
 import { problemIndex, handleOf, categories, tags } from "./classify.js";
 import { httpsOrigin } from "./access.js";
 import { mark } from "./operations.js";
@@ -54,6 +55,18 @@ export function createApp(db, { origin: appOrigin, port }) {
     return data.result;
   }
   const upcoming = contests(cf);
+  const extra = questions(db);
+  let added = [],
+    checked = 0;
+  // The panel is another program, so its changes are looked up now and then.
+  async function refreshAdded() {
+    if (Date.now() - checked < 60000) return;
+    const next = await extra.approved();
+    checked = Date.now();
+    if (JSON.stringify(next) === JSON.stringify(added)) return;
+    added = next;
+    lookup = problemIndex(catalog, added);
+  }
   async function refresh() {
     if (Date.now() < expires) return;
     if (!loading)
@@ -72,7 +85,7 @@ export function createApp(db, { origin: appOrigin, port }) {
                 labels,
               ];
             });
-          lookup = problemIndex(all);
+          lookup = problemIndex(all, added);
           catalog = all;
           expires = Date.now() + 3600000;
         })
@@ -198,6 +211,7 @@ export function createApp(db, { origin: appOrigin, port }) {
     if (await repeated()) return;
     const photo = b.photo ? await picture(b.photo) : null;
     check(photo || user.verified || user.atVerified, "Faltou a foto");
+    await refreshAdded();
     if (!lookup(input) && Date.now() > expires) await refresh().catch(() => {});
     let q = lookup(input),
       accepted;
@@ -403,7 +417,7 @@ export function createApp(db, { origin: appOrigin, port }) {
         ["localhost:" + port, "127.0.0.1:" + port].includes(req.headers.host);
       let b = {};
       if (
-        !["me", "catalog", "recent", "reminder", "contests"].includes(route) &&
+        !["me", "catalog", "recent", "reminder", "contests", "questions"].includes(route) &&
         !route.startsWith("avatar/") &&
         !route.startsWith("photo/") &&
         !route.startsWith("badge/")
@@ -477,6 +491,19 @@ export function createApp(db, { origin: appOrigin, port }) {
         res.setHeader("Cache-Control", "private, max-age=604800");
         res.end(row.photo);
         return;
+      }
+      if (route === "questions") {
+        await refreshAdded();
+        return json(added);
+      }
+      if (route === "suggest") {
+        const found = lookup(String(b.url || ""));
+        check(
+          !found,
+          "Essa já tá no app! Procure por " + (found?.name || ""),
+        );
+        await extra.suggest(user, b);
+        return json({});
       }
       if (route === "contests") {
         res.setHeader("Cache-Control", "private, max-age=900");

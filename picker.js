@@ -1,7 +1,9 @@
 import { esc } from "./views.js";
 import { balloon } from "./art.js";
 import { family } from "./classify.js";
-const sites = ["Todos", "Codeforces", "AtCoder", "beecrowd"];
+import { ours } from "./problems.js";
+import { options } from "./views.js";
+const sites = ["Todos", "Codeforces", "AtCoder", "beecrowd", ours];
 const step = 20;
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
 const plain = (s) =>
@@ -72,6 +74,7 @@ export function picker(items, state, target) {
     a.localeCompare(b, "pt-BR"),
   );
   return `<div id="picker"><div class="switch sites" role="group" aria-label="Plataforma">${sites
+    .filter((s) => s !== ours || items.some((q) => q.s === ours))
     .map(
       (s) =>
         `<button data-do="pickSite" data-site="${s}" aria-pressed="${s === state.site}" class="${s === state.site ? "active" : ""}">${s}</button>`,
@@ -81,5 +84,17 @@ export function picker(items, state, target) {
  <div class="pickFilters"><label>Rating<select id="pickLevel">${choice("", "Perto de " + target, state.level)}${levels.map((r) => choice(r, r, state.level)).join("")}</select></label>
  <label>Assunto<select id="pickTag">${choice("", "Todos", state.tag)}${tags.map((t) => choice(t, t, state.tag)).join("")}</select></label></div>
  <button class="external" data-do="pickAny">${icon("shuffle")} Me surpreenda</button>
- <div id="picks"></div></div>`;
+ <div id="picks"></div>
+ <button class="center" data-do="suggestQuestion">Faltou alguma? Sugira uma questão</button></div>`;
 }
+export const ratings = (selected) =>
+  Array.from({ length: 28 }, (_, i) => 800 + i * 100)
+    .map((r) => `<option ${r === selected ? "selected" : ""}>${r}</option>`)
+    .join("");
+export const suggestion = () =>
+  `<form id="suggest"><p class="hint">Vale lista da faculdade, OBI, CSES e outros sites. Entra pra todo mundo depois que o admin aprovar</p>
+ <label>Nome<input name="name" required maxlength="80"></label>
+ <label>Link<input name="url" type="url" required maxlength="300" placeholder="https://"></label>
+ <label>Rating<select name="level"><option value="">Não sei</option>${ratings()}</select></label>
+ <label>Assunto<select name="category" required><option value="">Escolha</option>${options()}</select></label>
+ <button class="primary">Mandar sugestão</button></form>`;

@@ -1,4 +1,5 @@
-﻿import { esc } from "./views.js";
+﻿import { esc, options } from "./views.js";
+import { ratings } from "./picker.js";
 const fmt = (d) =>
   d.slice(0, 10).split("-").reverse().join("/") + d.slice(10, 16);
 const empty = '<p class="hint">Nada por aqui nesse período</p>';
@@ -131,6 +132,23 @@ export function inbox(list,tab="new"){
     ${f.target?`<button data-do="account" data-login="${esc(f.target)}">Ver conta denunciada · @${esc(f.target)}</button>`:""}
     <p>${esc(f.message)}</p><button data-do="resolve" data-n="${f.n}" data-done="${f.done}">${f.done?"Reabrir":"Marcar como resolvida"}</button></article>`).join("") ||
     '<p class="hint">'+folders.find(([id])=>id===tab)[3]+"</p>"}</section>`;
+}
+function questionForm(q={}){
+  return `<form class="question" data-n="${q.n||""}"><label>Nome<input name="name" required maxlength="80" value="${esc(q.name||"")}"></label>
+    <label>Link<input name="url" type="url" required maxlength="300" placeholder="https://" value="${esc(q.url||"")}"></label>
+    <label>Rating<select name="level" required><option value="">Escolha</option>${ratings(q.level)}</select></label>
+    <label>Assunto<select name="category" required><option value="">Escolha</option>${options(q.category)}</select></label>
+    <button class="action">${q.n?(q.status?"Salvar":"Aprovar"):"Adicionar"}</button></form>`;
+}
+export function questionsPage({ready,list}){
+  if(!ready)return box("Questões",'<p class="hint">Esta parte começa a funcionar quando a versão nova do app for publicada</p>');
+  const waiting=list.filter(q=>!q.status),live=list.filter(q=>q.status);
+  const item=q=>`<article class="${q.status?"done":"new"}"><small><b class="tag">${q.status?"No app":"Sugestão"}</b> ${q.login?"@"+esc(q.login)+" · ":""}${fmt(q.date)}</small>
+    <a target="_blank" rel="noopener noreferrer" href="${esc(q.url)}">${esc(q.url)} ↗</a>${questionForm(q)}
+    <button class="danger" data-do="removeQuestion" data-n="${q.n}">${q.status?"Tirar do app":"Recusar"}</button></article>`;
+  return box("Adicionar questão",questionForm())+
+    `<section class="report messages"><h3>Sugestões · ${waiting.length}</h3>${waiting.map(item).join("")||'<p class="hint">Nenhuma sugestão esperando</p>'}</section>
+    <section class="report messages"><h3>No app · ${live.length}</h3>${live.map(item).join("")||'<p class="hint">Nenhuma questão sua ainda</p>'}</section>`;
 }
 export function dashboard(d, page, ops, tab) {
   const eventRows = (list) =>

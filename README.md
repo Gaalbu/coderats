@@ -15,6 +15,7 @@
 O ACaí é um treino diário de programação competitiva. Resolva um problema, registre e mantenha a sequência enquanto disputa o ranking com os amigos. Quem acompanha é o Pingo, o ratinho mascote.
 
 - **Desafio do dia** perto do seu rating, com problemas do Codeforces, AtCoder e beecrowd
+- **Questões da galera**, de qualquer site, sugeridas no app e aprovadas no painel
 - **Sequência** com escudos que seguram um dia de folga
 - **Ranking** por dia, semana, mês ou ano, de pessoas e equipes
 - **Equipes** de até três, como na maratona
@@ -142,7 +143,7 @@ O painel não vai para a internet. Ele roda no seu computador, só quando você 
 2. Execute `npm run admin:owner -- seu-usuario`. Só existe um administrador.
 3. Execute `npm run painel` e abra http://127.0.0.1:4174 com a mesma senha. No Windows, dois cliques em `painel.cmd` fazem isso.
 
-Ele mostra acessos, retenção, denúncias, mensagens, erros e falhas de login com IP. Enquanto está aberto, avisa se o app sair do ar e salva uma cópia diária do banco em `.private/nuvem-backups`, por sete dias.
+Ele aprova as questões sugeridas e mostra acessos, retenção, denúncias, mensagens, erros e falhas de login com IP. Enquanto está aberto, avisa se o app sair do ar e salva uma cópia diária do banco em `.private/nuvem-backups`, por sete dias.
 
 ## App Android
 

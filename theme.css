@@ -865,3 +865,11 @@ dialog .danger {
 #taken {
   margin-top: 10px;
 }
+
+.sites {
+  flex-wrap: wrap;
+}
+.sites:has(:nth-child(5)) button {
+  flex-basis: 30%;
+  min-height: 38px;
+}
