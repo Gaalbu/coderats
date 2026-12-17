@@ -194,6 +194,7 @@ A Play Store não aceita apps que se atualizam sozinhos. Para publicar lá, reti
 
 - **Guarde uma cópia de `.private/android`.** Essa pasta tem a assinatura e não vai para o GitHub. Sem ela, não dá para atualizar o app já instalado.
 - Ao testar com `http://`, o `cap sync` libera tráfego sem HTTPS. Não envie essa mudança ao repositório.
+- O horário do lembrete fica salvo na conta. Ao entrar em outro celular, o app usa o mesmo horário sem perguntar.
 - O lembrete é agendado no aparelho para os próximos 30 dias e renovado quando o app abre. O Android pode atrasar o aviso em até uma hora.
 - O identificador continua `io.github.gaalbu.coderats`, do nome antigo, para não quebrar atualizações.
 

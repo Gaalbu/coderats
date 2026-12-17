@@ -6,6 +6,8 @@ const columns = {
     // "cf" follows Codeforces, "own" moves with each solution.
     ratingFrom: "TEXT",
     ratingAt: "INTEGER",
+    // Time of the daily reminder, "off", or nothing while never answered.
+    reminder: "TEXT",
     login: "TEXT",
     joined: "TEXT",
     verified: "TEXT",

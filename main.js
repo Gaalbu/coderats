@@ -604,6 +604,20 @@ function modal(title, body) {
   dialog.scrollTop = 0;
   icons();
 }
+// The account remembers the reminder, so another phone does not ask again.
+async function followReminder(entering) {
+  if (!native) return;
+  const here = reminderTime(u.login),
+    { login, reminder } = u;
+  if (here && !reminder) await api("remind", { time: here });
+  else if (reminder === "off" ? here : here ? here !== reminder : entering && reminder)
+    await setReminder(
+      login,
+      reminder === "off" ? "" : reminder,
+      today,
+      days.has(today),
+    );
+}
 async function loadContests() {
   const owner = u.login;
   // The reminders already planned stay as they are when this fails.
@@ -948,6 +962,7 @@ async function action(a, b) {
   if (!a) return;
   if (a === "alarmOff") {
     await setReminder(u.login, "", today, days.has(today));
+    u.reminder = (await api("remind", { time: "" })).reminder;
     dialog.close();
     return toast("Lembrete desligado");
   }
@@ -1459,11 +1474,14 @@ document.addEventListener("submit", async (e) => {
         // Reminder first, then any invitation that brought the person here.
         modal("Quer um lembrete?", alarm(true, native));
         afterClose = welcome;
-      } else if (native && !reminderTime(u.login)) {
-        // This phone does not know the account yet.
+      } else if (native && !reminderTime(u.login) && !u.reminder) {
+        // Neither this phone nor the account has an answer yet.
         modal("Quer um lembrete?", alarm(true, native));
         afterClose = welcome;
-      } else welcome();
+      } else {
+        welcome();
+        followReminder(true).catch((err) => toast(err.message));
+      }
       loadCatalog();
       loadPast();
       loadContests();
@@ -1477,6 +1495,7 @@ document.addEventListener("submit", async (e) => {
       if (!time) throw Error("Escolha um horário");
       if (native) {
         await setReminder(u.login, time, today, days.has(today));
+        u.reminder = (await api("remind", { time })).reminder;
         dialog.close();
         toast("O Pingo te chama às " + time);
         return;
@@ -1485,6 +1504,7 @@ document.addEventListener("submit", async (e) => {
       const a = document.createElement("a");
       a.href = "/api/reminder?time=" + time;
       a.click();
+      u.reminder = (await api("remind", { time })).reminder;
       dialog.close();
       toast("Agora abra o arquivo e salve na agenda!");
     } else if (f.id === "log") {
@@ -1694,6 +1714,7 @@ async function init() {
   try {
     update(await api("me"));
     welcome();
+    followReminder().catch(() => {});
     loadCatalog();
     loadPast();
     loadContests();

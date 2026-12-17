@@ -228,6 +228,7 @@ export function social(db) {
       cfPhoto: user.avatar,
       picture: user.photoKey ? "own" : user.avatar ? "cf" : "rat",
       tour: user.tour,
+      reminder: user.reminder || "",
       logs,
       board,
       today,

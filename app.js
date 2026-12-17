@@ -588,6 +588,15 @@ export function createApp(db, { origin: appOrigin, port }) {
           await sql("UPDATE users SET rating=?,ratingFrom='own' WHERE id=?").run(rating, id);
         }
         await sql("UPDATE users SET tour=? WHERE id=?").run(b.step, id);
+      } else if (route === "remind") {
+        check(
+          b.time === "" || /^([01]\d|2[0-3]):[0-5]\d$/.test(b.time),
+          "Escolha um horário",
+        );
+        await sql("UPDATE users SET reminder=? WHERE id=?").run(
+          b.time || "off",
+          id,
+        );
       } else if (route === "rating") {
         check(
           Number.isInteger(b.rating) && b.rating >= 0 && b.rating <= 5000,
