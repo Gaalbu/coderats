@@ -55,7 +55,7 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 - Contam os registros do app e os aceitos antigos do Codeforces da conta no Perfil, consultados a cada seis horas. O que foi feito com editorial não conta.
 - Quem já tem rating começa até 300 pontos abaixo dele, e não do zero.
 - Os problemas são do Codeforces. Entre os do mesmo nível, vem primeiro o mais resolvido e com menos assuntos misturados.
-- Quem define o rating na mão recebe uma sugestão quando já resolveu 30 problemas: o nível do 30º mais difícil, menos 200. É uma aproximação, e só muda se a pessoa aceitar.
+- Quem define o rating na mão recebe uma sugestão quando já resolveu 6 problemas: o nível do meio da lista, ou do 30º mais difícil quando são muitos, menos 200. É uma aproximação, e só muda se a pessoa aceitar.
 - O que já foi resolvido no Codeforces sai das sugestões.
 
 </details>

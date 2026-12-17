@@ -53,8 +53,10 @@ test("o próximo problema é conhecido, do nível certo e ainda não feito", () 
   assert.equal(nextStep(steps).level, 800);
   assert.match(trailPage(steps, nextStep(steps), "", true), /Próximo passo/);
   assert.match(trailPage([], null, "", true), /não respondeu/);
-  assert.equal(estimate(Array(29).fill({ r: 1500 })), 0);
-  assert.equal(estimate(Array(30).fill({ r: 1500 })), 1300);
+  assert.equal(estimate(Array(5).fill({ r: 1500 })), 0);
+  assert.equal(estimate(Array(6).fill({ r: 1500 })), 1300);
+  // One lucky hard problem does not move it.
+  assert.equal(estimate([{ r: 3000 }, ...Array(5).fill({ r: 1100 })]), 900);
   assert.equal(estimate(Array(30).fill({ r: 800 })), 800);
 });
 test("histórico do Codeforces fica guardado e aguenta o site fora do ar", async (t) => {

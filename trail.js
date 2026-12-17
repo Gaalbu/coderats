@@ -118,11 +118,14 @@ export function problemFor(pool, { name, level }) {
       null,
     );
 }
-// People practice above their rating. Measured on 33 public accounts, the 30th
-// hardest solved problem was about 200 points too high.
+const ENOUGH = 6;
+// People practice above their rating, so this takes the middle of what they
+// solved, or the 30th hardest when there is a lot, minus 200. On 118 public
+// accounts it missed by about 250 points, with few problems or many.
 export const estimate = (done) => {
-  const hard = top(done.map((q) => q.r), 30);
-  return hard && Math.max(800, round(hard - 200));
+  if (done.length < ENOUGH) return 0;
+  const n = Math.min(30, Math.ceil(done.length / 2));
+  return Math.max(800, round(top(done.map((q) => q.r), n) - 200));
 };
 export const climbed = (before, after) =>
   after.find((s) => before.some((b) => b.name === s.name && b.level < s.level));
