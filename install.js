@@ -20,7 +20,8 @@ const inside =
   !!window.Capacitor?.isNativePlatform?.();
 // The iPhone icon may open this same address every time. As a query, an
 // invitation already answered is not asked again.
-if (inside) location.replace(code && !location.hash ? "/?convite=" + code : home);
+if (inside)
+  location.replace(code && !location.hash ? "/?convite=" + code : home);
 
 // The iPhone keeps the first manifest it sees, so there is none in the page and
 // the right one is added here, only once.
@@ -51,8 +52,18 @@ for (const button of document.querySelectorAll("[data-copy]"))
   };
 if (ios) {
   $("#ios").hidden = false;
-  // Pages opened inside Instagram and the like cannot reach the home screen.
-  $("#safari").hidden = /Safari\//.test(agent);
+  // Only Safari's own steps are drawn here. Other browsers, and pages opened
+  // inside Instagram and the like, are sent there first.
+  const version = +/Version\/(\d+).*Safari\//.exec(agent)?.[1];
+  const safari = version > 0 && !/(Cri|Fxi|Edgi|OPi|OPT)/.test(agent);
+  $("#safari").hidden = safari;
+  $("#steps").hidden = $("#done").hidden = $("#help").hidden = !safari;
+  // Each Safari keeps Compartilhar somewhere else: behind the 3 lines since 27,
+  // behind ••• on 26 and on the bar itself before that. iPads have it on the bar.
+  const ipad = !/iPhone|iPod/.test(agent);
+  const shown = ipad || version < 26 ? "old" : version === 26 ? "26" : "27";
+  for (const part of document.querySelectorAll("[data-ios]"))
+    if (!part.dataset.ios.split(" ").includes(shown)) part.remove();
 } else if (android) {
   $("#android").hidden = false;
   let prompt;
