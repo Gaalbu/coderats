@@ -94,3 +94,30 @@ test("painel novo abre com o banco ainda sem a atualização", async () => {
   assert.equal((await reports(db).dashboard()).people[0].xp, 10);
   db.close();
 });
+test("beta fechado recusa conta nova e diz o motivo", async (t) => {
+  const db = await open(":memory:");
+  await migrate(db);
+  const server = createServer(createApp(db, { port: 48756 })).listen(48756, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => {
+    server.close();
+    server.closeAllConnections();
+    db.close();
+  });
+  const register = async (login) =>
+    (
+      await fetch("http://127.0.0.1:48756/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ login, password: "Aa-123" }),
+      })
+    ).json();
+  assert.equal((await register("ana")).me?.error, undefined);
+  await db
+    .sql(
+      "CREATE TRIGGER closed_beta BEFORE INSERT ON users WHEN (SELECT count(*) FROM users)>=1 BEGIN SELECT RAISE(IGNORE); END",
+    )
+    .run();
+  assert.match((await register("bia")).error, /beta fechado/);
+  assert.match((await register("ana")).error, /já existe/);
+});

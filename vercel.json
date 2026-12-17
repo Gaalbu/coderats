@@ -3,6 +3,11 @@
   "framework": "vite",
   "buildCommand": "npm run build:app && npm run migrate",
   "outputDirectory": "dist",
+  "git": {
+    "deploymentEnabled": {
+      "dev": false
+    }
+  },
   "regions": [
     "iad1"
   ],

@@ -131,6 +131,12 @@ export function accounts(db, secure = false) {
         const created = await sql(
           "INSERT OR IGNORE INTO users(id,name,rating,handle,login,secret,joined,tour) VALUES(?,?,800,?,?,?,?,1)",
         ).run(id, name, "", login, await seal(pass), day());
+        // A trigger in the database may be holding new accounts back.
+        check(
+          created.changes || row,
+          "O ACaí tá em beta fechado, por enquanto só pra quem foi convidado",
+          403,
+        );
         check(created.changes, "Esse usuário já existe");
       } else {
         if (!(await matches(pass, row?.secret))) {

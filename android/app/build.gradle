@@ -41,6 +41,11 @@ android {
         }
     }
     buildTypes {
+        // Installs beside the published app, to try changes before they go out.
+        debug {
+            applicationIdSuffix '.teste'
+            if (signingFile.exists()) signingConfig signingConfigs.release
+        }
         release {
             if (signingFile.exists()) signingConfig signingConfigs.release
             minifyEnabled true

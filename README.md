@@ -144,7 +144,7 @@ O app roda na [Vercel](https://vercel.com) e os dados ficam no [Turso](https://t
 3. Se já tiver contas em um banco local, execute `npm run cloud:import`. O banco na nuvem precisa estar vazio. Todos entram de novo com a mesma senha.
 4. Na Vercel, importe o repositório e cadastre, somente em **Production**, as duas variáveis do Turso e `APP_ORIGIN` com o endereço oficial do app.
 
-Cada push na `main` publica uma versão nova e atualiza as tabelas antes de entrar no ar.
+Cada push na `main` publica uma versão nova e atualiza as tabelas antes de entrar no ar. Por isso, **toda mudança vai primeiro para a `dev`**, inclusive correções, e só passa para a `main` depois de testada e aprovada. As regras estão em [AGENTS.md](AGENTS.md).
 
 Os endereços do app oficial também aparecem em `instalar.html`, `vercel.json` e na configuração do Android. Troque pelos seus.
 
@@ -175,6 +175,20 @@ O arquivo sai em `android/app/build/outputs/apk/release`. Para lançar uma vers�
 3. Envie os dois para a `main`. O GitHub cria a release sozinho.
 
 A partir da versão 1.2, o app procura releases novas a cada seis horas, avisa por notificação e atualiza por um botão. O Android pede a confirmação da pessoa. Mudanças só nas telas não precisam de APK: o app mostra o botão **Atualizar** para recarregar.
+
+### Testar antes de publicar
+
+A versão debug se chama **ACaí teste** e fica ao lado do app oficial. Com o celular no cabo USB:
+
+```sh
+ACAI_URL=http://localhost:4180 npx cap sync android
+cd android && ./gradlew installDebug && cd ..
+adb reverse tcp:4180 tcp:4180
+npm run build
+DB=teste.sqlite PORT=4180 ADMIN_PORT=4175 npm start
+```
+
+Depois, desfaça a mudança do `AndroidManifest.xml` e rode o `cap sync` com o endereço oficial.
 
 A Play Store não aceita apps que se atualizam sozinhos. Para publicar lá, retire `AppUpdate`, `UpdateWorker` e as duas permissões indicadas no `AndroidManifest.xml`.
 
