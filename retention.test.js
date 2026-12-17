@@ -6,7 +6,7 @@ import { habit, day, monday, shift } from "./dates.js";
 import { social } from "./social.js";
 import { credit, codeforces } from "./codeforces.js";
 import { retention } from "./retention.js";
-import { recommend, weekly, titles } from "./training.js";
+import { dailyProblems, recommend, weekly, titles } from "./training.js";
 import { dashboard, inbox } from "./dashboard.js";
 import { reports } from "./reports.js";
 
@@ -51,6 +51,36 @@ test("corte de São Paulo, semana civil e resumo sem aceites antigos", () => {
     [0, 1, 2].map((mode) => recommend(pool, 1000, mode).r),
     [800, 1000, 1200],
   );
+});
+test("cada aba mantém sua questão mesmo com empate, catálogo reordenado ou questão resolvida", () => {
+  const pool = [800, 800, 1000, 1000].map((r, i) => ({
+    title: "Questão " + i,
+    url: "/q/" + i,
+    r,
+    s: i ? "A" : "B",
+  }));
+  const trio = dailyProblems(pool, 800);
+  const urls = trio.map((q) => q.url);
+  assert.equal(new Set(urls).size, 3);
+  assert.deepEqual(
+    trio.map((q) => q.r),
+    [800, 800, 1000],
+  );
+  assert.deepEqual(dailyProblems([...pool].reverse(), 800, urls), trio);
+  const next = dailyProblems(
+    pool.filter((q) => q !== trio[0]),
+    800,
+    urls,
+  );
+  assert.deepEqual(next, [pool[3], trio[1], trio[2]]);
+  const short = dailyProblems(
+    [pool[0], pool[1], { ...pool[1], title: "Outro nome" }],
+    800,
+    [],
+    "B",
+  );
+  assert.equal(short.filter(Boolean).length, 2);
+  assert.equal(new Set(short.filter(Boolean).map((q) => q.url)).size, 2);
 });
 async function legacy() {
   const db = await open(":memory:");

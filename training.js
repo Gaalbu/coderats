@@ -32,6 +32,30 @@ export function recommend(pool, rating, mode, last) {
     ) || pool[0]
   );
 }
+// Reserve all surviving choices before filling holes. At the rating floor
+// warm-up and practice often have the same nearest problem.
+export function dailyProblems(pool, rating, saved = [], site = "Todos") {
+  const used = new Set();
+  const slots = [0, 1, 2].map((i) => {
+    const q = saved[i] && pool.find((item) => item.url === saved[i]);
+    if (!q || used.has(q.url)) return null;
+    used.add(q.url);
+    return q;
+  });
+  // Give the default practice tab first pick at the user's exact rating.
+  for (const i of [1, 0, 2]) {
+    if (slots[i]) continue;
+    const free = pool.filter((q) => !used.has(q.url));
+    const preferred =
+      site === "Todos" ? free : free.filter((q) => q.s === site);
+    const q = recommend(preferred.length ? preferred : free, rating, i);
+    if (q) {
+      slots[i] = q;
+      used.add(q.url);
+    }
+  }
+  return slots;
+}
 export function weekly(logs, today) {
   const start = monday(today),
     week = logs.filter((l) => l.credited && l.date >= start && l.date <= today);

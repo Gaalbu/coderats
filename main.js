@@ -1,5 +1,5 @@
 ﻿import { study, sampleWeek, shareWeek, br } from "./study.js";
-import { recommend, XP, PHOTO_XP } from "./training.js";
+import { dailyProblems, XP, PHOTO_XP } from "./training.js";
 import { monday, day } from "./dates.js";
 import "./retention.css";
 import {
@@ -252,7 +252,7 @@ function remember(q) {
     if (q)
       localStorage.setItem(
         "opened:" + u.login,
-        JSON.stringify({ title: q.title, today }),
+        JSON.stringify({ title: q.title, today, mode }),
       );
     else localStorage.removeItem("opened:" + u.login);
   } catch {}
@@ -260,8 +260,10 @@ function remember(q) {
 function restore() {
   try {
     const saved = JSON.parse(localStorage.getItem("opened:" + u.login));
-    if (saved?.today === today)
+    if (saved?.today === today) {
       opened = pool.find((q) => q.title === saved.title);
+      if (opened && !p && [0, 1, 2].includes(saved.mode)) mode = saved.mode;
+    }
   } catch {}
 }
 const hourNow = () =>
@@ -465,14 +467,13 @@ function update(user) {
   pool = available();
   if (!opened) restore();
   syncReminder(u.login, today, days.has(today)).catch(() => {});
-  p =
-    pool.find((q) => q.title === p?.title) ||
-    opened ||
-    suggest(u.tour ? 0 : mode);
+  if (u.tour) mode = 0;
+  p = suggest(mode);
   render();
 }
 const weekNames = ["S", "T", "Q", "Q", "S", "S", "D"];
 function home() {
+  if (!catalogReady && !reserved[mode]) p = suggest(mode);
   const done = days.has(today);
   const start = monday(today);
   const started = p && opened?.title === p.title;
@@ -493,7 +494,7 @@ function home() {
  <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} ${["Codeforces", "AtCoder"].includes(p.s) ? "até " + XP : "+" + PHOTO_XP} XP</span></div>
  <a data-do="open" class="${started ? "external" : "primary"}" target="_blank" rel="noopener" href="${p.url}">${started ? "Abrir de novo" : "Resolver"} ${icon("arrow-up-right")}</a>
  <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
-     : "<p>Zerou a lista! Respeito</p>"
+     : pool.length ? "<p>Não há outra questão disponível para esta aba.</p>" : "<p>Zerou a lista! Respeito</p>"
  }
  ${shortcut(nextStep(steps()), guess())}
  ${nextContest(upcoming)}
@@ -676,9 +677,34 @@ async function setContests(next) {
   await openAgenda();
   dialog.scrollTop = top;
 }
-function suggest(mode, last) {
-  const here = pool.filter((q) => site === "Todos" || q.s === site);
-  return recommend(here.length ? here : pool, u.rating, mode, last);
+let dailyKey, dailyDate, reserved = [], slots = [], catalogReady = false;
+function saveSlots() {
+  try {
+    localStorage.setItem(dailyKey, JSON.stringify({ today, reserved }));
+  } catch {}
+}
+function suggest(index) {
+  const key = "daily:" + u.login;
+  if (key !== dailyKey || dailyDate !== today) {
+    dailyKey = key;
+    reserved = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved?.today === today && Array.isArray(saved.reserved))
+        reserved = saved.reserved;
+    } catch {}
+    dailyDate = today;
+    if (opened && !reserved.includes(opened.url) && !reserved[index])
+      reserved[index] = opened.url;
+  }
+  slots = dailyProblems(pool, u.rating, reserved, site);
+  slots.forEach((q, i) => {
+    // The offline list arrives first. Keep saved remote IDs until it loads.
+    if (catalogReady || (!reserved[i] && (page === 0 || u.tour)))
+      reserved[i] = q?.url;
+  });
+  saveSlots();
+  return slots[index];
 }
 const target = () => Math.max(800, u.rating + [-200, 0, 200][mode]);
 const picks = () => matching(pool, picking, target());
@@ -696,6 +722,11 @@ function openPicker() {
   showPicks();
 }
 function choose(q) {
+  const existing = slots.findIndex((item) => item?.url === q.url);
+  if (existing !== -1) mode = existing;
+  slots[mode] = q;
+  reserved[mode] = q.url;
+  saveSlots();
   p = q;
   chosen = true;
   site = picking.site;
@@ -1053,7 +1084,7 @@ async function action(a, b) {
   if (a === "mode") {
     mode = Number(b.dataset.i);
     chosen = false;
-    p = suggest(mode, p?.title);
+    p = suggest(mode);
     render();
     return;
   }
@@ -1661,6 +1692,7 @@ function signOut() {
   search = "";
   positions.clear();
   mode = 1;
+  dailyKey = null;
   p = null;
   photo = "";
   site = "Todos";
@@ -1699,6 +1731,7 @@ async function loadCatalog() {
     remote = all.filter(
       ([, r, , , , labels]) => r && !labels.includes("Interativo"),
     );
+    catalogReady = true;
     if (!u) return;
     pool = available();
     if ($("#log")?.isConnected && !$("#log").elements.category.dataset.manual)
@@ -1706,7 +1739,7 @@ async function loadCatalog() {
     if (!opened) {
       restore();
       if (opened) {
-        p = opened;
+        if (!p) p = opened;
         if (page === 5) infer();
       }
     }
@@ -1721,11 +1754,11 @@ async function loadCatalog() {
     // The card on screen must match the problem behind its buttons.
     const showing = page === 0 || u.tour;
     if (chosen || (showing && dialog.open)) return;
-    if (opened || !p || p.distance > 0) {
+    if (opened || !p || p.distance > 0 || reserved[mode] !== p.url) {
       if (page === 0) {
         p = null;
         update(u);
-      } else if (!showing) p = opened || suggest(mode);
+      } else if (!showing) p = suggest(mode);
     }
   } catch {
     if (u) toast("Catálogo fora do ar, usando a lista reserva");
