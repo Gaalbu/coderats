@@ -16,6 +16,13 @@ import {
 } from "./extras.js";
 import { tour, say } from "./tour.js";
 import {
+  endGuide,
+  guideList,
+  nextStop,
+  startGuide,
+  tapped,
+} from "./guide.js";
+import {
   closeInvite,
   inviteIn,
   inviteKey,
@@ -86,6 +93,7 @@ import {
   Users,
   KeyRound,
   Download,
+  MessageCircle,
 } from "lucide";
 import { rat, balloon, logo } from "./art";
 import { shift } from "./dates";
@@ -132,6 +140,7 @@ const icons = () =>
       Users,
       KeyRound,
       Download,
+      MessageCircle,
     },
   });
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
@@ -205,14 +214,14 @@ function theme(next) {
 theme();
 night?.addEventListener?.("change", () => theme());
 // One-line tips, shown once per account on this device.
-function tip(key, text) {
+function tip(key, text, guide = "") {
   try {
     const seen = localStorage.getItem("tips:" + u.login) || "";
     if (seen.split(",").includes(key)) return "";
   } catch {
     return "";
   }
-  return `<button class="tip" data-do="tip" data-key="${key}">${say(text, "span")}${icon("x")}</button>`;
+  return `<button class="tip" data-do="tip" data-key="${key}" data-guide="${guide}">${say(text, "span")}${icon(guide ? "chevron-right" : "x")}</button>`;
 }
 // While true, the tutorial lets the person use the normal screens.
 let roaming = false;
@@ -505,7 +514,7 @@ function ranking() {
     (page === 4
       ? u.group
         ? ""
-        : tip("turma", "Chame mais dois pro trio!")
+        : tip("trio", "Monte seu trio! Te mostro como", "team")
       : tip("ranking", "Aqui sobe quem aparece mais!")) + list
   );
 }
@@ -514,6 +523,7 @@ function menuItem(action, label, svg) {
 }
 function profile() {
   return `<div class="pageHead"><h1>Perfil</h1><button data-do="settings" aria-label="Configurações">${icon("settings")}</button></div>
+ ${tip("perfil", "Deixa com a sua cara! Te mostro", "profile")}
  ${identity(
    u.board.find((a) => a.me),
    true,
@@ -542,7 +552,7 @@ function settings() {
  ${menuItem("password", "Trocar senha", "key-round")}
  ${menuItem("bell", "Lembretes", "bell")}
  ${installable ? `<a class="menuItem" href="/instalar">${icon("smartphone")}<span>Instalar no celular</span>${icon("chevron-right")}</a>` : ""}
- ${menuItem("tourAgain", "Ver tutorial", "party-popper")}
+ ${menuItem("guides", "Tutoriais", "party-popper")}
  ${menuItem("feedback", "Feedback e GitHub", "star")}
  <button class="center" data-do="logout">Sair da conta</button>`;
 }
@@ -1056,6 +1066,7 @@ async function action(a, b) {
       );
     } catch {}
     b.remove();
+    if (b.dataset.guide) startGuide(b.dataset.guide, icons);
     return;
   }
   if (a === "recat") {
@@ -1084,6 +1095,14 @@ async function action(a, b) {
   if (a === "tourSkip") {
     page = 5;
     return update(await api("tour", { step: 0 }));
+  }
+  if (a === "guides")
+    return modal("Tutoriais", guideList(menuItem));
+  if (a === "guideNext") return nextStop();
+  if (a === "guideEnd") return endGuide();
+  if (a.startsWith("guide")) {
+    dialog.close();
+    return startGuide(a.slice(5).toLowerCase(), icons);
   }
   if (a === "tourAgain") {
     dialog.close();
@@ -1426,6 +1445,7 @@ async function action(a, b) {
   }
 }
 document.addEventListener("click", (e) => {
+  tapped(e.target);
   const b = e.target.closest("[data-do]");
   if (b) action(b.dataset.do, b).catch((err) => toast(err.message));
 });
@@ -1464,6 +1484,7 @@ document.addEventListener("submit", async (e) => {
       toast("Valeu! O admin vai dar uma olhada");
     } else if (f.id === "feedback") {
       await api("feedback", data);
+      endGuide();
       dialog.close();
       toast(data.kind==="Denúncia" ? "Denúncia enviada para análise" : "Valeu pelo feedback!");
     } else if (["register", "login"].includes(f.id)) {
@@ -1623,6 +1644,7 @@ function showAuth(create) {
   icons();
 }
 function signOut() {
+  endGuide();
   past = new Set();
   syncReminder("").catch(() => {});
   syncContests([]).catch(() => {});
@@ -1726,6 +1748,20 @@ async function init() {
   }
 }
 init();
+// After a while without a touch, the star asks for attention.
+let resting;
+function awake() {
+  clearTimeout(resting);
+  document.documentElement.classList.remove("idle");
+  resting = setTimeout(
+    () => document.documentElement.classList.add("idle"),
+    5000,
+  );
+  resting.unref?.();
+}
+for (const kind of ["pointerdown", "pointermove", "keydown", "scroll"])
+  window.addEventListener(kind, awake, { capture: true, passive: true });
+awake();
 // A strip at the bottom of the screen, gone after one tap.
 let release,
   ignored = "";
