@@ -78,12 +78,12 @@ const body = part("body", 8, 1, [
   ".#wllllwwwwwww#ll#",
   ".#wllllwwwwwwww##",
   ".#wwwwwwwwwwwwww#",
-  "..#wwwwwwwwwwwww#",
-  "...##wwwwwwwwwww##",
-  "....#wwwwwwwwwwwp#",
-  "....#lwwwwwwwwww#",
-  "....#lw###wwwww#",
-  "...#llwwwwwwww##",
+  "..#wwwwwwwwwwwwww#",
+  "...##wwwwwwwwwwwww##",
+  "....#wwwwwwwwwwwwwwp#",
+  "....#lwwwwwwwwwwww##",
+  "....#lw###wwwwwww#",
+  "...#llwwwwwwwwww#",
   "...#l###wwwwwww#",
   "...#lbllllwwww##",
   "...#lbbbbbbbb####",
@@ -145,7 +145,7 @@ export const rat = pingo(
   floor + sparks + balloons + mouse + thoughts + laptop,
 );
 // Small pictures only fit the face.
-export const portrait = pingo("7 -2 22 22", body + awake);
+export const portrait = pingo("7 -2 23 23", body + awake);
 function sprite(rows, colors, cls) {
   return `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${pixels(rows, colors)}</svg>`;
 }
