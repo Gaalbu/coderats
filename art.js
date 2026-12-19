@@ -74,17 +74,17 @@ const body = part("body", 8, 1, [
   "....####....#lllll#",
   "...#wwww#...#lllll#",
   "..#wwwwww#..#lllll#",
-  ".#wwllwww#####llll#",
-  ".#wllllwwwwwww#ll#",
-  ".#wllllwwwwwwww##",
+  ".#wwlllww#####llll#",
+  ".#wlllllwwwwww#ll#",
+  ".#wwlllwwwwwwww##",
   ".#wwwwwwwwwwwwww#",
   "..#wwwwwwwwwwwwww#",
   "...##wwwwwwwwwwwww#",
-  "....#wwwwwwwwwwwwwp#",
-  "....#lwwwwwwwwwwww#",
-  "....#lw###wwwwww##",
-  "...#llwwwwwwwwww#",
-  "...#l###wwwwwww#",
+  "....#wwwwppwwwwwwwp#",
+  "....#w###www#www#w#",
+  "....#lwwwwwww###ww#",
+  "...#l###wwwwwwwww#",
+  "...#llwwwwwwwww##",
   "...#lbllllwwww##",
   "...#lbbbbbbbb####",
   "..#lbbbb#########",
@@ -94,9 +94,9 @@ const body = part("body", 8, 1, [
   "..#lllll#########",
   "..############",
 ]);
-const awake = part("blink", 19, 9, ["###", "#w#", "###", "###"]);
-const asleep = part("shut", 20, 11, [".#.", "#.#"]);
-const tear = part("feeling", 21, 13, [".t", "tt", "tt"]);
+const awake = part("blink", 19, 8, ["###", "#w#", "###", ".##"]);
+const asleep = part("shut", 19, 10, [".##.", "#..#"]);
+const tear = part("feeling", 18, 12, [".t", "tt", "tt"]);
 const paw = part("paw", 17, 20, [".www.", "wwwww", "wwwww"]);
 const laptop = part("laptop", 21, 14, [
   "....#############",
