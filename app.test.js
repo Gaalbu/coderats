@@ -607,6 +607,14 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   assert.ok(doc.querySelector("main #log"));
   assert.equal(doc.querySelector("#taken").hidden, true);
   doc.querySelector(".suggestLink").click();
+  const dailyCard = (mode) => {
+    doc.querySelector(`[data-do=mode][data-i="${mode}"]`).click();
+    return doc.querySelector(".challenge [data-do=open]").href;
+  };
+  const trio = [0, 1, 2].map(dailyCard);
+  assert.equal(new Set(trio).size, 3);
+  for (const mode of [0, 2, 2, 1, 0, 1])
+    assert.equal(dailyCard(mode), trio[mode]);
   // A suggestion taken today waits one tap away, and the field stays empty.
   doc.querySelector("[data-do=open]").click();
   doc.querySelector("nav .register").click();
@@ -627,6 +635,9 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   doc.querySelector("#picks .pick").click();
   assert.equal(doc.querySelector("dialog").open, false);
   assert.match(doc.querySelector(".challenge small").textContent, /^beecrowd/);
+  const replacement = doc.querySelector(".challenge [data-do=open]").href;
+  assert.deepEqual([0, 1, 2].map(dailyCard), [trio[0], replacement, trio[2]]);
+  assert.equal(dailyCard(1), replacement);
   doc.querySelector("[data-do=swap]").click();
   doc.querySelector('[data-site="Todos"]').click();
   const search = doc.querySelector("#pickText");

@@ -43,7 +43,7 @@ const floor = part("floor", 1, 25, [
 ]);
 const sparks = part("sparks", 1, 1, [
   "",
-  ".................b...................",
+  "..........b..........................",
   "",
   ".............................b.......",
   ".............................b.......",
@@ -59,58 +59,57 @@ const sparks = part("sparks", 1, 1, [
   "...b.................................",
   "...b.................................",
 ]);
-const tail = part("tail", 2, 17, [
-  ".###...",
-  "#...#..",
-  "....#..",
-  "....#..",
-  "....#..",
-  ".....#.",
-  "......##",
+const tail = part("tail", 1, 16, [
+  ".###",
+  "#...#",
+  "#...#",
+  "....#",
+  "....#",
+  "....##",
+  ".....####",
 ]);
 const body = part("body", 8, 1, [
-  ".............####.......",
-  "............#wwww#......",
-  "....####...#wwllww#.....",
-  "...#wwww#..#wlllww#.....",
-  "..#wwllww###wlllww#.....",
-  ".#wwllllwwwwwwllww#.....",
-  ".#wwllllwwwwwwwww#......",
-  ".#wwwllwwwwwwwwwww#.....",
-  "..#wwwwwwwwwwwwwww#.....",
-  "...#wwwwwwwwwwwwwww#....",
-  "....#wwwwwwwwwwwwwww##..",
-  "....#wwwwwwwwwwwwwwpp#..",
-  "....#lw###wwwwwwwwww#...",
-  "....#llwwwwwwwwwww##....",
-  "....#l###wwwww#####.....",
-  "....#lbbllwwww#####.....",
-  "...#lbbbllwww######.....",
-  "...#lbbbbbbbb######.....",
-  "..#llbbbbb#########.....",
-  "..#lbbbb###########.....",
-  "..#bbbbllw#########.....",
-  "..#bbblllw#########.....",
-  "..#lllllll#########.....",
-  "..#################.....",
+  "..............###",
+  ".............#lll#",
+  "....####....#lllll#",
+  "...#wwww#...#lllll#",
+  "..#wwwwww#..#lllll#",
+  ".#wwllwww#####llll#",
+  ".#wllllwwwwwww#ll#",
+  ".#wllllwwwwwwww##",
+  ".#wwwwwwwwwwwwww#",
+  "..#wwwwwwwwwwwww#",
+  "...##wwwwwwwwwww##",
+  "....#wwwwwwwwwwwp#",
+  "....#lwwwwwwwwww#",
+  "....#lw###wwwww#",
+  "...#llwwwwwwww##",
+  "...#l###wwwwwww#",
+  "...#lbllllwwww##",
+  "...#lbbbbbbbb####",
+  "..#lbbbb#########",
+  "..#bbb###########",
+  "..#bbllw#########",
+  "..#lllll#########",
+  "..#lllll#########",
+  "..############",
 ]);
-const awake = part("blink", 21, 9, ["###", "#w#", "###", "###"]);
-const asleep = part("shut", 21, 10, [".#.", "#.#"]);
-const tear = part("feeling", 22, 13, [".t", "tt", "tt"]);
-// The dark behind it is the keyboard, so it needs no outline of its own.
-const paw = part("paw", 19, 20, [".www.", "wwwww", "wwwww"]);
-const laptop = part("laptop", 22, 14, [
+const awake = part("blink", 19, 9, ["###", "#w#", "###", "###"]);
+const asleep = part("shut", 20, 11, [".#.", "#.#"]);
+const tear = part("feeling", 21, 13, [".t", "tt", "tt"]);
+const paw = part("paw", 17, 20, [".www.", "wwwww", "wwwww"]);
+const laptop = part("laptop", 21, 14, [
   "....#############",
   "....#bbbbbbbbbbb#",
-  "....#bbbbbbbbbbb#",
-  "....#bbbwbbbwbbb#",
-  "...#bbbwbbbbbwbb#",
-  "...#bbbbwbbbwbbb#",
-  "...#bbbbbbbbbbb#.",
-  "...#bbbbbbbbbbb#.",
-  "...#bbbbbbbbbbb#.",
-  "..#############..",
-  "###############..",
+  "....#bbbbbbbbbb#",
+  "...#bbbbbbbbbbb#",
+  "...#bbbwbbwbbb#",
+  "...#bbwbbbbwbb#",
+  "..#bbbbwbbwbbb#",
+  "..#bbbbbbbbbbb#",
+  "..#bbbbbbbbbb#",
+  ".#bbbbbbbbbbb#",
+  "##############",
 ]);
 const bubble = (name, rows) =>
   part(name, 28, 4, [

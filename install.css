@@ -152,12 +152,6 @@ main,
   height: 38px;
   border-radius: 50%;
 }
-.mock .here {
-  color: var(--on-fill);
-  background: var(--fill);
-  font-weight: 700;
-  animation: tap 1.6s ease-in-out infinite;
-}
 .bar {
   display: flex;
   align-items: center;
@@ -208,14 +202,6 @@ main,
   padding: 10px 12px;
   border-radius: 11px;
 }
-.actions {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 12px 6px;
-  font-size: 12px;
-  text-align: center;
-}
 .actions div {
   display: grid;
   align-content: start;
@@ -225,16 +211,6 @@ main,
 .actions i {
   width: 46px;
   height: 46px;
-}
-.actions .here {
-  color: var(--accent);
-  background: none;
-  animation: none;
-}
-.actions .here i {
-  color: var(--on-fill);
-  background: var(--fill);
-  animation: tap 1.6s ease-in-out infinite;
 }
 .top,
 .toggle {
@@ -271,16 +247,6 @@ main,
   border-radius: 10px;
   background: #fff;
 }
-@keyframes tap {
-  50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--fill) 35%, transparent);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mock * {
-    animation: none !important;
-  }
-}
 #done {
   color: var(--ink);
   font-weight: 700;
@@ -301,4 +267,189 @@ details p {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
+}
+#language {
+  font-size: 15px;
+}
+#labels {
+  margin-left: 6px;
+  padding: 9px;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  font: inherit;
+}
+.mock {
+  font-family: -apple-system, system-ui, sans-serif;
+  color: white;
+  background: #19191b;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+.mock svg {
+  stroke-width: 1.55;
+}
+.mock .here,
+.actions .here i {
+  background: transparent;
+  color: white;
+  outline: 2px solid #ffca43;
+  outline-offset: -1px;
+  font-weight: inherit;
+  animation: none;
+}
+.bar {
+  background: #15101f;
+  gap: 6px;
+  padding: 12px 6px;
+}
+.bar > i:not(.here),
+.url,
+.actions i,
+.top i {
+  background: #ffffff1c;
+  box-shadow: inset 0 1px 1px #ffffff25;
+}
+.bar .history {
+  display: flex;
+  justify-content: space-around;
+  width: 60px;
+  border-radius: 24px;
+}
+.url span {
+  direction: rtl;
+  text-align: center;
+  font-size: 11px;
+}
+.popover {
+  flex-basis: 100%;
+  max-width: 245px;
+  margin-left: auto;
+  background: linear-gradient(155deg, #40374d, #2a2336);
+  border-radius: 24px;
+  padding: 10px;
+}
+.popover div:first-child {
+  border-bottom: 1px solid #ffffff16;
+  border-radius: 0;
+  padding-bottom: 14px;
+  margin-bottom: 4px;
+}
+.list svg {
+  width: 17px;
+}
+.expanded {
+  background: #3e3e40;
+  border-radius: 20px;
+}
+.expanded div + div {
+  box-shadow: 0 -1px #ffffff0d;
+}
+.share-panel {
+  background: linear-gradient(145deg, #382f47, #282231);
+  border-radius: 24px;
+  padding: 6px;
+}
+.apps,
+.actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  text-align: center;
+  font-size: 11px;
+  gap: 3px;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.apps {
+  border-bottom: 1px solid #ffffff20;
+}
+.apps i {
+  margin: 0 auto 6px;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  font: 36px/1 system-ui;
+  background: linear-gradient(#188ffe, #0757ce);
+}
+.apps div:nth-child(2) i {
+  background:
+    radial-gradient(ellipse 15px 12px, white 96%, transparent),
+    linear-gradient(#61eb68, #12b833);
+}
+.apps div:nth-child(3) i {
+  background:
+    linear-gradient(#ffcf36 24%, transparent 24%),
+    repeating-linear-gradient(white 0 8px, #ddd 8px 9px);
+}
+.apps div:nth-child(4) i {
+  background:
+    radial-gradient(circle at 9px 10px, #479aff 3px, transparent 4px),
+    radial-gradient(circle at 9px 23px, #ff5442 3px, transparent 4px),
+    radial-gradient(circle at 9px 36px, #ffbe19 3px, transparent 4px),
+    repeating-linear-gradient(white 0 11px, #eee 11px 13px);
+}
+.actions .here i {
+  background: #ffffff1c;
+}
+.actions .here {
+  outline: none;
+}
+#steps li > span {
+  flex-basis: calc(100% - 32px);
+}
+.actions svg {
+  width: 24px;
+}
+.top {
+  gap: 5px;
+  font-size: 13px;
+  text-align: center;
+}
+.top span {
+  white-space: normal;
+}
+.top b.here {
+  background: #3989fb;
+  padding: 9px 11px;
+  font-weight: 500;
+  outline-offset: 2px;
+}
+.site,
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #252527;
+  padding: 10px 12px;
+  margin: 0 0 18px;
+  border-top: 0;
+}
+.site img {
+  border-radius: 10px;
+}
+.site div {
+  min-width: 0;
+  flex: 1;
+}
+.site small {
+  display: block;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #ffffff14;
+  color: #aaa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 360px) {
+  .apps,
+  .actions {
+    font-size: 10px;
+  }
+  .top {
+    font-size: 12px;
+  }
+  .bar .history {
+    width: 46px;
+  }
 }

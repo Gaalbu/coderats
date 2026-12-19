@@ -64,6 +64,21 @@ if (ios) {
   const shown = ipad || version < 26 ? "old" : version === 26 ? "26" : "27";
   for (const part of document.querySelectorAll("[data-ios]"))
     if (!part.dataset.ios.split(" ").includes(shown)) part.remove();
+  if (safari) {
+    $("#language").hidden = false;
+    const labels = $("#labels");
+    labels.value = /^en\b/i.test(navigator.language) ? "en" : "pt";
+    const names = [...document.querySelectorAll("#ios [data-en]")];
+    for (const el of names) el.dataset.pt = el.textContent;
+    function showLabels() {
+      for (const el of names) {
+        el.lang = labels.value;
+        el.textContent = el.dataset[labels.value];
+      }
+    }
+    labels.addEventListener("change", showLabels);
+    showLabels();
+  }
 } else if (android) {
   $("#android").hidden = false;
   let prompt;

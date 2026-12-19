@@ -52,14 +52,24 @@
           <button class="primary" data-copy>Copiar link</button>
           <p class="hint">Depois é só abrir o Safari e colar no endereço</p>
         </div>
+        <label id="language" hidden
+          >Botões do Safari
+          <select id="labels">
+            <option value="pt">Português</option>
+            <option value="en">English</option>
+          </select>
+        </label>
         <ol id="steps">
           <li data-ios="27">
             <span
-              >Toque nos <b>3 risquinhos</b>, do lado esquerdo do endereço</span
+              >Na barra de baixo do Safari, toque nos <b>3 risquinhos</b> à
+              esquerda do endereço</span
             >
             <div class="mock bar" aria-hidden="true">
-              <i
-                ><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" /></svg
+              <i class="history"
+                ><svg viewBox="0 0 24 24">
+                  <path opacity=".35" d="M15 4l-8 8 8 8" /></svg
+                ><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" /></svg
               ></i>
               <div class="url">
                 <i class="here"
@@ -100,21 +110,43 @@
             </div>
           </li>
           <li data-ios="27 26">
-            <span>Toque em <b>Compartilhar</b></span>
-            <div class="mock list" aria-hidden="true">
+            <span
+              >No menu, toque em <b data-en="Share">Compartilhar</b>. Se
+              precisar, role até o início.</span
+            >
+            <div class="mock list popover" aria-hidden="true">
+              <div>
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M2 5h12v13H2zM5 14l3-6 3 6M6 12h4M15 9h7v11h-9"
+                  /></svg
+                ><span data-en="Translate to English"
+                  >Traduzir para Português</span
+                >
+              </div>
               <div class="here">
                 <svg viewBox="0 0 24 24">
                   <path d="M12 15V3M8 6.5 12 3l4 3.5M7 10H5v11h14V10h-2" /></svg
-                ><span>Compartilhar</span>
+                ><span data-en="Share">Compartilhar</span>
               </div>
               <div>
                 <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z" /></svg
-                ><span>Adicionar a Favoritos</span>
+                ><span data-en="Add to Bookmarks">Adicionar a Favoritos</span>
+              </div>
+              <div>
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"
+                  /></svg
+                ><span data-en="Add Bookmark to…">Adicionar Favorito a…</span>
               </div>
             </div>
           </li>
           <li data-ios="old">
-            <span>Toque em <b>Compartilhar</b>, na barra do Safari</span>
+            <span
+              >Toque em <b data-en="Share">Compartilhar</b>, na barra do
+              Safari</span
+            >
             <div class="mock bar flat" aria-hidden="true">
               <i
                 ><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" /></svg
@@ -139,70 +171,106 @@
             </div>
           </li>
           <li data-ios="27 26">
-            <span>Toque em <b>Ver Mais</b>, a setinha pra baixo</span>
-            <div class="mock actions" aria-hidden="true">
-              <div>
-                <i
-                  ><svg viewBox="0 0 24 24">
-                    <path d="M8 8h12v12H8zM4 16V4h12" /></svg></i
-                ><span>Copiar</span>
+            <span
+              >Abaixo dos apps, toque na seta
+              <b data-en="View More">Ver Mais</b>, à direita</span
+            >
+            <div class="mock share-panel" aria-hidden="true">
+              <div class="apps">
+                <div><i>◎</i>AirDrop</div>
+                <div><i></i><span data-en="Messages">Mensagens</span></div>
+                <div><i></i><span data-en="Notes">Notas</span></div>
+                <div><i></i><span data-en="Reminders">Lembretes</span></div>
               </div>
-              <div>
-                <i
-                  ><svg viewBox="0 0 24 24">
-                    <path d="M6 3h12v18l-6-5-6 5z" /></svg></i
-                ><span>Adicionar a Favoritos</span>
-              </div>
-              <div>
-                <i
-                  ><svg viewBox="0 0 24 24">
-                    <path
-                      d="M2 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0M14 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0M10 12q2-2 4 0"
-                    /></svg></i
-                ><span>Lista de Leitura</span>
-              </div>
-              <div class="here">
-                <i
-                  ><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" /></svg></i
-                ><span>Ver Mais</span>
+              <div class="actions">
+                <div>
+                  <i
+                    ><svg viewBox="0 0 24 24">
+                      <path d="M8 8h12v12H8zM4 16V4h12" /></svg></i
+                  ><span data-en="Copy">Copiar</span>
+                </div>
+                <div>
+                  <i
+                    ><svg viewBox="0 0 24 24">
+                      <path d="M6 3h12v18l-6-5-6 5z" /></svg></i
+                  ><span data-en="Add to Bookmarks">Adicionar a Favoritos</span>
+                </div>
+                <div>
+                  <i
+                    ><svg viewBox="0 0 24 24">
+                      <path
+                        d="M2 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0M14 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0M10 12q2-2 4 0"
+                      /></svg></i
+                  ><span data-en="Add to Reading List">Lista de Leitura</span>
+                </div>
+                <div class="here">
+                  <i
+                    ><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7" /></svg></i
+                  ><span data-en="View More">Ver Mais</span>
+                </div>
               </div>
             </div>
           </li>
           <li>
             <span
               ><span data-ios="old">Role a lista e toque em</span
-              ><span data-ios="27 26">Toque em</span>
-              <b>Adicionar à Tela de Início</b></span
+              ><span data-ios="27 26">Role a lista para baixo e toque em</span>
+              <b data-en="Add to Home Screen"
+                >Adicionar à Tela de Início</b
+              ></span
             >
-            <div class="mock list" aria-hidden="true">
+            <div class="mock list expanded" aria-hidden="true">
+              <div data-ios="27 26">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 2l3 7h7l-6 5 2 7-6-4-6 4 2-7-6-5h7z" /></svg
+                ><span data-en="Add to Favorites">Adicionar aos Favoritos</span>
+              </div>
+              <div data-ios="27 26">
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 4h18v16H3zM13 20l8-8M3 9h18" /></svg
+                ><span data-en="Add to Quick Note"
+                  >Adicionar à Nota Rápida</span
+                >
+              </div>
               <div>
                 <svg viewBox="0 0 24 24">
                   <path d="M6 3h12v18H6zM9 8h6M9 12h6" /></svg
-                ><span>Buscar na Página</span>
+                ><span data-en="Find on Page">Buscar na Página</span>
               </div>
               <div class="here">
                 <svg viewBox="0 0 24 24">
                   <path d="M4 4h16v16H4zM12 8v8M8 12h8" /></svg
-                ><span>Adicionar à Tela de Início</span>
+                ><span data-en="Add to Home Screen"
+                  >Adicionar à Tela de Início</span
+                >
               </div>
             </div>
           </li>
           <li>
             <span
-              >Toque em <b>Adicionar</b
-              ><span data-ios="27 26">
-                e deixe <b>Abrir como App da Web</b> ligado</span
-              ></span
+              ><span data-ios="27 26"
+                >Deixe
+                <b data-en="Open as Web App">Abrir como App da Web</b>
+                ligado. </span
+              >Toque em <b data-en="Add">Adicionar</b> no canto superior
+              direito.</span
             >
             <div class="mock sheet" aria-hidden="true">
               <div class="top">
                 <i
                   ><svg viewBox="0 0 24 24">
                     <path d="M6 6l12 12M18 6 6 18" /></svg></i
-                ><span>Tela de Início</span><b class="here">Adicionar</b>
+                ><span data-en="Add to Home Screen"
+                  >Adicionar à Tela de Início</span
+                ><b class="here" data-en="Add">Adicionar</b>
+              </div>
+              <div class="site" data-ios="27 26">
+                <img src="/assets/icon-192.png" width="42" height="42" alt="" />
+                <div>ACaí<small>https://acai-maratona.vercel.app/</small></div>
               </div>
               <div class="toggle" data-ios="27 26">
-                <span>Abrir como App da Web</span><i></i>
+                <span data-en="Open as Web App">Abrir como App da Web</span
+                ><i></i>
               </div>
             </div>
           </li>
@@ -212,15 +280,21 @@
         </p>
         <details id="help">
           <summary>Não achou algum botão?</summary>
+          <p>
+            Se a bolinha do AssistiveTouch cobrir um botão, arraste a bolinha
+            para o lado.
+          </p>
           <p data-ios="27 26">
             <b>A barra encolheu:</b> toque no endereço pra ela voltar
           </p>
           <p data-ios="27 26">
-            <b>O Compartilhar já tá na barra:</b> toque nele e pule pro passo 3
+            Se <b data-en="Share">Compartilhar</b> já estiver na barra, toque
+            nele e pule pro passo 3.
           </p>
           <p>
-            <b>Não tem Adicionar à Tela de Início:</b> toque em
-            <b>Editar Ações</b>, no fim da lista
+            Não encontrou
+            <b data-en="Add to Home Screen">Adicionar à Tela de Início</b>?
+            Toque em <b data-en="Edit Actions">Editar Ações</b>, no fim da lista
           </p>
         </details>
       </section>
