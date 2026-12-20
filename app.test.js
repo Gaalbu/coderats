@@ -17,7 +17,7 @@ import { JSDOM } from "jsdom";
 import sharp from "sharp";
 import { shift, streak } from "./dates.js";
 import { choices } from "./problems.js";
-import { fresh, matching, surprise } from "./picker.js";
+import { fresh, matching, picker, surprise } from "./picker.js";
 test("sequência atravessa o ano e preserva ontem até o fim do dia", () => {
   const days = new Set(["2025-12-31", "2026-01-01"]);
   assert.equal(streak(days, "2026-01-02"), 2);
@@ -36,15 +36,19 @@ test("filtra por nível, site e histórico", () => {
 test("seletor traz muitos problemas do nível, de todas as plataformas", () => {
   const pool = choices({ logs: [], rating: 800 }, "Todos");
   const find = (filters) => matching(pool, { ...fresh(), ...filters }, 800);
-  for (const site of ["AtCoder", "beecrowd"]) {
-    const easy = find({ site, level: "800" });
-    assert.ok(easy.length >= 30, site);
-    assert.ok(easy.every((q) => q.s === site && q.r === 800));
+  for (const [site, level, least] of [
+    ["AtCoder", 800, 30],
+    ["beecrowd", 800, 30],
+    ["CSES", 1400, 20],
+  ]) {
+    const easy = find({ site, level: String(level) });
+    assert.ok(easy.length >= least, site);
+    assert.ok(easy.every((q) => q.s === site && q.r === level));
   }
   assert.equal(new Set(pool.map((q) => q.url)).size, pool.length);
   assert.deepEqual(
-    new Set(find({}).slice(0, 3).map((q) => q.s)),
-    new Set(["Codeforces", "AtCoder", "beecrowd"]),
+    new Set(find({}).slice(0, 4).map((q) => q.s)),
+    new Set(["Codeforces", "AtCoder", "beecrowd", "CSES"]),
   );
   assert.equal(find({ text: "agua doce" }).length, 0);
   assert.equal(find({ text: "area do circulo" })[0].id, "1002");
@@ -55,6 +59,20 @@ test("seletor traz muitos problemas do nível, de todas as plataformas", () => {
   const [first, second] = pool;
   assert.equal(surprise([first, second], first.title), second);
   assert.equal(surprise([first], first.title), undefined);
+});
+test("a lista do CSES vem inteira e mostra quanto já foi feito", () => {
+  const user = { logs: [], rating: 1400 };
+  const all = choices(user, "CSES");
+  assert.equal(all.length, 400);
+  assert.ok(all.every((q) => categories.includes(q.tag)));
+  assert.ok(all.every((q) => q.r % 100 === 0 && q.r >= 800));
+  user.logs.push({ title: all[0].title });
+  const html = picker(choices(user, "Todos"), { ...fresh(), site: "CSES" }, 1400);
+  assert.match(html, /Você já fez 1 das 400 questões/);
+  assert.doesNotMatch(
+    picker(choices(user, "Todos"), fresh(), 1400),
+    /das 400/,
+  );
 });
 test("identifica URLs, códigos, nomes e categorias", () => {
   const find = problemIndex();
@@ -71,6 +89,14 @@ test("identifica URLs, códigos, nomes e categorias", () => {
     find("https://judge.beecrowd.com/pt/problems/view/1001").s,
     "beecrowd",
   );
+  for (const v of [
+    "cses 1068",
+    "Weird Algorithm",
+    "https://cses.fi/problemset/task/1068/",
+  ])
+    assert.equal(find(v).title, "CSES 1068 · Weird Algorithm");
+  // The same number exists in both sites.
+  assert.equal(find("1068").s, "beecrowd");
   assert.equal(handleOf("https://codeforces.com/profile/tourist/"), "tourist");
   assert.throws(() => handleOf("https://other.com/profile/tourist"));
 });

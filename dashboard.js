@@ -48,7 +48,7 @@ export function problemTable(d, rate = false) {
   return table(
     "Problema|Rating|Resolveram|Concluíram após abrir",
     list.map((a) => [
-      /^https:\/\/(?:codeforces\.com|atcoder\.jp|judge\.beecrowd\.com)\//.test(a.url)
+      /^https:\/\/(?:codeforces\.com|atcoder\.jp|judge\.beecrowd\.com|cses\.fi)\//.test(a.url)
         ? `<a target="_blank" rel="noopener" href="${esc(a.url)}">${esc(a.title)} ↗</a>`
         : esc(a.title),
       a.level || "—",
