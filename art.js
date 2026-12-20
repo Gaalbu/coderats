@@ -66,13 +66,15 @@ const tail = part("tail", 1, 17, [
   "....p...",
   ".....ppp",
 ]);
+// In the dark theme the outline melts into the page, so the far ear and the
+// hoodie touch the head directly instead of relying on a line between them.
 const body = part("body", 7, 0, [
   ".............####.....",
   "...####.....#llll#....",
   "..#wwww#...#llllll#...",
   ".#wwwwww#..#llllll#...",
   "#wwlllww#####lllll#...",
-  "#wlllllwwwwww###ll#...",
+  "#wlllllwwwwwwwwll#....",
   "#wlllllwwwwwwwww##....",
   "#wwlllwwwwwwwwwww#....",
   ".#wwwwwwwwwwwwwwww#...",
@@ -84,13 +86,13 @@ const body = part("body", 7, 0, [
   "...#lwwwwwwwww#www#...",
   "...#lllwwwwwwww###....",
   "....##lllwwwwwww#.....",
-  "....#b###########.....",
+  "....#lbbbbbbbbb##.....",
   "...#lbbbbbbbbb##......",
   "..#lbbbbbbbbbbbb##....",
   "..#lbbbb#bbbbbl#......",
-  "..#lbbbb##bbbbl#......",
+  "..#lbbbbb##bbbl#......",
   "..#llbbbbb######......",
-  "..#lllbbbb######......",
+  "..plllbbbb######......",
   "..################....",
 ]);
 const awake = part("blink", 19, 8, [".##.", "#w##", "####", ".##."]);
