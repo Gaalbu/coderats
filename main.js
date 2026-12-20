@@ -1,6 +1,6 @@
 ﻿import { study, sampleWeek, shareWeek, br } from "./study.js";
-import { dailyProblems, XP, PHOTO_XP } from "./training.js";
-import { monday, day } from "./dates.js";
+import { dailyProblems, XP, PHOTO_XP, PHOTO_LIMIT } from "./training.js";
+import { monday, day, DAWN } from "./dates.js";
 import "./retention.css";
 import {
   filter,
@@ -278,7 +278,7 @@ const hourNow = () =>
 function mood() {
   if (days.has(today)) return "rest";
   const hour = hourNow();
-  return hour >= 20
+  return hour >= 20 || hour < DAWN
     ? "typing hurry"
     : hour >= 17
       ? "typing think"
@@ -302,7 +302,7 @@ function scene() {
     done: returning
       ? "Voltando! " + count + " de 3 dias"
       : daily(["Tá pago por hoje!", "Accepted do dia!", "Meta batida!"]),
-    risk: "Corre! TLE à meia-noite",
+    risk: "Corre! TLE às " + DAWN + "h",
     safe: "O escudo salvou ontem!",
     pending: lost
       ? "Bora voltar? Meta: 3 dias"
@@ -759,6 +759,13 @@ const confirmed = (s) =>
 const linked = (s) =>
   s === "AtCoder" ? u.atHandle : s === "Codeforces" && u.handle;
 const noAccounts = () => !u.handle && !u.atHandle;
+// Photos stop giving XP after a few a day. A confirmed AC always does.
+const photoXp = () =>
+  u.logs.filter(
+    (l) => l.recordedOn === today && l.credited && !l.verifiedBy && l.xp,
+  ).length < PHOTO_LIMIT
+    ? PHOTO_XP
+    : 0;
 function evidence() {
   const f = $("#log");
   if (!f) return;
@@ -770,15 +777,18 @@ function evidence() {
         ? "✓ AC confirmado · foto opcional"
         : linked(lookup(f.elements.title.value)?.s)
           ? "Com foto vale " +
-            PHOTO_XP +
+            photoXp() +
             " XP, e o resto vem quando o AC for confirmado"
-          : "";
+          : photoXp()
+            ? ""
+            : "Só " + PHOTO_LIMIT + " fotos por dia dão XP, mas pode registrar";
   const btn = f.querySelector(".primary");
   btn.disabled = !canSkip && !photo;
+  const worth = canSkip ? XP : photoXp();
   btn.textContent =
     accepted && accepted.date !== today
       ? "Guardar no histórico"
-      : "Registrar · +" + (canSkip ? XP : PHOTO_XP) + " XP";
+      : "Registrar" + (worth ? " · +" + worth + " XP" : "");
 }
 function mountForm() {
   const slot = $("#formSlot");
@@ -1588,7 +1598,7 @@ document.addEventListener("submit", async (e) => {
       const points = u.rating - before.rating;
       const first = log?.credited && !before.done;
       if (!log?.credited) toast("Guardado no histórico · sem XP");
-      else if (!first) toast("Mais um balão! +" + log.xp + " XP" + (points > 0 ? " · Rating +" + points : ""));
+      else if (!first) toast("Mais um balão!" + (log.xp ? " +" + log.xp + " XP" : "") + (points > 0 ? " · Rating +" + points : ""));
       else {
         modal(
           "",

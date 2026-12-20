@@ -4,7 +4,7 @@ import { App } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Filesystem, Directory } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
-import { shift } from "./dates.js";
+import { shift, DAWN } from "./dates.js";
 import { planContests } from "./agenda.js";
 
 export const native = Capacitor.isNativePlatform();
@@ -27,6 +27,8 @@ export function reminderTime(login) {
 }
 // One notification per day, so a day already trained can be skipped.
 export function plan(time, today, done, now = new Date(), exact = false) {
+  // Before the day turns, the clock is already on the next date.
+  const late = Number(time.slice(0, 2)) < DAWN ? 1 : 0;
   return Array.from({ length: DAYS }, (_, i) => ({
     id: i + 1,
     title: "Hora do balão!",
@@ -34,7 +36,7 @@ export function plan(time, today, done, now = new Date(), exact = false) {
     channelId: "treino",
     isExactNotification: exact,
     schedule: {
-      at: new Date(shift(today, i) + "T" + time + ":00"),
+      at: new Date(shift(today, i + late) + "T" + time + ":00"),
       allowWhileIdle: true,
     },
   })).filter((n) => n.schedule.at > now && !(done && n.id === 1));

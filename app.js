@@ -5,7 +5,7 @@ import { methods } from "./training.js";
 import { day, shift } from "./dates.js";
 import { codeforces, credit } from "./codeforces.js";
 import { atcoder, atcoderHandle } from "./atcoder.js";
-import { XP } from "./training.js";
+import { XP, PHOTO_LIMIT } from "./training.js";
 import { gain } from "./rating.js";
 import { reports } from "./reports.js";
 import { accounts, check, digest, profile } from "./accounts.js";
@@ -278,6 +278,9 @@ export function createApp(db, { origin: appOrigin, port }) {
         now,
         photo,
       );
+    const photos = await sql(
+      "SELECT count(*) n FROM logs WHERE id=? AND recordedOn=? AND credited=1 AND verifiedBy IS NULL AND xp>0",
+    ).get(id, now);
     const category = b.category || q?.tag;
     check(categories.includes(category), "Escolha a categoria do problema");
     const title = q?.title || input;
@@ -305,7 +308,7 @@ export function createApp(db, { origin: appOrigin, port }) {
       attempt,
       method,
       review,
-      xp,
+      verifiedBy || photos.n < PHOTO_LIMIT ? xp : 0,
     );
     // The first try may have been saved even though its answer got lost.
     if (!saved.changes && (await repeated())) return;

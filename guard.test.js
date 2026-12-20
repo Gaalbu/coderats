@@ -289,6 +289,12 @@ test("AC confirmado vale 10 XP, foto vale 5 e pode ser confirmada depois", async
   user = (await post("log", { title: "DP F", photo: await picture() })).data;
   assert.equal(user.logs[0].xp, 5);
   assert.equal(user.week.xp, 35);
+  // Photos give XP three times a day. After that the solution still counts.
+  for (const [title, xp] of [["DP G", 5], ["DP H", 5], ["DP I", 0]]) {
+    user = (await post("log", { title, category: "Outros", photo: await picture() })).data;
+    assert.deepEqual([user.logs[0].xp, user.logs[0].credited], [xp, 1]);
+  }
+  await db.sql("DELETE FROM logs WHERE title LIKE '%DP G%' OR title LIKE '%DP H%' OR title LIKE '%DP I%'").run();
   // What was solved before this rule keeps its 10 XP.
   await db.sql("INSERT INTO logs(id,date,title) SELECT id,'2026-01-01','Antigo' FROM users").run();
   assert.equal((await me()).board[0].xp, 45);

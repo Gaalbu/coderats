@@ -41,6 +41,7 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 <summary><b>Registros e pontos</b></summary>
 
 - Uma solução do dia vale 10 XP com o AC confirmado no Codeforces ou no AtCoder, e 5 XP com foto. O primeiro registro do dia conta para a sequência.
+- Só as três primeiras fotos do dia dão XP. Depois disso o registro continua valendo, e o XP vem se o AC for confirmado.
 - O problema pode vir por link, código ou nome, como `4A`, `ABC086 A` ou `beecrowd 1001`.
 - O registro pede uma foto, que fica privada. Ela é opcional quando a conta e o aceite foram confirmados. O app não confere se a foto mostra mesmo um aceite, por isso ela vale menos.
 - Um registro com foto pode ser confirmado depois, no Calendário, e ganha o XP que faltava. No AtCoder isso pode levar dias, porque os aceites vêm do AtCoder Problems.
@@ -54,6 +55,7 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 
 - Cada assunto tem níveis de 100 em 100. Três problemas resolvidos em um nível abrem o próximo.
 - Contam os registros do app e os aceitos antigos do Codeforces da conta no Perfil, consultados a cada seis horas. O que foi feito com editorial não conta.
+- Assuntos menores contam no maior: Pilha e Fila sobem Estruturas de dados, por exemplo.
 - Quem já tem rating começa até 300 pontos abaixo dele, e não do zero.
 - Os problemas são do Codeforces. Entre os do mesmo nível, vem primeiro o mais resolvido e com menos assuntos misturados.
 - Quem define o rating na mão recebe uma sugestão quando já resolveu 6 problemas: o nível do meio da lista, ou do 30º mais difícil quando são muitos, menos 200. É uma aproximação, e só muda se a pessoa aceitar.
@@ -66,7 +68,7 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 
 - A cada sete dias ativos você ganha um escudo, até dois.
 - Perdeu um dia? Um escudo segura a sequência, sem somar o dia.
-- O dia vira à meia-noite de São Paulo.
+- O dia vira às 4h de São Paulo. O que for feito de madrugada conta para o dia anterior, inclusive os aceites do Codeforces e do AtCoder.
 - Se a sequência acabar, o recorde fica guardado e o app propõe três dias de retomada.
 
 </details>

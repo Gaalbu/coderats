@@ -2,6 +2,8 @@
 // Anyone can send a photo, so only a confirmed solution is worth everything.
 export const XP = 10;
 export const PHOTO_XP = 5;
+// Nobody checks the photo, so sending many of them does not pay off.
+export const PHOTO_LIMIT = 3;
 export const methods = [
   "Resolvi sozinho",
   "Com uma dica",
