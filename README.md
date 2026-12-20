@@ -17,7 +17,7 @@ O ACaí é um treino diário de programação competitiva. Resolva um problema, 
 - **Desafio do dia** perto do seu rating, com problemas do Codeforces, AtCoder, beecrowd e CSES
 - **Questões da galera**, de qualquer site, sugeridas no app e aprovadas no painel
 - **Trilha** por assunto, com problemas em ordem de dificuldade e o que você já fez no Codeforces
-- **Sequência** com escudos que seguram um dia de folga
+- **Sequência** com um escudo por semana, que segura um dia de folga
 - **Ranking** por dia, semana, mês ou ano, de pessoas e equipes
 - **Equipes** de até três, como na maratona
 - **Caderno** com tentativas e revisões agendadas
@@ -64,10 +64,10 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 </details>
 
 <details>
-<summary><b>Sequência e escudos</b></summary>
+<summary><b>Sequência e escudo</b></summary>
 
-- A cada sete dias ativos você ganha um escudo, até dois.
-- Perdeu um dia? Um escudo segura a sequência, sem somar o dia.
+- Toda semana você tem um escudo de sequência. Ele se renova na virada de domingo para segunda e não acumula.
+- Perdeu um dia? O escudo segura a sequência, sem somar o dia. Dois dias perdidos na mesma semana zeram a sequência.
 - O dia vira às 4h de São Paulo. O que for feito de madrugada conta para o dia anterior, inclusive os aceites do Codeforces e do AtCoder.
 - Se a sequência acabar, o recorde fica guardado e o app propõe três dias de retomada.
 

@@ -10,21 +10,22 @@ export function shift(date, n) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
-// Replay only actual training dates. A shield bridges a gap without adding a day.
+// Replay only actual training dates. Every week, from Monday to Sunday, comes
+// with one shield. It bridges a missed day without adding it, and does not pile up.
 export function habit(dates, today) {
   const active = [...new Set(dates)].filter((d) => d <= today).sort();
   const protectedDays = [],
     losses = [];
-  let balance = 0,
+  let spent = null,
     count = 0,
     best = 0,
     last = null;
   function closeGap(until) {
     if (!last || !count) return;
     let d = shift(last, 1);
-    while (d < until && balance > 0) {
+    while (d < until && monday(d) !== spent) {
       protectedDays.push(d);
-      balance--;
+      spent = monday(d);
       d = shift(d, 1);
     }
     if (d < until) {
@@ -32,11 +33,10 @@ export function habit(dates, today) {
       count = 0;
     }
   }
-  for (const [i, d] of active.entries()) {
+  for (const d of active) {
     closeGap(d);
     count++;
     best = Math.max(best, count);
-    if ((i + 1) % 7 === 0) balance = Math.min(2, balance + 1);
     last = d;
   }
   closeGap(today);
@@ -44,10 +44,9 @@ export function habit(dates, today) {
     count,
     best,
     active: active.length,
-    balance,
+    balance: spent === monday(today) ? 0 : 1,
     protectedDays,
     losses,
-    untilNext: 7 - (active.length % 7),
   };
 }
 export function streak(days, today) {

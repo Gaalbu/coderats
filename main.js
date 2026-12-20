@@ -314,9 +314,8 @@ function scene() {
           ])
         : "Bora pro primeiro?",
   }[st];
-  const shield = h.balance || h.active >= 7;
   return `<div class="scene ${st} ${mood()} ${lost && st === "pending" ? "lost" : ""} ${!count ? "zero" : ""}" data-mood="${mood()}"><div><h1>${count}<small>${icon(st === "safe" ? "shield-check" : st === "risk" ? "clock" : "flame")}${plural(count)}</small></h1><span>${text}</span></div>${rat}</div>
- ${h.active ? `<div class="progressLine"><span>Recorde · ${h.best}</span>${shield ? `<button data-do="shields" aria-label="${h.balance} de 2 escudos">${icon("shield-check").repeat(h.balance) || icon("shield-check") + " 0"}</button>` : ""}</div>` : ""}`;
+ ${h.active ? `<div class="progressLine"><span>Recorde · ${h.best}</span><button data-do="shields" class="${h.balance ? "" : "spent"}">${icon("shield-check")}${h.balance ? "Escudo pronto" : "Escudo volta segunda"}</button></div>` : ""}`;
 }
 const colorOf = (d) =>
   family(u.logs.find((l) => l.credited && l.date === d).category);
@@ -477,7 +476,7 @@ function home() {
   const done = days.has(today);
   const start = monday(today);
   const started = p && opened?.title === p.title;
-  return `${u.habit.balance ? tip("shield", "Escudo! Segura um dia de folga") : ""}<section class="hero">${scene()}
+  return `${u.habit.active && u.habit.balance ? tip("weekShield", "Escudo de sequência! Segura um dia de folga por semana") : ""}<section class="hero">${scene()}
  <button aria-label="Abrir calendário" class="week" data-do="1">${weekNames
    .map((w, i) => {
      const d = shift(start, i);
@@ -1246,8 +1245,8 @@ async function action(a, b) {
     );
   if (a === "shields")
     return modal(
-      "Escudos",
-      `<h3>${u.habit.balance} de 2 escudos</h3><p>Cada 7 dias de treino valem um escudo</p><p>Faltou um dia? Ele entra sozinho e segura a sequência, mas não soma dia ativo, XP nem ranking</p><p>${u.habit.balance === 2 ? "Estoque cheio!" : "Próximo em " + u.habit.untilNext + (u.habit.untilNext === 1 ? " dia" : " dias") + " de treino"}</p>`,
+      "Escudo de sequência",
+      `<h3>${u.habit.balance ? "Pronto pra usar" : "Já usado nesta semana"}</h3><p>Toda semana você tem um, e ele se renova na virada de domingo pra segunda, sem acumular</p><p>Faltou um dia? Ele entra sozinho e segura a sequência, mas não soma dia ativo, XP nem ranking</p><p>Se faltar dois dias na mesma semana, a sequência zera</p>`,
     );
   if (a === "verify") {
     const { challenge } = await api("verify", { start: true });

@@ -21,7 +21,9 @@ import { fresh, matching, picker, surprise } from "./picker.js";
 test("sequência atravessa o ano e preserva ontem até o fim do dia", () => {
   const days = new Set(["2025-12-31", "2026-01-01"]);
   assert.equal(streak(days, "2026-01-02"), 2);
-  assert.equal(streak(days, "2026-01-03"), 0);
+  // The weekly shield holds the 2nd, and the 3rd ends it.
+  assert.equal(streak(days, "2026-01-03"), 2);
+  assert.equal(streak(days, "2026-01-04"), 0);
   assert.equal(shift("2024-03-01", -1), "2024-02-29");
 });
 test("filtra por nível, site e histórico", () => {
@@ -559,29 +561,38 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   );
   const td = tw.document;
   const bubble = () => td.querySelector(".bubble").textContent;
-  const press = async (s) => {
-    td.querySelector(s).click();
-    await wait(60);
+  // A busy computer may take longer than any fixed wait.
+  const until = async (ready) => {
+    for (let i = 0; i < 250 && !ready(); i++) await wait(20);
   };
+  const press = async (s, ready) => {
+    td.querySelector(s).click();
+    await until(ready);
+  };
+  const says = (text) => () => td.querySelector(".bubble")?.textContent === text;
+  await until(says("Sou o Pingo! Qual seu nível?"));
   assert.equal(bubble(), "Sou o Pingo! Qual seu nível?");
   assert.equal(td.querySelector("nav"), null);
   assert.match(
     td.querySelector('.level[data-i="2"]').textContent,
     /Já sei das manhas 🐀/u,
   );
-  await press('.level[data-i="2"]');
+  await press('.level[data-i="2"]', says("Bora resolver este!"));
   assert.equal(bubble(), "Bora resolver este!");
   assert.equal((await (await e("me")).json()).rating, 1600);
-  await press("[data-do=tourOpen]");
+  await press("[data-do=tourOpen]", says("Resolveu? Toque no +"));
   assert.equal(bubble(), "Resolveu? Toque no +");
   assert.equal((await (await e("me")).json()).tour, 3);
-  await press("nav .register");
+  await press(
+    "nav .register",
+    () => td.querySelector("#log [name=title]")?.value,
+  );
   assert.ok(td.querySelector("#log [name=title]").value);
   assert.equal(td.querySelector("#found").hidden, false);
   assert.equal(td.querySelector("#log select").hidden, true);
   await attach(td, tw);
   td.querySelector("#log .primary").click();
-  await wait(150);
+  await until(() => td.querySelector(".party"));
   assert.match(td.querySelector(".party").textContent, /Primeiro balão!/);
   const graduated = await (await e("me")).json();
   assert.equal(graduated.tour, 0);
