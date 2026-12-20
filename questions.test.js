@@ -10,9 +10,9 @@ import { choices } from "./problems.js";
 import { problemIndex } from "./classify.js";
 import { questionsPage } from "./dashboard.js";
 import { reports } from "./reports.js";
-const cses = {
-  name: "Weird Algorithm",
-  url: "https://cses.fi/problemset/task/1068",
+const outside = {
+  name: "Soma de Pares",
+  url: "https://neps.academy/br/exercise/1",
   level: "800",
   category: "Simulação",
 };
@@ -37,42 +37,46 @@ test("sugestão só chega ao app depois de aprovada", async (t) => {
     cookie ||= r.headers.get("set-cookie")?.split(";")[0];
     return { status: r.status, data: await r.json() };
   };
-  assert.equal((await call("suggest", cses)).status, 401);
+  assert.equal((await call("suggest", outside)).status, 401);
   cookie = "";
   await call("register", { login: "ana", password: "Aa-123" });
   for (const bad of [
     { name: "" },
     { url: "javascript:alert(1)" },
-    { url: "http://cses.fi/a" },
-    { url: "https://a:b@cses.fi/" },
+    { url: "http://neps.academy/a" },
+    { url: "https://a:b@neps.academy/" },
     { level: "850" },
     { category: "Inventada" },
   ])
-    assert.equal((await call("suggest", { ...cses, ...bad })).status, 400, JSON.stringify(bad));
+    assert.equal((await call("suggest", { ...outside, ...bad })).status, 400, JSON.stringify(bad));
   assert.match(
-    (await call("suggest", { ...cses, url: "https://codeforces.com/problemset/problem/4/A" })).data.error,
+    (await call("suggest", { ...outside, url: "https://codeforces.com/problemset/problem/4/A" })).data.error,
     /Watermelon/,
   );
-  assert.equal((await call("suggest", { ...cses, level: "" })).status, 200);
-  assert.equal((await call("suggest", cses)).status, 400);
+  assert.match(
+    (await call("suggest", { ...outside, url: "https://cses.fi/problemset/task/1068" })).data.error,
+    /Weird Algorithm/,
+  );
+  assert.equal((await call("suggest", { ...outside, level: "" })).status, 200);
+  assert.equal((await call("suggest", outside)).status, 400);
   assert.deepEqual((await call("questions")).data, []);
   const panel = questions(db);
   assert.equal(await panel.waiting(), 1);
   const [waiting] = (await panel.all()).list;
   assert.equal(waiting.login, "ana");
   // The administrator has to say how hard it is.
-  await assert.rejects(panel.save({ ...cses, n: waiting.n, level: "" }), /rating/);
-  await panel.save({ ...cses, n: waiting.n });
+  await assert.rejects(panel.save({ ...outside, n: waiting.n, level: "" }), /rating/);
+  await panel.save({ ...outside, n: waiting.n });
   assert.equal(await panel.waiting(), 0);
   t.mock.timers.tick(61000);
   const { data: live } = await call("questions");
   assert.equal(live.length, 1);
   assert.equal(live[0].level, 800);
   const found = choices({ logs: [], rating: 800 }, "ACaí", [], live);
-  assert.equal(found[0].url, cses.url);
+  assert.equal(found[0].url, outside.url);
   const find = problemIndex([], live);
-  assert.equal(find(cses.url).name, cses.name);
-  assert.equal(find("weird algorithm").s, "ACaí");
+  assert.equal(find(outside.url).name, outside.name);
+  assert.equal(find("soma de pares").s, "ACaí");
   assert.equal(find(String(live[0].n)), undefined);
   await panel.remove(waiting.n);
   t.mock.timers.tick(61000);
@@ -90,7 +94,7 @@ test("painel novo abre com o banco ainda sem a atualização", async () => {
   const panel = questions(db);
   assert.equal(await panel.waiting(), 0);
   assert.match(questionsPage(await panel.all()), /publicada/);
-  await assert.rejects(panel.save(cses), /Publique/);
+  await assert.rejects(panel.save(outside), /Publique/);
   assert.equal((await reports(db).dashboard()).people[0].xp, 10);
   db.close();
 });

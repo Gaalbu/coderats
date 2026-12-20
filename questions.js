@@ -1,4 +1,4 @@
-// Problems from outside the three sites. Players suggest, the administrator
+// Problems from outside the four sites. Players suggest, the administrator
 // decides. Only approved ones reach the app.
 import { check } from "./accounts.js";
 import { decent } from "./moderation.js";

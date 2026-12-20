@@ -14,10 +14,10 @@
 
 O ACaí é um treino diário de programação competitiva. Resolva um problema, registre e mantenha a sequência enquanto disputa o ranking com os amigos. Quem acompanha é o Pingo, o ratinho mascote.
 
-- **Desafio do dia** perto do seu rating, com problemas do Codeforces, AtCoder e beecrowd
+- **Desafio do dia** perto do seu rating, com problemas do Codeforces, AtCoder, beecrowd e CSES
 - **Questões da galera**, de qualquer site, sugeridas no app e aprovadas no painel
 - **Trilha** por assunto, com problemas em ordem de dificuldade e o que você já fez no Codeforces
-- **Sequência** com escudos que seguram um dia de folga
+- **Sequência** com um escudo por semana, que segura um dia de folga
 - **Ranking** por dia, semana, mês ou ano, de pessoas e equipes
 - **Equipes** de até três, como na maratona
 - **Caderno** com tentativas e revisões agendadas
@@ -42,7 +42,7 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 
 - Uma solução do dia vale 10 XP com o AC confirmado no Codeforces ou no AtCoder, e 5 XP com foto. O primeiro registro do dia conta para a sequência.
 - Só as três primeiras fotos do dia dão XP. Depois disso o registro continua valendo, e o XP vem se o AC for confirmado.
-- O problema pode vir por link, código ou nome, como `4A`, `ABC086 A` ou `beecrowd 1001`.
+- O problema pode vir por link, código ou nome, como `4A`, `ABC086 A`, `beecrowd 1001` ou `cses 1068`.
 - O registro pede uma foto, que fica privada. Ela é opcional quando a conta e o aceite foram confirmados. O app não confere se a foto mostra mesmo um aceite, por isso ela vale menos.
 - Um registro com foto pode ser confirmado depois, no Calendário, e ganha o XP que faltava. No AtCoder isso pode levar dias, porque os aceites vêm do AtCoder Problems.
 - Aceites antigos do Codeforces entram no calendário, mas não dão XP nem contam para a sequência ou o ranking.
@@ -64,10 +64,10 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 </details>
 
 <details>
-<summary><b>Sequência e escudos</b></summary>
+<summary><b>Sequência e escudo</b></summary>
 
-- A cada sete dias ativos você ganha um escudo, até dois.
-- Perdeu um dia? Um escudo segura a sequência, sem somar o dia.
+- Toda semana você tem um escudo de sequência. Ele se renova na virada de domingo para segunda e não acumula.
+- Perdeu um dia? O escudo segura a sequência, sem somar o dia. Dois dias perdidos na mesma semana zeram a sequência.
 - O dia vira às 4h de São Paulo. O que for feito de madrugada conta para o dia anterior, inclusive os aceites do Codeforces e do AtCoder.
 - Se a sequência acabar, o recorde fica guardado e o app propõe três dias de retomada.
 
@@ -203,4 +203,4 @@ A Play Store não aceita apps que se atualizam sozinhos. Para publicar lá, reti
 
 ## Feito com
 
-[Vite](https://vite.dev), [Capacitor](https://capacitorjs.com), [Lucide](https://lucide.dev), Martian Mono e Instrument Sans na interface. Node.js, SQLite e [Turso](https://turso.tech) no servidor. [NSFWJS](https://github.com/infinitered/nsfwjs) no filtro de fotos. Problemas, perfis e submissões vêm da [API do Codeforces](https://codeforces.com/apiHelp/methods). Os níveis de AtCoder e beecrowd são estimados.
+[Vite](https://vite.dev), [Capacitor](https://capacitorjs.com), [Lucide](https://lucide.dev), Martian Mono e Instrument Sans na interface. Node.js, SQLite e [Turso](https://turso.tech) no servidor. [NSFWJS](https://github.com/infinitered/nsfwjs) no filtro de fotos. Problemas, perfis e submissões vêm da [API do Codeforces](https://codeforces.com/apiHelp/methods). As 400 questões do [CSES](https://cses.fi/problemset) ficam em `catalog.js`. Os níveis de AtCoder, beecrowd e CSES são estimados.

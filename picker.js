@@ -1,9 +1,10 @@
 import { esc } from "./views.js";
 import { balloon } from "./art.js";
+import { cses } from "./catalog.js";
 import { family } from "./classify.js";
 import { ours } from "./problems.js";
 import { options } from "./views.js";
-const sites = ["Todos", "Codeforces", "AtCoder", "beecrowd", ours];
+const sites = ["Todos", "Codeforces", "AtCoder", "beecrowd", "CSES", ours];
 const step = 20;
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
 const plain = (s) =>
@@ -69,6 +70,8 @@ export function picker(items, state, target) {
   const here = items.filter(
     (q) => state.site === "Todos" || q.s === state.site,
   );
+  // CSES is a closed list that people finish, so it shows how much is done.
+  const done = cses.length - here.length;
   const levels = [...new Set(here.map((q) => q.r))].sort((a, b) => a - b);
   const tags = [...new Set(here.flatMap((q) => q.tags))].sort((a, b) =>
     a.localeCompare(b, "pt-BR"),
@@ -79,7 +82,7 @@ export function picker(items, state, target) {
       (s) =>
         `<button data-do="pickSite" data-site="${s}" aria-pressed="${s === state.site}" class="${s === state.site ? "active" : ""}">${s}</button>`,
     )
-    .join("")}</div>
+    .join("")}</div>${state.site === "CSES" ? `<div class="measure"><progress max="${cses.length}" value="${done}" aria-hidden="true"></progress><span>Você já fez ${done} das ${cses.length} questões</span></div>` : ""}
  <input id="pickText" type="search" aria-label="Buscar problema" placeholder="Nome ou código" autocomplete="off" value="${esc(state.text)}">
  <div class="pickFilters"><label>Rating<select id="pickLevel">${choice("", "Perto de " + target, state.level)}${levels.map((r) => choice(r, r, state.level)).join("")}</select></label>
  <label>Assunto<select id="pickTag">${choice("", "Todos", state.tag)}${tags.map((t) => choice(t, t, state.tag)).join("")}</select></label></div>
@@ -92,7 +95,7 @@ export const ratings = (selected) =>
     .map((r) => `<option ${r === selected ? "selected" : ""}>${r}</option>`)
     .join("");
 export const suggestion = () =>
-  `<form id="suggest"><p class="hint">Vale lista da faculdade, OBI, CSES e outros sites. Entra pra todo mundo depois que o admin aprovar</p>
+  `<form id="suggest"><p class="hint">Vale lista da faculdade, OBI e outros sites. Entra pra todo mundo depois que o admin aprovar</p>
  <label>Nome<input name="name" required maxlength="80"></label>
  <label>Link<input name="url" type="url" required maxlength="300" placeholder="https://"></label>
  <label>Rating<select name="level"><option value="">Não sei</option>${ratings()}</select></label>

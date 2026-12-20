@@ -44,6 +44,9 @@
 .progressLine svg {
   width: 17px;
 }
+.progressLine .spent {
+  color: var(--soft);
+}
 .scene.zero small svg {
   animation: none;
   fill: var(--edge);

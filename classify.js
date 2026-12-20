@@ -141,7 +141,7 @@ export function problemIndex(remote = [], added = []) {
     add(q.title);
     add(q.s + " " + q.id);
     // A plain number belongs to beecrowd.
-    if (q.s !== ours) add(q.id);
+    if (q.s !== ours && q.s !== "CSES") add(q.id);
     if (q.s === "Codeforces") {
       const [, c, i] = q.id.match(/^(\d+)(.+)$/) || [];
       add("cf " + q.id);

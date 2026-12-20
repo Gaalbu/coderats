@@ -47,7 +47,7 @@ export function reports(db) {
       b.kind === "open" &&
       typeof b.detail === "string" &&
       b.detail.length <= 220 &&
-      /^(Codeforces|AtCoder|beecrowd|ACaí) /.test(b.detail)
+      /^(Codeforces|AtCoder|beecrowd|CSES|ACaí) /.test(b.detail)
     )
       await record(id, "open", b.detail, device);
     else if (

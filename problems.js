@@ -1,4 +1,4 @@
-﻿import { atcoder, beecrowd } from "./catalog.js";
+﻿import { atcoder, beecrowd, cses } from "./catalog.js";
 const local = [
   ["Watermelon", 800, 4, "A", "Matemática"],
   ["Way Too Long Words", 800, 71, "A", "Strings"],
@@ -37,6 +37,7 @@ export function choices(user, site, remote = [], added = []) {
     ...remote.map((p) => ["Codeforces", ...p]),
     ...atcoder.map((p) => ["AtCoder", ...p]),
     ...beecrowd.map(([name, r, c, tag]) => ["beecrowd", name, r, c, "", tag]),
+    ...cses.map(([name, r, c, tag]) => ["CSES", name, r, c, "", tag]),
     ...added.map((q) => [ours, q.name, q.level, q.n, "", q.category, null, 0, q.url]),
   ]) {
     if (site !== "Todos" && s !== site) continue;
@@ -52,7 +53,9 @@ export function choices(user, site, remote = [], added = []) {
         ? "https://codeforces.com/problemset/problem/" + c + "/" + i
         : s === "beecrowd"
           ? "https://judge.beecrowd.com/pt/problems/view/" + c
-          : "https://atcoder.jp/contests/" + c + "/tasks/" + c + "_" + i;
+          : s === "CSES"
+            ? "https://cses.fi/problemset/task/" + c
+            : "https://atcoder.jp/contests/" + c + "/tasks/" + c + "_" + i;
     items.push({
       s,
       name,
