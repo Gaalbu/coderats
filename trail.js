@@ -1,7 +1,7 @@
 // One ladder for each subject: three problems of a level open the next one.
 import { esc } from "./views.js";
 import { balloon } from "./art.js";
-import { family } from "./classify.js";
+import { family, parents } from "./classify.js";
 import { methods } from "./training.js";
 export const STEPS = 3;
 const groups = [
@@ -53,7 +53,10 @@ export function solved(logs, past, remote) {
     else if (l.level)
       all.set(key, { r: l.level, tags: [...new Set([l.category, ...l.tags])] });
   }
-  return [...all.values()];
+  return [...all.values()].map((q) => ({
+    ...q,
+    tags: [...new Set(q.tags.flatMap((t) => [t, parents[t] || t]))],
+  }));
 }
 const top = (levels, n) => [...levels].sort((a, b) => b - a)[n - 1] || 0;
 const round = (r) => Math.floor(r / 100) * 100;

@@ -48,6 +48,22 @@ export const categories = [
     "Outros",
   ]),
 ].sort((a, b) => a.localeCompare(b, "pt-BR"));
+// Subjects without a ladder of their own count for a bigger one.
+export const parents = {
+  "2-SAT": "Grafos",
+  "Análise sintática": "Strings",
+  "Busca ternária": "Busca binária",
+  Emparelhamento: "Grafos",
+  Escalonamento: "Guloso",
+  FFT: "Matemática",
+  Fila: "Estruturas de dados",
+  Matrizes: "Matemática",
+  "Meet in the middle": "Força bruta",
+  Pilha: "Estruturas de dados",
+  Recursão: "Implementação",
+  Seleção: "Implementação",
+  Simulação: "Implementação",
+};
 // Balloon color of each category. Anything not listed is implementation.
 const families = {
   graph: [

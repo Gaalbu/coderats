@@ -4,6 +4,7 @@ import { open } from "./db.js";
 import { migrate } from "./schema.js";
 import { history } from "./history.js";
 import { choices } from "./problems.js";
+import { categories, parents } from "./classify.js";
 import { climbed, estimate, nextStep, problemFor, solved, trail, trailPage } from "./trail.js";
 // name, rating, contest, index, main tag, tags, how many solved it
 const row = (c, r, tags, n = 100) => ["P" + c, r, c, "A", tags[0], tags, n];
@@ -88,4 +89,15 @@ test("histórico do Codeforces fica guardado e aguenta o site fora do ar", async
   // Another account never gets what belonged to the previous one.
   assert.deepEqual(await past({ id: "1", handle: "bia" }), []);
   assert.equal(calls, 3);
+});
+
+test("assunto pequeno sobe a trilha do maior", () => {
+  const stack = { title: "beecrowd 1068 · Balanço", level: 1000, category: "Pilha", tags: [] };
+  const [done] = solved([stack], new Set(), remote);
+  assert.deepEqual(done.tags, ["Pilha", "Estruturas de dados"]);
+  const all = trail([], [row(1, 800, categories)], 800).map((s) => s.name);
+  assert.deepEqual(
+    categories.filter((c) => !all.includes(parents[c] || c)),
+    ["Interativo", "Outros"],
+  );
 });

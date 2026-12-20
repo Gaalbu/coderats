@@ -1,6 +1,6 @@
 ﻿import { methods, distance, PHOTO_XP } from "./training.js";
 import { rat, portrait, balloon, logo } from "./art.js";
-import { categories, family } from "./classify.js";
+import { categories, family, parents } from "./classify.js";
 export const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -171,7 +171,7 @@ export function publicProfile(a) {
 }
 export const options = (selected) =>
   categories
-    .map((c) => `<option ${selected === c ? "selected" : ""}>${c}</option>`)
+    .map((c) => `<option value="${c}" ${selected === c ? "selected" : ""}>${c}${parents[c] ? " · " + parents[c] : ""}</option>`)
     .join("");
 export function proofForm(q) {
   return `<form id="log">

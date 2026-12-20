@@ -249,3 +249,11 @@ test("mensagens se dividem em novas, denúncias e resolvidas", () => {
   assert.deepEqual(seen("priority"), ["Mensagem2", "Mensagem4"]);
   assert.match(inbox(list, "done"), /Nada resolvido ainda/);
 });
+
+test("a madrugada conta pro dia anterior até as 4h de São Paulo", () => {
+  const at = (time) => day(new Date("2026-12-18T" + time + "-03:00"));
+  assert.equal(at("00:00:00"), "2026-12-17");
+  assert.equal(at("03:59:59"), "2026-12-17");
+  assert.equal(at("04:00:00"), "2026-12-18");
+  assert.equal(at("23:59:59"), "2026-12-18");
+});

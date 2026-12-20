@@ -138,6 +138,10 @@ test("lembrete do app pula o dia treinado e horários que já passaram", () => {
   assert.equal(+fresh[0].schedule.at, +at("18:00"));
   assert.equal(plan("18:00", "2026-03-10", true, at("09:00"))[0].id, 2);
   assert.equal(plan("18:00", "2026-03-10", false, at("19:00"))[0].id, 2);
+  // At 1 am it is still the day before, so that day's reminder comes tonight.
+  const late = plan("01:00", "2026-03-10", true, at("22:00"));
+  assert.deepEqual([late[0].id, late[0].schedule.at.getDate()], [2, 12]);
+  assert.equal(plan("01:00", "2026-03-10", false, at("22:00"))[0].schedule.at.getDate(), 11);
   assert.equal(fresh[0].isExactNotification, false);
   assert.ok(
     plan("18:00", "2026-03-10", false, at("09:00"), true)[0]

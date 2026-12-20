@@ -1,7 +1,9 @@
-﻿export function day(date = new Date()) {
+﻿// Whoever trains at night still gets the day before: it only ends at 4 am.
+export const DAWN = 4;
+export function day(date = new Date()) {
   return new Intl.DateTimeFormat("sv-SE", {
     timeZone: "America/Sao_Paulo",
-  }).format(date);
+  }).format(new Date(date - DAWN * 3600000));
 }
 export function shift(date, n) {
   const d = new Date(date + "T12:00Z");
