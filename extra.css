@@ -405,23 +405,31 @@ dialog[open]::backdrop {
   }
 }
 @keyframes tear {
-  0% {
-    opacity: 0;
-  }
-  40% {
+  30% {
     opacity: 1;
-    transform: none;
   }
-  42% {
+  70% {
     opacity: 1;
     transform: translateY(1px);
   }
-  44% {
+  78% {
     opacity: 1;
     transform: translateY(3px);
   }
-  46% {
+  86% {
     opacity: 0;
+  }
+}
+@keyframes hush {
+  0%,
+  86% {
+    opacity: 0;
+  }
+}
+@keyframes sad {
+  0%,
+  86% {
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {

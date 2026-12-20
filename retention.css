@@ -145,6 +145,7 @@
 .shout,
 .marks,
 .shut,
+.sad,
 .feeling {
   opacity: 0;
 }
@@ -192,7 +193,13 @@
   }
 }
 .scene.lost .feeling {
-  animation: tear 2.8s 1;
+  animation: tear 1.6s steps(1) 1;
+}
+.scene.lost .sad {
+  animation: sad 1.6s steps(1) 1;
+}
+.scene.lost .smile {
+  animation: hush 1.6s steps(1) 1;
 }
 .scene.lost .mouse {
   animation: cheer 0.7s steps(1) 1.6s 1;

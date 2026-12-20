@@ -7,6 +7,7 @@ const palette = {
   w: "#fff",
   p: "#ff7a90",
   t: "#377efa",
+  c: "#a9dcff",
   a: "var(--accent)",
   r: "#f4515c",
   y: "#ffb52e",
@@ -83,7 +84,7 @@ const body = part("body", 7, 0, [
   "...#wwwlllwwwwwwwwpp#.",
   "...#wwwwwwwwwwwwwwwp#.",
   "...#lwlllwwwwwwwwww#..",
-  "...#lwwwwwwwww#www#...",
+  "...#lwwwwwwwwwwwww#...",
   "...#lllwwwwwwww###....",
   "....##lllwwwwwww#.....",
   "....#lbbbbbbbbb##.....",
@@ -105,7 +106,16 @@ const asleep = part("shut", 19, 9, [
   "..####",
   "..#pp#",
 ]);
-const tear = part("feeling", 19, 12, [".t", "tt", "tt"]);
+// The corner of the mouth goes up, or down until the tear falls.
+const smile = part("smile", 21, 14, ["#"]);
+const sad = part("sad", 20, 15, [".#", "#."]);
+const tear = part("feeling", 16, 11, [
+  "..t..",
+  ".ttt.",
+  "tcttt",
+  "tcttt",
+  ".ttt.",
+]);
 // The dark behind it is the keyboard, so it needs no outline of its own.
 const paw = part("paw", 21, 19, ["###.", "www#", "wwww", "####"]);
 const laptop = part("laptop", 17, 14, [
@@ -152,7 +162,7 @@ const party = (color, x, y) =>
     ].map((row) => row.replaceAll("o", color)),
   );
 const balloons = `<g class="balloons">${party("r", 0, 5)}${party("y", 27, 0)}${party("t", 33, 4)}</g>`;
-const mouse = `<g class="mouse">${tail}${body}${awake}${asleep}${paw}${tear}</g>`;
+const mouse = `<g class="mouse">${tail}${body}${awake}${asleep}${smile}${sad}${paw}${tear}</g>`;
 const pingo = (view, art) =>
   `<svg class="rat" viewBox="${view}" shape-rendering="crispEdges" aria-hidden="true">${art}</svg>`;
 export const rat = pingo(
@@ -160,7 +170,7 @@ export const rat = pingo(
   floor + sparks + balloons + mouse + thoughts + laptop,
 );
 // Small pictures only fit the face.
-export const portrait = pingo("5 -3 24 24", body + awake);
+export const portrait = pingo("5 -3 24 24", body + awake + smile);
 function sprite(rows, colors, cls) {
   return `<svg class="${cls}" viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${pixels(rows, colors)}</svg>`;
 }
