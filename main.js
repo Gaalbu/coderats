@@ -71,6 +71,9 @@ import "@fontsource/instrument-sans/latin-400.css";
 import "@fontsource/instrument-sans/latin-600.css";
 import "@fontsource/instrument-sans/latin-700.css";
 import "@fontsource/martian-mono/latin-700.css";
+import "@fontsource/source-serif-4/latin-400.css";
+import "@fontsource/source-serif-4/latin-600.css";
+import "@fontsource/source-serif-4/latin-700.css";
 import "./style.css";
 import "./minimal.css";
 import "./theme.css";
@@ -218,22 +221,40 @@ let u,
   page = 5,
   photo = "",
   timer;
+// Name and the color of the phone's bar, the same as --surface in theme.css.
+const themes = {
+  light: ["Claro", "#ffffff"],
+  dark: ["Escuro", "#241a33"],
+  papel: ["Papel", "#fffdf8"],
+  goiabada: ["Goiabada", "#ffffff"],
+  terminal: ["Terminal", "#111c16"],
+};
+// Kept on this device only.
+function choice(key, next) {
+  try {
+    if (next) localStorage.setItem(key, next);
+    return localStorage.getItem(key) || next;
+  } catch {
+    return next;
+  }
+}
 // System theme unless the person picked one on this device.
 const night = window.matchMedia?.("(prefers-color-scheme: dark)");
 function theme(next) {
-  let pref = "system";
-  try {
-    if (next) localStorage.setItem("theme", next);
-    pref = localStorage.getItem("theme") || pref;
-  } catch {
-    pref = next || pref;
-  }
-  const dark = pref === "dark" || (pref === "system" && night?.matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  $("meta[name=theme-color]").content = dark ? "#241a33" : "#ffffff";
-  paintBars(dark);
+  const saved = choice("theme", next);
+  const pref = Object.hasOwn(themes, saved || "") ? saved : "system";
+  const name = pref === "system" ? (night?.matches ? "dark" : "light") : pref;
+  document.documentElement.dataset.theme = name;
+  $("meta[name=theme-color]").content = themes[name][1];
+  paintBars(["dark", "terminal"].includes(name));
   return pref;
 }
+function font(next) {
+  const pref = choice("font", next) === "serif" ? "serif" : "sans";
+  document.documentElement.dataset.font = pref;
+  return pref;
+}
+font();
 theme();
 night?.addEventListener?.("change", () => theme());
 // One-line tips, shown once per account on this device.
@@ -595,17 +616,18 @@ const installable =
   /Android|iPhone|iPad/.test(navigator.userAgent) &&
   !window.matchMedia?.("(display-mode: standalone)").matches;
 function settings() {
-  const now = theme();
-  return `<div class="switch" role="group" aria-label="Tema">${[
-    ["system", "Auto"],
-    ["light", "Claro"],
-    ["dark", "Escuro"],
-  ]
-    .map(
-      ([v, t]) =>
-        `<button data-do="theme" data-v="${v}" aria-pressed="${now === v}" class="${now === v ? "active" : ""}">${t}</button>`,
-    )
+  const now = theme(),
+    type = font();
+  const pick = (action, v, on, body) =>
+    `<button data-do="${action}" data-v="${v}" aria-pressed="${on}" class="${on ? "active" : ""}">${body}</button>`;
+  const sample = (...names) =>
+    `<span>${names.map((n) => `<i data-theme="${n}"></i>`).join("")}</span>`;
+  return `<div class="themes" role="group" aria-label="Tema">${pick("theme", "system", now === "system", sample("light", "dark") + "Auto")}${Object.entries(
+    themes,
+  )
+    .map(([v, [name]]) => pick("theme", v, now === v, sample(v) + name))
     .join("")}</div>
+ <div class="switch" role="group" aria-label="Fonte">${pick("font", "sans", type === "sans", "Padrão")}${pick("font", "serif", type === "serif", "Com serifa")}</div>
  ${menuItem("editProfile", "Editar perfil", "user-round")}
  ${u.handle && !u.verified ? menuItem("verify", "Confirmar Codeforces", "shield-check") : ""}
  ${u.atHandle && !u.atVerified ? menuItem("verifyAt", "Confirmar AtCoder", "shield-check") : ""}
@@ -921,6 +943,9 @@ function mountForm() {
     if (recentButton) recentButton.hidden = noAccounts();
     infer();
     evidence();
+    // Connecting an account empties the answers, so the title is read again.
+    if (!accepted && !beeReceipt && !draft.querySelector("#matches").hasChildNodes())
+      readTitle(draft);
     return;
   }
   // Only the tutorial fills the problem in. Anyone else may have another one.
@@ -1005,6 +1030,22 @@ async function loadAccepts(form, code, includeBee = false) {
       target.textContent = includeBee ? e.message : "Não deu pra ver seus aceites, tente de novo";
   }
 }
+// Looks for the AC behind a link or a CSES problem, once the typing stops.
+function readTitle(form) {
+  clearTimeout(reading);
+  const address = form.elements.title.value;
+  if (submissionOf(address))
+    reading = setTimeout(() => openLink(form, address), 400);
+  else {
+    // CSES has no list of recent solutions to choose from.
+    const q = lookup(address);
+    if (q?.s === "CSES" && u.csesUser)
+      reading = setTimeout(() => {
+        if (form === draft && form.elements.title.value === address)
+          loadAccepts(form, q.id);
+      }, 500);
+  }
+}
 // A pasted address of an AC fills in the problem and dispenses with the photo.
 async function openLink(form, address) {
   if (!form.isConnected || form !== draft || form.elements.title.value !== address) return;
@@ -1061,19 +1102,7 @@ document.addEventListener("input", (e) => {
       evidence();
       return importBee(null, inserted);
     }
-    const address = e.target.value,
-      form = e.target.form;
-    if (submissionOf(address))
-      reading = setTimeout(() => openLink(form, address), 400);
-    else {
-      // CSES has no list of recent solutions to choose from.
-      const q = lookup(address);
-      if (q?.s === "CSES" && u.csesUser)
-        reading = setTimeout(() => {
-          if (form === draft && form.elements.title.value === address)
-            loadAccepts(form, q.id);
-        }, 500);
-    }
+    readTitle(e.target.form);
     delete $("#log").elements.category.dataset.manual;
     infer();
     evidence();
@@ -1168,7 +1197,12 @@ document.addEventListener("change", async (e) => {
     const img = await createImageBitmap(file),
       c = document.createElement("canvas");
     // Keep the small text of a tall phone screenshot legible.
-    const scale = Math.min(1, (beeReceipt && form.id === "log" ? 2400 : 1600) / Math.max(img.width, img.height));
+    // The server refuses more than 5 million pixels, whatever the shape.
+    const scale = Math.min(
+      1,
+      (beeReceipt && form.id === "log" ? 2400 : 1600) / Math.max(img.width, img.height),
+      Math.sqrt(4.8e6 / (img.width * img.height)),
+    );
     c.width = img.width * scale;
     c.height = img.height * scale;
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
@@ -1324,8 +1358,8 @@ async function action(a, b) {
     render();
     return;
   }
-  if (a === "theme") {
-    theme(b.dataset.v);
+  if (a === "theme" || a === "font") {
+    (a === "theme" ? theme : font)(b.dataset.v);
     return modal("Configurações", settings());
   }
   if (a === "tip") {
@@ -1498,9 +1532,10 @@ async function action(a, b) {
   }
   if (a === "checkCses" || a === "leaveCses") {
     const leave = a === "leaveCses";
-    update(await api("verify", { site: "CSES", leave }));
+    const user = await api("verify", { site: "CSES", leave });
+    draft?.querySelector("#matches")?.replaceChildren();
+    update(user);
     if (dialog.open) dialog.close();
-    $("#matches")?.replaceChildren();
     return toast(leave ? "CSES desconectado" : "CSES conectado! Seus ACs agora valem sem foto");
   }
   if (a === "checkAt") {

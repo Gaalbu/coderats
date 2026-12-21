@@ -704,6 +704,18 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   doc.querySelector("[data-do=settings]").click();
   doc.querySelector('[data-v="dark"]').click();
   assert.equal(doc.documentElement.dataset.theme, "dark");
+  for (const name of ["papel", "goiabada", "terminal"]) {
+    doc.querySelector(`button[data-v="${name}"]`).click();
+    assert.equal(doc.documentElement.dataset.theme, name);
+    assert.equal(w.localStorage.getItem("theme"), name);
+  }
+  assert.equal(doc.documentElement.dataset.font, "sans");
+  doc.querySelector('[data-v="serif"]').click();
+  assert.equal(doc.documentElement.dataset.font, "serif");
+  assert.equal(
+    doc.querySelector('[data-v="serif"]').getAttribute("aria-pressed"),
+    "true",
+  );
   doc.querySelector("[data-do=editProfile]").click();
   assert.ok(doc.querySelector("#profile"));
   assert.equal(

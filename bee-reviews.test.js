@@ -693,14 +693,20 @@ test("da colagem e foto no app até o painel, sem transmitir a tabela da pessoa"
   assert.equal($("#shareBee").checked, false);
   $("#shareBee").click();
   const image = await photo(19);
-  w.createImageBitmap = async () => ({ width: 64, height: 64, close() {} });
-  w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+  // Almost square, so the longest side alone would leave too many pixels.
+  let drawn;
+  w.createImageBitmap = async () => ({ width: 2400, height: 2200, close() {} });
+  w.HTMLCanvasElement.prototype.getContext = () => ({
+    drawImage: (_, x, y, width, height) => (drawn = [width, height]),
+  });
   w.HTMLCanvasElement.prototype.toDataURL = () => image;
   Object.defineProperty($("#file"), "files", {
     value: [new w.File(["image"], "example.jpg")],
   });
   $("#file").dispatchEvent(new w.Event("change", { bubbles: true }));
   await until(() => !$("#log .primary").disabled);
+  assert.ok(drawn[0] * drawn[1] <= 5000000, "cabe no limite do servidor");
+  assert.ok(drawn[0] > 2200, "o texto continua legível");
   $("#log .primary").click();
   await until(() => $(".week"));
   assert.ok(

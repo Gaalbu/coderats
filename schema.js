@@ -41,6 +41,8 @@ const columns = {
     recordedOn: "TEXT",
     submittedAt: "INTEGER",
     submission: "INTEGER",
+    // Last time CSES was asked about this photo, so all of them get a turn.
+    checkedAt: "INTEGER",
     // Keep beecrowd numbers separate from Codeforces and AtCoder.
     beeRun: "INTEGER",
     beeReview: "TEXT",

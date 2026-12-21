@@ -237,7 +237,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
     );
     check(handle, `Coloque seu usuário do ${site} no perfil pra usar esse link`);
     const provider = site === "beecrowd" ? official : judges[site];
-    const found = await provider.submission(handle, link).catch((e) => {
+    const found = await provider.submission(handle, link, user.id).catch((e) => {
       // Codeforces answers the same way for a contest it does not share.
       if (/^Não achei esse perfil/.test(e.message)) return null;
       throw e;
@@ -303,7 +303,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
     if (b.submission || handle) {
       const recent = accepted
         ? [accepted]
-        : await judges[site].recent(handle, q?.id).catch((e) => {
+        : await judges[site].recent(handle, q?.id, id).catch((e) => {
             // With a photo the day still counts while the site is down.
             if (site !== "Codeforces" && photo && !b.submission) return [];
             throw e;
@@ -429,23 +429,31 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
   }
   // A photo sent before the site listed the solution can be confirmed later.
   // AtCoder Problems can be days late, so waiting photos are compared again
-  // when the person opens the app, at most once an hour.
+  // when the person opens the app, at most once an hour. Says if it did.
   async function settle(user) {
     const sites = Object.keys(judges).filter((s) => {
       const { handle, verified } = account(user, s);
       return handle && verified === handle;
     });
     if (!sites.length) return;
-    const waiting = await sql(
-      `SELECT rowid AS n FROM logs WHERE id=? AND credited=1 AND verifiedBy IS NULL AND photo IS NOT NULL
-        AND date>=? AND source IN (${sites.map(() => "?")}) ORDER BY rowid DESC LIMIT 5`,
+    const photos = await sql(
+      `SELECT rowid AS n,source FROM logs WHERE id=? AND credited=1 AND verifiedBy IS NULL AND photo IS NOT NULL
+        AND date>=? AND source IN (${sites.map(() => "?")}) ORDER BY coalesce(checkedAt,0),rowid DESC`,
     ).all(user.id, shift(day(), -30), ...sites);
-    if (!waiting.length) return;
+    if (!photos.length) return;
+    // The others answer everything at once, but CSES needs a request for each
+    // problem. The ones that waited longest go first.
+    const asked = photos.filter((l) => l.source === "CSES").slice(0, 5);
+    const waiting = photos.filter((l) => l.source !== "CSES").concat(asked);
     const now = Date.now();
     const turn = await sql(
       "UPDATE users SET settledAt=? WHERE id=? AND (settledAt IS NULL OR settledAt<?)",
     ).run(now, user.id, now - 3600000);
     if (!turn.changes) return;
+    if (asked.length)
+      await sql(
+        `UPDATE logs SET checkedAt=? WHERE rowid IN (${asked.map(() => "?")})`,
+      ).run(now, ...asked.map((l) => l.n));
     const lists = new Map();
     const work = Promise.all(
       waiting.map(({ n }) => confirmLog(user, n, lists).catch(() => {})),
@@ -454,6 +462,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
     let timer;
     await Promise.race([work, new Promise((r) => (timer = setTimeout(r, 4000)))]);
     clearTimeout(timer);
+    return true;
   }
   async function confirmLog(user, n, lists = new Map()) {
     const log = await sql(
@@ -482,7 +491,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
     );
     const code = log.source === "CSES" ? log.url.split("/").pop() : "";
     const key = log.source + code;
-    if (!lists.has(key)) lists.set(key, judges[log.source].recent(handle, code));
+    if (!lists.has(key)) lists.set(key, judges[log.source].recent(handle, code, user.id));
     const accepted = (await lists.get(key)).find(
       (a) =>
         [a.date, civil(new Date(a.submittedAt * 1000))].includes(log.date) &&
@@ -520,7 +529,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
     const today = await todayOf(user.id);
     const lists = await Promise.allSettled(
       sites.map(async (site) =>
-        (await (site === "beecrowd" ? official : judges[site]).recent(account(user, site).handle, task))
+        (await (site === "beecrowd" ? official : judges[site]).recent(account(user, site).handle, task, user.id))
           .slice(0, 20)
           .map((a) => ({
             ...a,
@@ -606,7 +615,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         }
         b = JSON.parse(Buffer.concat(parts).toString());
       }
-      const user = await authenticate(req, res, route, b);
+      let user = await authenticate(req, res, route, b);
       if (route === "logout") return json({});
       check(user, "Entre na sua conta", 401);
       const { id } = user;
@@ -798,10 +807,12 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
           ["me", "register", "login", "password"].includes(route),
           "Opção inválida",
         );
-      if (route === "me") await settle(user);
+      const reload = () => sql(`SELECT ${profile} FROM users WHERE id=?`).get(id);
+      // Settling may find out that the CSES account is no longer connected.
+      if (route === "me" && (await settle(user))) user = await reload();
       const fresh = ["me", "register", "login"].includes(route)
         ? await follow(user)
-        : await sql(`SELECT ${profile} FROM users WHERE id=?`).get(id);
+        : await reload();
       const summary = await network.summary(fresh, params);
       if (official && fresh.beeUser)
         summary.bee = { id: fresh.beeUser, authorize: official.authorize };

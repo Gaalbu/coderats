@@ -23,6 +23,7 @@ O ACaí é um treino diário de programação competitiva. Resolva um problema, 
 - **Caderno** com tentativas e revisões agendadas
 - **Codeforces e AtCoder** vinculados, para registrar um aceite sem precisar de foto
 - **beecrowd** com busca por número, importação de aceites e conferência da captura a pedido
+- **Cinco temas** e uma fonte com serifa, em **Perfil → Configurações**
 - **Contests** do Codeforces e do AtCoder que vêm aí, com aviso de 15 minutos a 1 dia antes
 - **Tutoriais** rápidos para montar equipe, personalizar o perfil e mandar feedback
 - **Lembrete** diário no app Android ou na agenda do celular
@@ -222,4 +223,4 @@ A Play Store não aceita apps que se atualizam sozinhos. Para publicar lá, reti
 
 ## Feito com
 
-[Vite](https://vite.dev), [Capacitor](https://capacitorjs.com), [Lucide](https://lucide.dev), Martian Mono e Instrument Sans na interface. Node.js, SQLite e [Turso](https://turso.tech) no servidor. [NSFWJS](https://github.com/infinitered/nsfwjs) no filtro de fotos e [Tesseract.js](https://github.com/naptha/tesseract.js) na leitura de capturas. Problemas, perfis e submissões vêm da [API do Codeforces](https://codeforces.com/apiHelp/methods). As 400 questões do [CSES](https://cses.fi/problemset) ficam em `catalog.js`. Os níveis de AtCoder, beecrowd e CSES são estimados.
+[Vite](https://vite.dev), [Capacitor](https://capacitorjs.com), [Lucide](https://lucide.dev), Martian Mono, Instrument Sans e Source Serif 4 na interface. Node.js, SQLite e [Turso](https://turso.tech) no servidor. [NSFWJS](https://github.com/infinitered/nsfwjs) no filtro de fotos e [Tesseract.js](https://github.com/naptha/tesseract.js) na leitura de capturas. Problemas, perfis e submissões vêm da [API do Codeforces](https://codeforces.com/apiHelp/methods). As 400 questões do [CSES](https://cses.fi/problemset) ficam em `catalog.js`. Os níveis de AtCoder, beecrowd e CSES são estimados.

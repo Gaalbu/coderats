@@ -76,10 +76,11 @@ function solution(id, task, name, time) {
 
 export function cses(db) {
   const { sql } = db;
-  async function read(handle, path) {
+  // Names change hands on CSES, so the profile is found by its own id.
+  async function read(handle, path, owner) {
     const row = await sql(
-      "SELECT id,csesId,csesToken FROM users WHERE csesUser=?",
-    ).get(handle);
+      "SELECT id,csesId,csesToken FROM users WHERE id=? AND csesUser=?",
+    ).get(owner, handle);
     check(row?.csesToken, "Conecte sua conta do CSES no perfil");
     const data = await call("courses/problemset/" + path, row.csesToken);
     if (!data)
@@ -143,9 +144,9 @@ export function cses(db) {
       ).run(user.id);
     },
     // CSES only lists the submissions of one task at a time.
-    async recent(handle, code) {
+    async recent(handle, code, owner) {
       if (!/^\d{1,6}$/.test(code || "")) return [];
-      const { data } = await read(handle, "submissions?task=" + code);
+      const { data } = await read(handle, "submissions?task=" + code, owner);
       check(Array.isArray(data.submissions), down);
       return data.submissions
         .filter((s) => s?.outcome_status === "pass")
@@ -153,8 +154,8 @@ export function cses(db) {
         .filter(Boolean)
         .sort((a, b) => b.submittedAt - a.submittedAt);
     },
-    async submission(handle, { id }) {
-      const { data, row } = await read(handle, "submissions/" + id);
+    async submission(handle, { id }, owner) {
+      const { data, row } = await read(handle, "submissions/" + id, owner);
       if (
         data.id !== id ||
         data.pending !== false ||

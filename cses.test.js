@@ -253,6 +253,87 @@ test("fora do ar a foto vale, e o AC entra sozinho quando aparece", async (t) =>
   assert.deepEqual([photo.source, photo.verifiedBy], ["CSES", null]);
 });
 
+test("fotos antigas também são conferidas, com rodízio no CSES", async (t) => {
+  const { db, site, player, connect, run } = await setup(t);
+  const ana = await player("ana");
+  await connect(ana, 7, "ana_cses");
+  await db.sql("UPDATE users SET atHandle='ana_at',atVerified='ana_at'").run();
+  const { id } = await db.sql("SELECT id FROM users WHERE login='ana'").get();
+  const { today } = (await ana("me")).data;
+  const add = (source, title, url = "") =>
+    db
+      .sql(
+        "INSERT INTO logs(id,date,recordedOn,title,source,url,photo,xp) VALUES(?,?,?,?,?,?,X'42',5)",
+      )
+      .run(id, today, today, source + " " + title, source, url);
+  // The oldest ones are the only ones with an AC.
+  await add("AtCoder", "ABC086 A · Product");
+  const tasks = Array.from({ length: 12 }, (_, i) => String(2000 + i));
+  for (const task of tasks)
+    await add("CSES", task + " · X", "https://cses.fi/problemset/task/" + task);
+  for (let i = 0; i < 6; i++) await add("AtCoder", "ABC001 " + i + " · X");
+  site.runs = [run(55, "2000")];
+  site.atcoder = [
+    {
+      id: 1,
+      problem_id: "abc086_a",
+      contest_id: "abc086",
+      user_id: "ana_at",
+      result: "AC",
+      epoch_second: Math.floor(Date.now() / 1000) - 60,
+    },
+  ];
+  const by = async (title) =>
+    (
+      await db
+        .sql("SELECT verifiedBy FROM logs WHERE title LIKE ?")
+        .get(title + "%")
+    ).verifiedBy;
+  const open = async () => {
+    site.calls.length = 0;
+    await db.sql("UPDATE users SET settledAt=0").run();
+    await ana("me");
+    return site.calls.filter((c) => c.includes("task=")).length;
+  };
+  assert.equal(await open(), 5);
+  assert.equal(await by("AtCoder ABC086 A"), "ana_at");
+  assert.equal(await by("CSES 2000"), null);
+  assert.equal(await open(), 5);
+  assert.equal(await open(), 5);
+  assert.equal(await by("CSES 2000"), "ana_cses");
+});
+
+test("acesso retirado no CSES já aparece desconectado ao abrir", async (t) => {
+  const { db, site, player, connect } = await setup(t);
+  const ana = await player("ana");
+  await connect(ana, 7, "ana_cses");
+  await ana("log", { title: "cses 1068", photo: await picture() });
+  site.users.clear();
+  await db.sql("UPDATE users SET settledAt=0").run();
+  assert.equal((await ana("me")).data.csesUser, "");
+});
+
+test("mesmo nome no CSES não mistura as contas", async (t) => {
+  const { site, player, connect, run } = await setup(t);
+  const [ana, bia] = [await player("ana"), await player("bia")];
+  await connect(ana, 7, "nome");
+  // The first one changed the name there, and someone else took it.
+  assert.equal((await connect(bia, 8, "nome")).data.csesUser, "nome");
+  site.runs = [
+    run(55, "1068"),
+    run(56, "1083", { sender: { id: 8, username: "nome" } }),
+  ];
+  const codes = async (call, task) =>
+    (await call("recent?cses=" + task)).data.map((a) => a.code);
+  assert.deepEqual(await codes(ana, 1068), ["1068"]);
+  assert.deepEqual(await codes(ana, 1083), []);
+  assert.deepEqual(await codes(bia, 1068), []);
+  assert.deepEqual(await codes(bia, 1083), ["1083"]);
+  const link = "https://cses.fi/problemset/result/";
+  assert.equal((await bia("submission", { link: link + 55 })).status, 400);
+  assert.equal((await bia("submission", { link: link + 56 })).status, 200);
+});
+
 test("no app, conectar o CSES e registrar sem foto", async (t) => {
   const { db, site, player, run } = await setup(t);
   const ana = await player("ana");
@@ -304,7 +385,9 @@ test("no app, conectar o CSES e registrar sem foto", async (t) => {
   });
   $('[data-do="checkCses"]').click();
   await until(() => $("output").textContent.includes("CSES conectado"));
-  await until(() => $("#problem"));
+  // The link that asked for the account is read again by itself.
+  await until(() => $("#evidence")?.textContent.includes("✓ AC confirmado"));
+  assert.match($("#problem").value, /^CSES 1068/);
   type("cses 1068");
   await until(() => $("#evidence").textContent.includes("✓ AC confirmado"));
   assert.equal($("#problem").value, "CSES 1068");
