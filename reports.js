@@ -139,10 +139,12 @@ export function reports(db) {
           handle,
           streak: h.count,
           best: h.best,
-          flame: flame(h, dates.has(theirs), theirs),
+          // The panel is still in the day that ends at 4 am, so whoever closed it
+          // is not missing anything yet.
+          flame: flame(h, dates.has(today) || dates.has(theirs), theirs),
           room: !!user.room,
           suspended: !!user.suspended,
-          linked: !!(handle || user.atHandle || user.beeLinked),
+          linked: !!(handle || user.atHandle || user.beeLinked || user.csesLinked),
           // Changing the account undoes the proof.
           proved:
             !!user.beeLinked || !!user.csesLinked || (!!handle && user.verified === handle) ||

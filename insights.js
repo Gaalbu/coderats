@@ -51,6 +51,8 @@ export function insights(d, ops, now = Date.now()) {
     );
   if (ops.waiting)
     need("info", plural(ops.waiting, "questão sugerida", "questões sugeridas"), "Só entra no app depois que você aprovar", "questions");
+  if (ops.beeWaiting)
+    need("info", plural(ops.beeWaiting, "captura do beecrowd para conferir", "capturas do beecrowd para conferir"), "A leitura automática não confirmou, falta você olhar", "beeReviews");
   const copy = ops.backup || {};
   if (copy.enabled && (copy.failed || !copy.last || now - copy.last > 2 * day))
     need("warn", copy.failed ? "O último backup falhou" : "Backup atrasado", copy.last ? "A última cópia tem " + plural(Math.floor((now - copy.last) / day), "dia", "dias") : "Ainda não há cópia neste computador", "system");
@@ -94,7 +96,7 @@ export function insights(d, ops, now = Date.now()) {
   if (unproved.length)
     idea("Peça a confirmação das contas", `${who(unproved)} já ${unproved.length === 1 ? "colocou" : "colocaram"} Codeforces ou AtCoder, mas sem confirmar. Com isso o AC vale por link, sem foto`, "accounts");
   if (unlinked.length)
-    idea("Falta vincular um site", `${plural(unlinked.length, "conta está", "contas estão")} sem Codeforces nem AtCoder: ${who(unlinked)}`, "accounts");
+    idea("Falta vincular um site", `${plural(unlinked.length, "conta está", "contas estão")} sem nenhum site conectado: ${who(unlinked)}`, "accounts");
   if (total >= 5 && d.confirmed / total < 0.5)
     idea("Quase tudo entra por foto", `Só ${share(d.confirmed, total)}% das soluções têm AC confirmado. Mostre que dá pra colar o link da submissão`, "training");
   const [done, forms] = d.retention.forms;

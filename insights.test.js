@@ -53,3 +53,43 @@ test("o resumo do painel aponta quem precisa de atenção e não inventa sem dad
     assert.doesNotMatch(dashboard(d, name, ops), /NaN|undefined/);
   db.close();
 });
+test("capturas do beecrowd esperando aparecem no resumo", async () => {
+  const db = await open(":memory:");
+  await migrate(db);
+  const d = await reports(db).dashboard();
+  const { todo } = insights(d, { ...ops, beeWaiting: 2 });
+  assert.deepEqual(todo.map((a) => [a.title, a.page]), [["2 capturas do beecrowd para conferir", "beeReviews"]]);
+  assert.match(dashboard(d, "home", { ...ops, beeWaiting: 1 }), /data-id="beeReviews"[^]*1 captura do beecrowd para conferir/);
+  assert.doesNotMatch(dashboard(d, "home", { ...ops, beeWaiting: 1 }), /Tudo em dia/);
+  db.close();
+});
+test("quem só conectou o CSES não aparece como sem vínculo", async () => {
+  const db = await open(":memory:");
+  await migrate(db);
+  await db.sql("INSERT INTO users(id,login,name,rating,csesUser) VALUES('ana','ana','Ana',800,'ana')").run();
+  await db.sql("INSERT INTO users(id,login,name,rating) VALUES('bia','bia','Bia',800)").run();
+  const d = await reports(db).dashboard();
+  const idea = insights(d, ops).ideas.find((a) => a.title === "Falta vincular um site");
+  assert.match(idea.text, /^1 conta está .*@bia$/);
+  db.close();
+});
+test("de madrugada quem já treinou no dia não fica com a sequência em risco", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-18T00:30:00-03:00") });
+  const db = await open(":memory:");
+  await migrate(db);
+  for (const [id, dates] of [
+    ["ana", ["15", "16", "17"]],
+    ["bia", ["14", "15", "16"]],
+  ]) {
+    await db.sql("INSERT INTO users(id,login,name,rating) VALUES(?,?,?,800)").run(id, id, id);
+    for (const n of dates)
+      await db.sql("INSERT INTO logs(id,date,title,category,source,level) VALUES(?,?,?,'Grafos','CSES',900)").run(id, "2026-12-" + n, "Q" + n);
+  }
+  const d = await reports(db).dashboard();
+  assert.equal(d.today, "2026-12-17");
+  assert.equal(d.people.find((a) => a.login === "ana").flame, "lit");
+  const { headline, todo } = insights(d, { ...ops, backup: {} });
+  assert.match(headline, /1 sequência espera o AC do dia$/);
+  assert.equal(todo.find((a) => a.title === "1 sequência em risco").text, "@bia ainda não treinou hoje");
+  db.close();
+});
