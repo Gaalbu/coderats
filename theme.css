@@ -868,12 +868,6 @@ dialog .danger {
   border: 1.5px solid var(--edge);
   border-radius: 50%;
 }
-.why[aria-expanded="true"] {
-  color: var(--accent) !important;
-}
-.why[aria-expanded="true"]::before {
-  border-color: var(--accent);
-}
 dialog .heading:has(.why) h2 {
   flex: 1;
 }
@@ -886,20 +880,28 @@ dialog .heading:has(.why) h2 {
   margin: -10px 0;
   vertical-align: middle;
 }
-.answer {
-  margin: 8px 0 14px;
-  padding: 12px 14px;
-  font-size: 13px;
+dialog.help {
+  width: min(86%, 350px);
+  padding: 0;
+  box-shadow: 0 18px 50px #0006;
+}
+.help > div {
+  padding: 22px;
+}
+.help h2 {
+  margin: 0 0 14px;
+  font-size: 17px;
+}
+.help p {
+  margin: 0 0 10px;
+  font-size: 15px;
   color: var(--soft);
-  background: var(--tint);
-  border-radius: 12px;
-  animation: arrive 0.2s ease-out;
 }
-.answer p {
-  margin: 0;
+dialog.help::backdrop {
+  background: #0007;
 }
-.answer p + p {
-  margin-top: 8px;
+.help p + .primary {
+  margin-top: 20px;
 }
 
 /* How the last problem felt */

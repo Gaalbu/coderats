@@ -93,7 +93,7 @@ function tick(draw) {
   }
   el.classList.add("guided");
   const key = now.stage + ":" + now.stop;
-  const home = document.querySelector("dialog[open]") || document.body;
+  const home = document.querySelector("dialog[open]:not(.help)") || document.body;
   if (key !== shown || !bubble?.isConnected || bubble.parentNode !== home) {
     bubble?.remove();
     bubble = document.createElement("aside");

@@ -52,12 +52,36 @@ const texts = {
 };
 export const explain = (name) => texts[name].map((t) => `<p>${t}</p>`).join("");
 export const ask = (name) =>
-  `<button type="button" class="why" data-do="ask" data-help="${name}" aria-label="Entenda" aria-expanded="false">?</button>`;
-export const answer = (name) =>
-  `<div class="answer" data-answer="${name}" hidden>${explain(name)}</div>`;
-export function reveal(button) {
-  const box = document.querySelector(`[data-answer="${button.dataset.help}"]`);
-  if (!box) return;
-  box.hidden = !box.hidden;
-  button.setAttribute("aria-expanded", String(!box.hidden));
+  `<button type="button" class="why" data-do="ask" data-help="${name}" aria-label="Entenda" aria-haspopup="dialog">?</button>`;
+const titles = {
+  log: "Como registrar",
+  accounts: "Por que conectar?",
+  code: "Pra que o código?",
+  cses: "Conectar o CSES",
+  trail: "Como funciona a Trilha",
+  suggest: "O que dá pra sugerir",
+  alarm: "Como o lembrete chega",
+  bee: "Importar do beecrowd",
+  beePhoto: "Como deve ser a foto",
+  privacy: "O que fica visível",
+};
+// Its own dialog, so it opens above the page and above any other dialog.
+let box;
+export function showHelp(name) {
+  if (!box?.isConnected) {
+    box = document.createElement("dialog");
+    box.className = "help";
+    box.setAttribute("aria-labelledby", "helpTitle");
+    // The content fills the box, so a tap on the box itself is outside.
+    box.addEventListener("click", (e) => e.target === box && box.close());
+    document.body.append(box);
+  }
+  box.innerHTML = `<div><h2 id="helpTitle">${titles[name]}</h2>${explain(name)}<button type="button" class="primary" data-do="closeHelp">Entendi!</button></div>`;
+  if (!box.open) box.showModal();
+}
+// Tells whether there was one to close.
+export function closeHelp() {
+  if (!box?.open) return false;
+  box.close();
+  return true;
 }

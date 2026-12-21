@@ -1,7 +1,7 @@
 ﻿import { methods, distance, PHOTO_XP } from "./training.js";
 import { rat, portrait, balloon, logo } from "./art.js";
 import { categories, family, parents } from "./classify.js";
-import { answer, ask } from "./help.js";
+import { ask } from "./help.js";
 export const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -23,7 +23,7 @@ export function auth(create) {
  ${create ? '<label>Nome no ranking<input name="name" maxlength="24" autocomplete="name" required placeholder="Como te chamam na maratona?"></label>' : ""}
  <label>Usuário<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" placeholder="seu_usuario"></label>
  ${passwordField(create)}
- ${create ? '<p class="hint">Suas fotos ficam privadas ' + ask("privacy") + "</p>" + answer("privacy") : ""}
+ ${create ? '<p class="hint">Suas fotos ficam privadas ' + ask("privacy") + "</p>" : ""}
  <button class="primary">${create ? "Criar conta" : "Entrar"}</button></form>`;
 }
 export function avatar(a) {
@@ -183,7 +183,7 @@ export const options = (selected) =>
     .join("");
 export function proofForm(q) {
   return `<form id="log">
- <div class="fieldHead"><label for="problem">Problema</label>${ask("log")}<button type="button" data-do="recent">Aceites recentes ${icon("chevron-right")}</button></div>${answer("log")}
+ <div class="fieldHead"><label for="problem">Problema</label>${ask("log")}<button type="button" data-do="recent">Aceites recentes ${icon("chevron-right")}</button></div>
  <input name="title" id="problem" maxlength="220" required placeholder="Link do AC, nome ou código" value="${esc(q?.title || "")}" autocomplete="off">
  <button type="button" id="taken" class="external" data-do="resumeOpened" hidden></button>
  <div id="matches"></div><div id="found" hidden></div>

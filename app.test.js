@@ -733,6 +733,20 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   );
   doc.querySelector("[data-do=bell]").click();
   assert.equal(doc.querySelectorAll("#alarm [type=radio]").length, 5);
+  // The "?" opens above what is being read and closes without touching it.
+  doc.querySelector("dialog .why").click();
+  const help = doc.querySelector("dialog.help");
+  assert.equal(help.open, true);
+  assert.match(help.textContent, /Pingo só avisa/);
+  help.querySelector("[data-do=closeHelp]").click();
+  assert.equal(help.open, false);
+  assert.equal(doc.querySelector("dialog").open, true);
+  doc.querySelector("dialog .why").click();
+  help.querySelector("p").click();
+  assert.equal(help.open, true);
+  help.click();
+  assert.equal(help.open, false);
+  assert.equal(doc.querySelectorAll("#alarm [type=radio]").length, 5);
   assert.equal(doc.querySelector("#customTime").hidden, true);
   const custom = doc.querySelector("#alarm .other input");
   custom.checked = true;

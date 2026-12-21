@@ -29,7 +29,7 @@ import {
   confirmMember,
 } from "./extras.js";
 import { tour, say } from "./tour.js";
-import { answer, ask, explain, reveal } from "./help.js";
+import { ask, closeHelp, explain, showHelp } from "./help.js";
 import { feelings, training } from "./rating.js";
 import {
   endGuide,
@@ -715,7 +715,7 @@ function render() {
 function modal(title, body, help) {
   document.body.append(document.querySelector("output"));
   dialog.classList.remove("party");
-  dialog.innerHTML = `<div class="heading"><h2>${title}</h2>${help ? ask(help) : ""}<button data-do="close" aria-label="Fechar">${icon("x")}</button></div>${help ? answer(help) : ""}${body}`;
+  dialog.innerHTML = `<div class="heading"><h2>${title}</h2>${help ? ask(help) : ""}<button data-do="close" aria-label="Fechar">${icon("x")}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
 
   dialog.scrollTop = 0;
@@ -1283,6 +1283,7 @@ function pickPicture(v) {
     .forEach((p) => p.classList.toggle("active", p.dataset.v === v));
 }
 onBack(() => {
+  if (closeHelp()) return true;
   if (dialog.open) dialog.close();
   else if (u && !u.tour && page !== 5) changePage(page === 1 ? 3 : 5);
   else return false;
@@ -1402,7 +1403,8 @@ async function action(a, b) {
     render();
     return;
   }
-  if (a === "ask") return reveal(b);
+  if (a === "ask") return showHelp(b.dataset.help);
+  if (a === "closeHelp") return closeHelp();
   if (a === "feel") {
     const box = b.closest(".feel");
     for (const el of box.querySelectorAll("button")) el.disabled = true;

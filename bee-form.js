@@ -1,4 +1,4 @@
-import { answer, ask } from "./help.js";
+import { ask } from "./help.js";
 import {
   beeLocalTime,
   beeRows,
@@ -50,7 +50,7 @@ export function beeDetails(receipt, linked) {
   return `<p class="hint">Submissão #${receipt.run} · ${beeWhen(receipt.submittedAt)} (Brasília)</p>
     <p id="beeDay" class="hint"></p>
     ${linked ? '<button type="button" data-do="checkBee">Confirmar pelo beecrowd sem foto</button>' : ""}
-    <p class="hint">Mostre a linha inteira na foto ${ask("beePhoto")}</p>${answer("beePhoto")}
+    <p class="hint">Mostre a linha inteira na foto ${ask("beePhoto")}</p>
     <label class="beeConsent"><input type="checkbox" id="shareBee">Se a leitura falhar, o admin pode ver esta captura</label>
     <button type="button" data-do="clearBee">Remover dados da submissão</button>`;
 }
