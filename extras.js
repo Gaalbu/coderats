@@ -81,7 +81,7 @@ export function alarm(first, native, current, late) {
   const listed = times.some(([t]) => t === current);
   const custom = current && !listed;
   const chosen = listed ? current : custom ? "" : "18:00";
-  return `<form id="alarm"><p>${first ? "O Pingo te lembra de treinar todo dia" : native ? "O Pingo só avisa se você ainda não treinou" : "Escolha a hora e confirme na agenda do celular"}</p>
+  return `<form id="alarm">
  <div class="times" role="radiogroup" aria-label="Horário">${times.map(([t, name]) => `<label><input type="radio" name="time" value="${t}" ${t === chosen ? "checked" : ""}><span><b>${t}</b>${name}</span></label>`).join("")}<label class="other"><input type="radio" name="time" value="" ${custom ? "checked" : ""}><span>Outro horário</span></label></div>
  <label id="customTime" ${custom ? "" : "hidden"}>Seu horário<input type="time" name="custom" value="${custom ? current : "19:00"}"></label>
  <button class="primary">${current ? "Salvar horário" : "Quero o lembrete!"}</button>${current && late ? '<button type="button" class="center" data-do="alarmExact">Chegar na hora exata</button>' : ""}${current ? '<button type="button" class="center" data-do="alarmOff">Desligar lembrete</button>' : ""}${first ? '<button type="button" class="center" data-do="close">Agora não</button>' : ""}</form>`;
@@ -92,7 +92,7 @@ export function share(me, team, link) {
     (team ? " chamou você pra equipe " + me.team : " quer treinar com você") +
     " no ACaí! " +
     link;
-  return `<div class="invite">${team ? badge(me) : avatar(me)}<h2>${esc(team ? me.team : me.name)}</h2><p>${team ? "Falta você no trio!" : "Bora treinar junto?"}</p></div><p class="hint">Vale por 7 dias, na mesma rede · Mande só pra quem você conhece</p><input readonly id="shareUrl" value="${esc(link)}"><a class="primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(message)}">Mandar no WhatsApp ↗</a><button class="center" data-do="copy">Copiar link</button>`;
+  return `<div class="invite">${team ? badge(me) : avatar(me)}<h2>${esc(team ? me.team : me.name)}</h2><p>${team ? "Falta você no trio!" : "Bora treinar junto?"}</p></div><p class="hint">Vale por 7 dias</p><input readonly id="shareUrl" value="${esc(link)}"><a class="primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(message)}">Mandar no WhatsApp ↗</a><button class="center" data-do="copy">Copiar link</button>`;
 }
 const milestones = {
   3: "Aqueceu!",
@@ -105,7 +105,7 @@ const milestones = {
   365: "Um ano! Pode emoldurar o teclado",
 };
 // First solution of the day gets the full scene. Extra ones only get a toast.
-export function party({ category, count, xp, rank, debut, points }) {
+export function party({ category, count, xp, rank, debut, points, ask }) {
   const big = !debut && milestones[count];
   return `<div class="reward ${big ? "milestone" : ""}"><div class="lift">${(big
     ? ["graph", "text", family(category), "dp", "code"]
@@ -114,7 +114,7 @@ export function party({ category, count, xp, rank, debut, points }) {
     .map(balloon)
     .join("")}</div>
  ${debut ? "<h2>Primeiro balão!</h2>" : `<h2><b>${count}</b>${count === 1 ? "dia" : "dias seguidos"}</h2>${big ? `<p>${big}</p>` : ""}`}
- <div class="stage">${rat}${cheese}</div><p><b class="xpCount">${xp}</b> XP · ${rank}º no ranking${points ? `<br>Rating +${points}` : ""}</p></div>
+ <div class="stage">${rat}${cheese}</div><p><b class="xpCount">${xp}</b> XP · ${rank}º no ranking${points ? `<br>Rating +${points}` : ""}</p></div>${ask}
  <button class="primary" data-do="close">${debut ? "Até amanhã!" : "Continuar"}</button>`;
 }
 export function invitation(sender, team) {

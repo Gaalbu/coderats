@@ -1,0 +1,87 @@
+// Screens only show what helps to act. Anything longer waits behind a "?".
+import { DAILY, EXTRA_XP, HARD_XP, PHOTO_XP, XP } from "./training.js";
+const texts = {
+  log: [
+    "Cole o link do AC ou do problema, ou digite o nome ou o código",
+    `AC confirmado vale ${XP} XP, sem foto. Só com foto, ${PHOTO_XP}`,
+    `Bem acima do seu rating, o AC confirmado vale ${HARD_XP}. Depois de ${DAILY} no dia, os extras valem menos`,
+  ],
+  accounts: [
+    `Com a conta confirmada, o AC vale ${XP} XP e dispensa a foto, que sozinha vale ${PHOTO_XP}`,
+  ],
+  code: [
+    "O código prova que a conta é sua. Ele vale por 30 minutos",
+    "Depois de confirmar, pode deixar seu perfil como era",
+  ],
+  cses: [
+    "No CSES o app aparece como “CSES CLI”, a ferramenta oficial deles",
+    "O ACaí não vê sua senha, e dá pra desconectar quando quiser",
+  ],
+  trail: [
+    "O nível de treino escolhe seus desafios. Ele parte do rating e muda com o que você resolve e com o “Como foi?”",
+    "Três problemas de um nível abrem o próximo, 100 pontos acima",
+    "Toque em um assunto e ele vira seu desafio",
+    "Com seu Codeforces no perfil, o que você já fez lá também conta",
+  ],
+  suggest: [
+    "Vale lista da faculdade, OBI e outros sites",
+    "Entra pra todo mundo depois que o admin aprovar",
+  ],
+  alarm: [
+    "No app Android, o Pingo só avisa se você ainda não treinou",
+    "No navegador, o lembrete vai pra agenda do celular",
+  ],
+  bee: [
+    "No beecrowd, abra Minhas submissões e copie a linha do Accepted. Também dá pra preencher à mão",
+    "Use o mesmo horário que aparece na captura. A foto você anexa no registro",
+  ],
+  beePhoto: [
+    "Mostre número, problema, Accepted e horário. O ACaí confere na hora!",
+    "Recorte o e-mail e o código-fonte",
+  ],
+  privacy: [
+    "Seu nome e seus treinos aparecem no ranking",
+    "O admin vê acessos, problemas abertos, erros e o IP de logins que falham",
+  ],
+  ranking: [
+    "Sobe quem treina em mais dias, e as soluções desempatam",
+    "A equipe soma os treinos de quem está nela, até os de antes de entrar",
+    `AC confirmado vale ${XP} XP, ou ${HARD_XP} se for bem acima do seu rating. Com foto vale ${PHOTO_XP}`,
+    `Depois de ${DAILY} no dia, cada um a mais vale ${EXTRA_XP.slice(0, -1).join(", ")} e então ${EXTRA_XP.at(-1)}`,
+  ],
+};
+export const explain = (name) => texts[name].map((t) => `<p>${t}</p>`).join("");
+export const ask = (name) =>
+  `<button type="button" class="why" data-do="ask" data-help="${name}" aria-label="Entenda" aria-haspopup="dialog">?</button>`;
+const titles = {
+  log: "Como registrar",
+  accounts: "Por que conectar?",
+  code: "Pra que o código?",
+  cses: "Conectar o CSES",
+  trail: "Como funciona a Trilha",
+  suggest: "O que dá pra sugerir",
+  alarm: "Como o lembrete chega",
+  bee: "Importar do beecrowd",
+  beePhoto: "Como deve ser a foto",
+  privacy: "O que fica visível",
+};
+// Its own dialog, so it opens above the page and above any other dialog.
+let box;
+export function showHelp(name) {
+  if (!box?.isConnected) {
+    box = document.createElement("dialog");
+    box.className = "help";
+    box.setAttribute("aria-labelledby", "helpTitle");
+    // The content fills the box, so a tap on the box itself is outside.
+    box.addEventListener("click", (e) => e.target === box && box.close());
+    document.body.append(box);
+  }
+  box.innerHTML = `<div><h2 id="helpTitle">${titles[name]}</h2>${explain(name)}<button type="button" class="primary" data-do="closeHelp">Entendi!</button></div>`;
+  if (!box.open) box.showModal();
+}
+// Tells whether there was one to close.
+export function closeHelp() {
+  if (!box?.open) return false;
+  box.close();
+  return true;
+}

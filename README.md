@@ -14,7 +14,7 @@
 
 O ACaí é um treino diário de programação competitiva. Resolva um problema, registre e mantenha a sequência enquanto disputa o ranking com os amigos. Quem acompanha é o Pingo, o ratinho mascote.
 
-- **Desafio do dia** perto do seu rating, com problemas do Codeforces, AtCoder, beecrowd e CSES
+- **Desafio do dia** perto do seu nível, com rodízio entre Codeforces, AtCoder, beecrowd e CSES
 - **Questões da galera**, de qualquer site, sugeridas no app e aprovadas no painel
 - **Trilha** por assunto, com problemas em ordem de dificuldade e o que você já fez no Codeforces
 - **Sequência** com dois escudos por semana, e cada um segura um dia de folga
@@ -107,7 +107,10 @@ O texto colado é lido no aparelho. Só os dados da submissão escolhida e a fot
 <summary><b>Codeforces e rating</b></summary>
 
 - Informe seu usuário no Perfil para trazer rating e foto. O rating acompanha o do Codeforces, consultado a cada três horas de uso.
-- Também dá para definir o rating na mão. Ele sobe a cada acerto pela fórmula Elo: um problema do seu nível vale 12 pontos, os mais difíceis valem até 24 e os que ficam mais de 200 abaixo não valem. Dica, editorial e tentativas erradas diminuem o ganho. Ele nunca cai.
+- Também dá para definir o rating na mão. Ele sobe a cada acerto pela fórmula Elo: um problema do seu nível vale 12 pontos, os mais difíceis valem até 24 e os que ficam mais de 200 abaixo não valem. Dica, editorial, tentativas erradas, foto sem AC confirmado e sites sem nível oficial diminuem o ganho. Ele nunca cai.
+- O **nível de treino** escolhe os desafios e aparece na Trilha. Ele começa no rating e é recalculado com os 30 registros mais recentes que têm nível. Fica entre 300 pontos abaixo e 400 acima do rating, e nunca abaixo de 800.
+- Cada registro puxa esse nível até 30% da distância para o que mostrou: 150 acima do problema se foi fácil, o próprio problema se foi na medida e 100 abaixo se foi difícil. Sem resposta ao **Como foi?**, ele só sobe. Com editorial, só desce.
+- O peso é cheio no Codeforces, 90% no AtCoder, 70% no CSES e 40% no beecrowd. Uma foto sem AC confirmado pesa metade disso.
 - Para confirmar que a conta é sua, coloque o código gerado pelo app no First name ou Last name do Codeforces e valide em até 30 minutos. Depois pode desfazer.
 - No AtCoder, o código vai no campo Affiliation.
 - O app lista até 20 aceitos entre as últimas 100 submissões e confere cada um de novo ao registrar.

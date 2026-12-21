@@ -125,7 +125,7 @@ export function social(db) {
         ],
         ["SELECT * FROM friends WHERE sender=?1 OR recipient=?1", user.id],
         [
-          "SELECT rowid AS n,xp,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,beeRun,beeReview,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn FROM logs WHERE id=? ORDER BY rowid DESC",
+          "SELECT rowid AS n,xp,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,beeRun,beeReview,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn,feel FROM logs WHERE id=? ORDER BY rowid DESC",
           user.id,
         ],
         ["SELECT id,date,category,xp FROM logs WHERE credited=1 ORDER BY rowid"],

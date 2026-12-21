@@ -1,3 +1,4 @@
+import { ask } from "./help.js";
 import {
   beeLocalTime,
   beeRows,
@@ -49,8 +50,8 @@ export function beeDetails(receipt, linked) {
   return `<p class="hint">Submissão #${receipt.run} · ${beeWhen(receipt.submittedAt)} (Brasília)</p>
     <p id="beeDay" class="hint"></p>
     ${linked ? '<button type="button" data-do="checkBee">Confirmar pelo beecrowd sem foto</button>' : ""}
-    <p class="hint">Na captura, mostre a linha inteira de Minhas submissões, com número, problema, Accepted e horário. O ACaí confere na hora! Recorte o e-mail e o código-fonte.</p>
-    <label class="beeConsent"><input type="checkbox" id="shareBee">Se a leitura falhar, autorizo o admin a ver esta captura para conferir o AC.</label>
+    <p class="hint">Mostre a linha inteira na foto ${ask("beePhoto")}</p>
+    <label class="beeConsent"><input type="checkbox" id="shareBee">Se a leitura falhar, o admin pode ver esta captura</label>
     <button type="button" data-do="clearBee">Remover dados da submissão</button>`;
 }
 
@@ -69,22 +70,22 @@ export function beeForm({
   modal(
     log ? "Pedir conferência" : "Importar do beecrowd",
     `<form id="beeForm">
-      ${linked && !log ? `<p class="hint">Conta #${linked.id} vinculada. Para usar Aceites recentes, <a class="cf" href="${linked.authorize}" target="_blank" rel="noopener noreferrer">autorize o ACaí no beecrowd</a>.</p>` : ""}
-      <label>Cole uma ou mais linhas de “Minhas submissões”
-        <textarea id="beePaste" maxlength="32000" autocomplete="off" spellcheck="false" placeholder="Copie só as linhas da tabela, sem código-fonte"></textarea>
+      ${linked && !log ? `<p class="hint"><a class="cf" href="${linked.authorize}" target="_blank" rel="noopener noreferrer">Autorizar Aceites recentes no beecrowd</a></p>` : ""}
+      <label>Cole de “Minhas submissões”
+        <textarea id="beePaste" maxlength="32000" autocomplete="off" spellcheck="false" placeholder="A linha do Accepted, sem código-fonte"></textarea>
       </label>
       <div id="beeRows" role="status"></div>
-      <p class="hint">Você também pode preencher os dados do Accepted à mão.</p>
       <div class="beeIds">
         <label>Problema<input name="code" inputmode="numeric" pattern="[1-9][0-9]{3}" maxlength="4" required ${code ? "readonly" : ""}></label>
         <label>Nº da submissão<input name="run" inputmode="numeric" pattern="[1-9][0-9]{0,14}" maxlength="15" required></label>
       </div>
       <p id="beeName" class="hint" role="status"></p>
       <label>Enviado em (Brasília)<input name="stamp" type="datetime-local" step="1" required></label>
-      ${log ? '<label class="beeConsent"><input type="checkbox" required>Se a leitura falhar, autorizo o admin a ver a captura deste registro para conferir o AC.</label>' : '<p class="hint">Use o mesmo horário que aparece na captura. Você anexa ela na próxima tela.</p>'}
+      ${log ? '<label class="beeConsent"><input type="checkbox" required>Se a leitura falhar, o admin pode ver a captura deste registro</label>' : ""}
       <p id="beeError" role="alert"></p>
       <button class="primary">${log ? "Pedir conferência" : "Usar no registro"}</button>
     </form>`,
+    "bee",
   );
   const form = document.querySelector("#beeForm");
   const fields = form.elements;

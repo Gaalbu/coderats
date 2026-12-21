@@ -29,6 +29,8 @@ import {
   confirmMember,
 } from "./extras.js";
 import { tour, say } from "./tour.js";
+import { ask, closeHelp, explain, showHelp } from "./help.js";
+import { feelings, training } from "./rating.js";
 import {
   endGuide,
   guideList,
@@ -220,6 +222,8 @@ let u,
   upcoming = [],
   page = 5,
   photo = "",
+  // What the problems are chosen by. The rating stays as the public number.
+  skill = 800,
   timer;
 // Name and the color of the phone's bar, the same as --surface in theme.css.
 const themes = {
@@ -506,7 +510,7 @@ function guess() {
 }
 const openTrail = () => {
   const all = steps();
-  modal("Trilha", trailPage(all, nextStep(all), guess(), u.handle));
+  modal("Trilha", trailPage(all, nextStep(all), guess(), skill), "trail");
 };
 function update(user) {
   if (today && today !== user.today) {
@@ -522,6 +526,7 @@ function update(user) {
   days = new Set(u.logs.filter((l) => l.credited).map((l) => l.date));
   count = u.habit.count;
   if (opened && u.logs.some((l) => l.title === opened.title)) remember(null);
+  skill = training(u.rating, u.logs);
   pool = available();
   if (!opened) restore();
   syncReminder(u.login, today, days.has(today)).catch(() => {});
@@ -544,6 +549,11 @@ function extraCard() {
  <button class="center" data-do="other">Já resolvi outro</button></section>`;
 }
 const weekNames = ["S", "T", "Q", "Q", "S", "S", "D"];
+// One tap that tells how the level fits. Only the last one of the day asks.
+const feelRow = (l) =>
+  l?.credited && l.level && !l.feel
+    ? `<div class="feel" role="group" aria-label="Como foi ${esc(l.title)}?"><b>Como foi?</b><div>${feelings.map((t, i) => (i ? `<button type="button" data-do="feel" data-n="${l.n}" data-v="${i}">${t}</button>` : "")).join("")}</div></div>`
+    : "";
 // Once a week, for whoever could have the AC confirmed and does not yet.
 function accountTip() {
   if (!u.logs.length) return "";
@@ -571,6 +581,7 @@ function home() {
      return `<span class="${d === today ? "now" : ""}"><b class="${shielded(d) ? "kept" : days.has(d) ? "hit" : ""}">${weekCell(d)}</b>${w}</span>`;
    })
    .join("")}</button></section>
+ ${feelRow(u.logs.find((l) => l.credited && l.recordedOn === today))}
  <div class="heading"><h2>${extra ? "Mais um?" : done ? "Saideira?" : "Desafio do dia"}</h2>${closed ? "" : `<button data-do="swap">${icon("shuffle")} Trocar</button>`}</div>
  ${closed ? "" : `<div class="switch modes">${["Aquecimento", "Treino", "Desafio"].map((m, i) => `<button data-do="mode" data-i="${i}" class="${i === mode ? "active" : ""}">${m}</button>`).join("")}</div>`}
  ${opened && opened.title !== p?.title ? `<button class="center" data-do="resumeOpened">Retomar · ${esc(opened.name)}</button>` : ""}
@@ -664,7 +675,7 @@ function editProfile() {
  <label>Codeforces<input name="handle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.handle)}"></label>
  <label>AtCoder<input name="atHandle" autocapitalize="none" placeholder="Usuário ou link" value="${esc(u.atHandle)}"></label>
  <label>Rating<select name="ratingFrom"><option value="cf">Seguir o Codeforces</option><option value="own" ${u.ratingFrom === "own" ? "selected" : ""}>Definir na mão</option></select></label>
- <label id="ownRating" ${u.ratingFrom === "own" ? "" : "hidden"}>Começar em<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"><small>Sobe conforme você resolve</small></label>
+ <label id="ownRating" ${u.ratingFrom === "own" ? "" : "hidden"}>Começar em<input name="rating" type="number" min="0" max="5000" required value="${u.rating}"></label>
  <button class="primary">Salvar</button></form>`;
 }
 function registration() {
@@ -701,10 +712,10 @@ function render() {
     $("#search").dispatchEvent(new Event("input", { bubbles: true }));
   }
 }
-function modal(title, body) {
+function modal(title, body, help) {
   document.body.append(document.querySelector("output"));
   dialog.classList.remove("party");
-  dialog.innerHTML = `<div class="heading"><h2>${title}</h2><button data-do="close" aria-label="Fechar">${icon("x")}</button></div>${body}`;
+  dialog.innerHTML = `<div class="heading"><h2>${title}</h2>${help ? ask(help) : ""}<button data-do="close" aria-label="Fechar">${icon("x")}</button></div>${body}`;
   if (!dialog.open) dialog.showModal();
 
   dialog.scrollTop = 0;
@@ -788,7 +799,9 @@ function suggest(index) {
     if (opened && !reserved.includes(opened.url) && !reserved[index])
       reserved[index] = opened.url;
   }
-  slots = dailyProblems(pool, u.rating, reserved, site);
+  // The first problem of a new account is one of the classics.
+  const turn = u.tour ? undefined : Date.parse(today) / 86400000;
+  slots = dailyProblems(pool, skill, reserved, site, turn);
   slots.forEach((q, i) => {
     // The offline list arrives first. Keep saved remote IDs until it loads.
     if (catalogReady || (!reserved[i] && (page === 0 || u.tour)))
@@ -798,7 +811,7 @@ function suggest(index) {
   return slots[index];
 }
 const target = () =>
-  Math.max(800, Math.max(800, u.rating) + [-200, 0, 200][mode]);
+  Math.max(800, skill + [-200, 0, 200][mode]);
 const picks = () => matching(pool, picking, target());
 function showPicks() {
   $("#picks").innerHTML = results(picks(), picking, p?.title);
@@ -936,14 +949,10 @@ function evidence() {
     old
       ? "Aceite de " + br(date) + " · Só histórico"
       : canSkip
-        ? "✓ AC confirmado · foto opcional"
-        : canProve && nextXp(true, level, date) > nextXp(false, level, date)
-          ? "Com foto vale " +
-            nextXp(false, level, date) +
-            " XP. Com o AC confirmado, vale " + nextXp(true, level, date) + " XP."
-          : title && !known && !accepted && !submissionOf(title) && !beeProblemId(title) && f.elements.category.dataset.settled
-            ? "Não achei esse na lista. Com o link do problema fica mais fácil confirmar o AC"
-            : "";
+        ? "✓ AC confirmado"
+        : title && !known && !accepted && !submissionOf(title) && !beeProblemId(title) && f.elements.category.dataset.settled
+          ? "Não achei, tente o link do problema"
+          : "";
   // Offered right when it is worth something.
   const connect = $("#connect");
   connect.hidden = old || beeReceipt || known?.s === "beecrowd" || !canProve || confirmed(known.s);
@@ -952,7 +961,7 @@ function evidence() {
     connect.textContent = (linked(known.s) ? "Confirmar " : "Conectar ") + known.s;
   }
   if (canSkip && beeTime)
-    $("#evidence").textContent += " · Envio em " + beeWhen(beeTime) + " (Brasília) · Treino de " + br(date);
+    $("#evidence").textContent += " · Treino de " + br(date);
   const btn = f.querySelector(".primary");
   btn.disabled = (!canSkip && !photo) || submissionOf(f.elements.title.value)?.site === "beecrowd";
   const xp = nextXp(canSkip, level, date);
@@ -1056,7 +1065,7 @@ async function loadAccepts(form, code, includeBee = false) {
             `<button class="line" type="button" data-do="pick" data-code="${esc(a.code)}" data-site="${a.site}" data-date="${a.date}" data-id="${a.id}" data-at="${Number(a.submittedAt)}">${esc((["beecrowd", "CSES"].includes(a.site) ? a.site + " " : "") + a.code + (a.name ? " · " + a.name : ""))} · ${br(a.date)}</button>`,
         )
         .join("") ||
-      `<p class="hint">Nenhum AC ${code ? "desse problema " : ""}recente por enquanto${code ? ", mas a foto vale" : ""}</p>`;
+      `<p class="hint">Nenhum AC recente${code ? ", mande a foto" : ""}</p>`;
     if (code && matches.length) target.querySelector("button").click();
   } catch (e) {
     if (form.isConnected)
@@ -1084,11 +1093,11 @@ async function openLink(form, address) {
   const target = $("#matches");
   const link = submissionOf(address);
   if (link.site === "beecrowd" && !u.bee) {
-    target.textContent = "A submissão #" + link.id + " é privada. Toque em Importar do beecrowd e cole a linha de Minhas submissões.";
+    target.textContent = "Essa submissão é privada, use Importar do beecrowd";
     return;
   }
   if (link.site === "CSES" && !u.csesUser) {
-    target.innerHTML = `<p class="hint">O CSES só mostra a submissão pra quem enviou. Conecte sua conta ou cole o link do problema e mande a foto</p><button type="button" class="external" data-do="verifyCses">Conectar CSES</button>`;
+    target.innerHTML = `<p class="hint">Conecte o CSES pra usar esse link</p><button type="button" class="external" data-do="verifyCses">Conectar CSES</button>`;
     return;
   }
   target.innerHTML = `<p class="hint">Conferindo o AC no ${link.site}…</p>`;
@@ -1105,7 +1114,7 @@ async function openLink(form, address) {
     form.elements.category.dataset.settled = "1";
     target.innerHTML = confirmed(found.site)
       ? ""
-      : `<p class="hint">Achei seu AC! Confirme sua conta do ${esc(found.site)} pra registrar sem foto</p><button type="button" class="external" data-do="${found.site === "AtCoder" ? "verifyAt" : "verify"}">Confirmar ${esc(found.site)}</button>`;
+      : `<p class="hint">Achei seu AC! Falta confirmar a conta</p><button type="button" class="external" data-do="${found.site === "AtCoder" ? "verifyAt" : "verify"}">Confirmar ${esc(found.site)}</button>`;
     infer();
     evidence();
   } catch (e) {
@@ -1274,6 +1283,7 @@ function pickPicture(v) {
     .forEach((p) => p.classList.toggle("active", p.dataset.v === v));
 }
 onBack(() => {
+  if (closeHelp()) return true;
   if (dialog.open) dialog.close();
   else if (u && !u.tour && page !== 5) changePage(page === 1 ? 3 : 5);
   else return false;
@@ -1320,7 +1330,7 @@ async function action(a, b) {
     );
   }
   if (a === "suggestQuestion")
-    return modal("Sugerir questão", suggestion());
+    return modal("Sugerir questão", suggestion(), "suggest");
   if (a === "trail") return openTrail();
   if (a === "useGuess") {
     const user = await api("rating", { rating: Number(b.dataset.level) });
@@ -1391,6 +1401,20 @@ async function action(a, b) {
     chosen = false;
     p = suggest(mode);
     render();
+    return;
+  }
+  if (a === "ask") return showHelp(b.dataset.help);
+  if (a === "closeHelp") return closeHelp();
+  if (a === "feel") {
+    const box = b.closest(".feel");
+    for (const el of box.querySelectorAll("button")) el.disabled = true;
+    try {
+      update(await api("feel", { n: Number(b.dataset.n), feel: Number(b.dataset.v) }));
+    } catch (e) {
+      for (const el of box.querySelectorAll("button")) el.disabled = false;
+      throw e;
+    }
+    if (box.isConnected) box.innerHTML = "<b>Anotado!</b>";
     return;
   }
   if (a === "theme" || a === "font") {
@@ -1479,7 +1503,8 @@ async function action(a, b) {
   if (a === "accounts")
     return modal(
       "Conectar conta",
-      `<p>Com a conta confirmada, o AC vale ${XP} XP sem foto. Com foto vale ${PHOTO_XP}</p>${["Codeforces", "AtCoder", "CSES"].map((s) => menuItem(connector(s), s, "shield-check")).join("")}`,
+      `${["Codeforces", "AtCoder", "CSES"].map((s) => menuItem(connector(s), s, "shield-check")).join("")}`,
+      "accounts",
     );
   if (a === "editProfile") {
     ownPhoto = "";
@@ -1488,7 +1513,7 @@ async function action(a, b) {
   if (a === "rankingInfo")
     return modal(
       "Ranking",
-      `<p>Sobe quem treina em mais dias, e as soluções desempatam</p><p>A equipe soma os treinos de quem está nela, até os de antes de entrar</p><p>AC confirmado vale ${XP} XP, ou ${HARD_XP} se for bem acima do seu rating. Com foto vale ${PHOTO_XP}</p><p>Depois de ${DAILY} no dia, cada um a mais vale ${EXTRA_XP.slice(0, -1).join(", ")} e então ${EXTRA_XP.at(-1)}</p><p>XP e sequência são sempre totais</p>`,
+      explain("ranking"),
     );
   if (a === "dates") {
     const d = bounds(today),
@@ -1548,27 +1573,30 @@ async function action(a, b) {
   if (a === "shields")
     return modal(
       "Escudos de sequência",
-      `<h3>${u.habit.balance === 2 ? "Dois prontos pra usar" : u.habit.balance ? "Sobrou um nesta semana" : "Os dois já foram usados"}</h3><p>Toda semana você tem dois, e eles se renovam na virada de domingo pra segunda, sem acumular</p><p>Faltou um dia? Um entra sozinho e congela a sequência, mas não soma dia ativo, XP nem ranking</p><p>Se faltar três dias na mesma semana, a sequência zera</p>`,
+      `<h3>${u.habit.balance === 2 ? "Dois prontos pra usar" : u.habit.balance ? "Sobrou um nesta semana" : "Os dois já foram usados"}</h3><p>São dois por semana, renovados na segunda</p><p>Cada um segura um dia sem treino. Com três faltas na semana, a sequência zera</p>`,
     );
   if (a === "verify") {
     const { challenge } = await api("verify", { start: true });
     return modal(
       "Confirmar Codeforces",
-      `<p>Na conta <b>${esc(u.handle)}</b>, cole este código em First name ou Last name e salve</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://codeforces.com/settings/social" target="_blank" rel="noopener">Editar perfil no Codeforces ↗</a><p>Vale por 30 minutos, e depois de confirmar você já pode voltar seu nome</p><button class="primary" data-do="checkCF">Já salvei, confirmar</button>`,
+      `<p>Na conta <b>${esc(u.handle)}</b>, cole este código em First name ou Last name e salve</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://codeforces.com/settings/social" target="_blank" rel="noopener">Editar perfil no Codeforces ↗</a><button class="primary" data-do="checkCF">Já salvei, confirmar</button>`,
+      "code",
     );
   }
   if (a === "verifyAt") {
     const { challenge } = await api("verify", { start: true, site: "AtCoder" });
     return modal(
       "Confirmar AtCoder",
-      `<p>Na conta <b>${esc(u.atHandle)}</b>, cole este código em Affiliation e salve</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://atcoder.jp/settings" target="_blank" rel="noopener">Editar perfil no AtCoder ↗</a><p>Vale por 30 minutos, e depois de confirmar você já pode voltar como era</p><button class="primary" data-do="checkAt">Já salvei, confirmar</button>`,
+      `<p>Na conta <b>${esc(u.atHandle)}</b>, cole este código em Affiliation e salve</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://atcoder.jp/settings" target="_blank" rel="noopener">Editar perfil no AtCoder ↗</a><button class="primary" data-do="checkAt">Já salvei, confirmar</button>`,
+      "code",
     );
   }
   if (a === "verifyCses") {
     const { url } = await api("verify", { start: true, site: "CSES" });
     return modal(
       "Conectar CSES",
-      `<p>Entre no site do CSES e autorize. Lá aparece como “CSES CLI”, a ferramenta oficial deles</p><a class="center" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Autorizar no CSES ↗</a><p>O ACaí não vê sua senha e só consulta seus envios. Essa permissão do CSES também deixaria enviar soluções, mas o app não faz isso. Dá pra desconectar quando quiser!</p><button class="primary" data-do="checkCses">Já autorizei, conectar</button>`,
+      `<a class="center" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Autorizar no CSES ↗</a><p class="hint">A permissão do CSES também deixa enviar soluções, mas o ACaí só lê seus envios</p><button class="primary" data-do="checkCses">Já autorizei, conectar</button>`,
+      "cses",
     );
   }
   if (a === "checkCses" || a === "leaveCses") {
@@ -1767,6 +1795,7 @@ async function action(a, b) {
         reminderTime(u.login),
         native && !(await onTheDot()),
       ),
+      "alarm",
     );
   else if (a === "prev" || a === "next") {
     month = shift(month, a === "prev" ? -1 : 31).slice(0, 7) + "-01";
@@ -1856,11 +1885,11 @@ document.addEventListener("submit", async (e) => {
       update(account);
       if (f.id === "register") {
         // Reminder first, then any invitation that brought the person here.
-        modal("Quer um lembrete?", alarm(true, native));
+        modal("Quer um lembrete?", alarm(true, native), "alarm");
         afterClose = welcome;
       } else if (native && !reminderTime(u.login) && !u.reminder) {
         // Neither this phone nor the account has an answer yet.
-        modal("Quer um lembrete?", alarm(true, native));
+        modal("Quer um lembrete?", alarm(true, native), "alarm");
         afterClose = welcome;
       } else {
         welcome();
@@ -1936,6 +1965,7 @@ document.addEventListener("submit", async (e) => {
             rank: rank(),
             debut: before.tour,
             points: Math.max(0, points),
+            ask: feelRow(log),
           }),
         );
         dialog.classList.add("party");
