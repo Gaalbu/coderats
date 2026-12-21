@@ -32,7 +32,7 @@ const metrics = [
   ["Visitaram", "people", (d) => d.visitors, "pessoas no período"],
   ["Treinaram", "trained", (d) => d.trained, "pessoas no período"],
   ["Soluções", "solved", (d) => d.solved, "registradas"],
-  ["AC confirmado", "confirmed", (d) => d.confirmed, "pelo site ou pelo admin"],
+  ["AC confirmado", "confirmed", (d) => d.confirmed, "pelo site, captura ou admin"],
   ["Telas vistas", "views", (d) => d.views, "aberturas"],
   ["Erros nas telas", "errors", (d) => d.errors, "no período"],
 ];
