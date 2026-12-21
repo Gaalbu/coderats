@@ -400,3 +400,88 @@ test("no app, conectar o CSES e registrar sem foto", async (t) => {
     ["CSES 1068 · Weird Algorithm", "ana_cses", 10],
   );
 });
+
+test("no app, o AC é achado pelo problema e a conta que falta é oferecida", async (t) => {
+  const { db, site, player } = await setup(t);
+  const ana = await player("ana");
+  await db.sql("UPDATE users SET tour=0").run();
+  await ana("log", { title: "cses 1083", photo: await picture() });
+  const tracked = [];
+  const w = new JSDOM(readFileSync("dist/index.html", "utf8"), {
+    url: "http://127.0.0.1:4173/",
+    runScripts: "outside-only",
+  }).window;
+  t.after(() => w.close());
+  w.Date = Date;
+  w.scrollTo = () => {};
+  w.HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  w.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new w.Event("close"));
+  };
+  w.fetch = async (path, options) => {
+    const route = path.slice(5);
+    if (route === "track") tracked.push(JSON.parse(options.body).kind);
+    if (/^(catalog|questions|contests|history)/.test(route))
+      return Response.json([]);
+    const r = await ana(route, options?.body && JSON.parse(options.body));
+    return Response.json(r.data, { status: r.status });
+  };
+  const $ = (s) => w.document.querySelector(s);
+  const until = async (ready) => {
+    for (let i = 0; i < 250; i++) {
+      if (ready()) return;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    assert.fail("A interface não chegou ao estado esperado: " + ready);
+  };
+  w.eval(readFileSync("dist" + $("script").getAttribute("src"), "utf8"));
+  await until(() => $("#log"));
+  const type = (value) => {
+    $("#problem").value = value;
+    $("#problem").dispatchEvent(new w.Event("input", { bubbles: true }));
+  };
+
+  // Looking at the first screen is not starting a form.
+  assert.ok(!tracked.includes("form"));
+  $('nav [data-do="0"]').click();
+  // One tip at a time, and the shields come first.
+  $('.tip[data-key="twoShields"]')?.click();
+  $('nav [data-do="0"]').click();
+  assert.match($(".tip").textContent, /Conecte um site/);
+  $(".tip").click();
+  await until(() => $('dialog [data-do="verifyCses"]'));
+  assert.equal(w.document.querySelectorAll('dialog [data-do="editProfile"]').length, 2);
+  $("dialog").close();
+  $("nav .register").click();
+  type("https://atcoder.jp/contests/dp/tasks/dp_c");
+  assert.deepEqual(tracked.filter((k) => k === "form"), ["form"]);
+  assert.equal($("#connect").textContent, "Conectar AtCoder");
+  assert.equal($("#connect").hidden, false);
+  assert.equal($("#log select[name=category]").hidden, false);
+
+  await db.sql("UPDATE users SET atHandle='ana_at',atVerified='ana_at'").run();
+  site.atcoder = [
+    {
+      id: 9,
+      problem_id: "dp_c",
+      contest_id: "dp",
+      user_id: "ana_at",
+      result: "AC",
+      epoch_second: Math.floor(Date.now() / 1000) - 60,
+    },
+  ];
+  $('nav [data-do="2"]').click();
+  await until(() => $("main h1")?.textContent === "Ranking");
+  await new Promise((r) => setTimeout(r, 200));
+  $("nav .register").click();
+  await until(() => $("#evidence").textContent.includes("✓ AC confirmado"));
+  assert.equal($("#connect").hidden, true);
+  $("#log select[name=category]").value = "Programação dinâmica";
+  $("#log .primary").click();
+  await until(() => $(".week"));
+  const [log] = (await ana("me")).data.logs;
+  assert.deepEqual([log.title, log.source, log.verifiedBy, log.xp], ["AtCoder DP C", "AtCoder", "ana_at", 10]);
+});

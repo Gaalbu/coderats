@@ -11,7 +11,7 @@ import {
   PHOTO_XP,
   XP,
 } from "./training.js";
-import { submissionOf } from "./links.js";
+import { atcoderTask, submissionOf } from "./links.js";
 import { beeProblemId, beeClipboard, beeRunLink } from "./beecrowd.js";
 import { beeActions, beeDate, beeDetails, beeForm, beeStatus, beeWhen } from "./bee-form.js";
 import { monday, day, isOpen, playerDay, DAWN } from "./dates.js";
@@ -258,14 +258,14 @@ font();
 theme();
 night?.addEventListener?.("change", () => theme());
 // One-line tips, shown once per account on this device.
-function tip(key, text, guide = "") {
+function tip(key, text, guide = "", next = "") {
   try {
     const seen = localStorage.getItem("tips:" + u.login) || "";
     if (seen.split(",").includes(key)) return "";
   } catch {
     return "";
   }
-  return `<button class="tip" data-do="tip" data-key="${key}" data-guide="${guide}">${say(text, "span")}${icon(guide ? "chevron-right" : "x")}</button>`;
+  return `<button class="tip" data-do="tip" data-key="${key}" data-guide="${guide}" data-next="${next}">${say(text, "span")}${icon(guide || next ? "chevron-right" : "x")}</button>`;
 }
 // While true, the tutorial lets the person use the normal screens.
 let roaming = false;
@@ -544,6 +544,19 @@ function extraCard() {
  <button class="center" data-do="other">Já resolvi outro</button></section>`;
 }
 const weekNames = ["S", "T", "Q", "Q", "S", "S", "D"];
+// Once a week, for whoever could have the AC confirmed and does not yet.
+function accountTip() {
+  if (!u.logs.length) return "";
+  const key = "conta" + monday(today);
+  if (noAccounts() && !u.csesUser)
+    return tip(key, "Conecte um site! AC confirmado vale mais que foto", "", "accounts");
+  if (u.verified || u.atVerified || u.csesUser || u.bee) return "";
+  const site = u.handle ? "Codeforces" : "AtCoder";
+  return tip(key, `Falta confirmar seu ${site}! Aí o AC vale sem foto`, "", connector(site));
+}
+// What to tap so that the AC of a site can be confirmed.
+const connector = (site) =>
+  site === "CSES" ? "verifyCses" : !linked(site) ? "editProfile" : site === "AtCoder" ? "verifyAt" : "verify";
 function home() {
   if (!catalogReady && !reserved[mode]) p = suggest(mode);
   const done = days.has(today);
@@ -551,7 +564,7 @@ function home() {
   const started = p && opened?.title === p.title;
   const extra = turn() >= DAILY;
   const closed = extra && !more && !opened;
-  return `${u.habit.active && u.habit.balance ? tip("twoShields", "Agora são 2 escudos por semana! Cada um segura um dia de folga") : ""}<section class="hero">${scene()}
+  return `${(u.habit.active && u.habit.balance ? tip("twoShields", "Agora são 2 escudos por semana! Cada um segura um dia de folga") : "") || accountTip()}<section class="hero">${scene()}
  <button aria-label="Abrir calendário" class="week" data-do="1">${weekNames
    .map((w, i) => {
      const d = shift(start, i);
@@ -871,11 +884,13 @@ function importBee(log, paste) {
     },
   });
 }
+// Also knows the AtCoder problems that are not in the catalog.
+const problem = (text) => lookup(text) || atcoderTask(text);
 function infer() {
   const f = $("#log");
   if (!f) return;
   const value = f.elements.title.value.trim();
-  const q = lookup(value);
+  const q = problem(value);
   const beeCode = q?.s === "beecrowd" ? q.id : !q && beeProblemId(value);
   if (beeReceipt && beeReceipt.code !== beeCode) clearBee();
   const bee = $("#beeBox");
@@ -890,13 +905,13 @@ function infer() {
   const select = f.elements.category;
   if (!select.dataset.manual) select.value = q?.tag || "";
   // The category list only shows up when the problem is unknown.
-  select.hidden = q
+  select.hidden = q?.tag
     ? !select.dataset.manual
-    : !value || !select.dataset.settled;
+    : !q && (!value || !select.dataset.settled);
   const tag = select.value || q?.tag;
   $("#found").hidden = !q;
   $("#found").innerHTML = q
-    ? `${balloon(family(tag))}<div><b>${esc(q.name)}</b><em>${esc(tag)}${q.r ? " · " + q.r : ""}</em></div>${select.hidden ? '<button type="button" data-do="recat">Trocar</button>' : ""}`
+    ? `${balloon(family(tag))}<div><b>${esc(q.name)}</b><em>${esc([tag || q.s, q.r].filter(Boolean).join(" · "))}</em></div>${select.hidden ? '<button type="button" data-do="recat">Trocar</button>' : ""}`
     : "";
 }
 const confirmed = (s) =>
@@ -908,11 +923,13 @@ function evidence() {
   const f = $("#log");
   if (!f) return;
   const canSkip = accepted && confirmed(accepted.site);
-  const known = lookup(f.elements.title.value),
+  const title = f.elements.title.value.trim(),
+    known = problem(title),
     level = known?.r || accepted?.level;
   const beeTime = beeReceipt?.submittedAt || (accepted?.site === "beecrowd" && accepted.submittedAt);
   const date = beeTime ? beeDate(beeTime, today) : accepted?.date;
   const old = date && !isOpen(date, today);
+  const canProve = beeReceipt || (canConfirmAC(known?.s) && (known.s !== "beecrowd" || u.bee));
   if (beeReceipt)
     $("#beeDay").textContent = "Dia de treino · " + br(date);
   $("#evidence").textContent =
@@ -920,11 +937,20 @@ function evidence() {
       ? "Aceite de " + br(date) + " · Só histórico"
       : canSkip
         ? "✓ AC confirmado · foto opcional"
-        : (linked(known?.s) || beeReceipt) && nextXp(true, level, date) > nextXp(false, level, date)
+        : canProve && nextXp(true, level, date) > nextXp(false, level, date)
           ? "Com foto vale " +
             nextXp(false, level, date) +
             " XP. Com o AC confirmado, vale " + nextXp(true, level, date) + " XP."
-          : "";
+          : title && !known && !accepted && !submissionOf(title) && !beeProblemId(title) && f.elements.category.dataset.settled
+            ? "Não achei esse na lista. Com o link do problema fica mais fácil confirmar o AC"
+            : "";
+  // Offered right when it is worth something.
+  const connect = $("#connect");
+  connect.hidden = old || beeReceipt || known?.s === "beecrowd" || !canProve || confirmed(known.s);
+  if (!connect.hidden) {
+    connect.dataset.do = connector(known.s);
+    connect.textContent = (linked(known.s) ? "Confirmar " : "Conectar ") + known.s;
+  }
   if (canSkip && beeTime)
     $("#evidence").textContent += " · Envio em " + beeWhen(beeTime) + " (Brasília) · Treino de " + br(date);
   const btn = f.querySelector(".primary");
@@ -956,7 +982,6 @@ function mountForm() {
   attempt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
-  track("form", attempt);
   accepted = null;
   photo = "";
   infer();
@@ -964,6 +989,13 @@ function mountForm() {
   if (linked(q?.s)) loadAccepts(draft, q.id);
 }
 let reading;
+// The form is the first screen, so it only counts as open once it is used.
+let started;
+function touch() {
+  if (!attempt || started === attempt) return;
+  started = attempt;
+  track("form", attempt);
+}
 function resetDraft() {
   clearTimeout(reading);
   clearBee();
@@ -991,6 +1023,7 @@ function proof(other, custom) {
   if (q) {
     const f = $("#log");
     f.elements.title.value = q.title;
+    touch();
     accepted = null;
     delete f.elements.category.dataset.manual;
     f.elements.category.dataset.settled = "1";
@@ -1012,7 +1045,7 @@ async function loadAccepts(form, code, includeBee = false) {
     if (
       !form.isConnected ||
       form !== draft ||
-      (code && lookup(form.elements.title.value)?.id !== code)
+      (code && problem(form.elements.title.value)?.id !== code)
     )
       return;
     const matches = code ? list.filter((a) => a.code === code) : list;
@@ -1037,9 +1070,8 @@ function readTitle(form) {
   if (submissionOf(address))
     reading = setTimeout(() => openLink(form, address), 400);
   else {
-    // CSES has no list of recent solutions to choose from.
-    const q = lookup(address);
-    if (q?.s === "CSES" && u.csesUser)
+    const q = problem(address);
+    if (linked(q?.s))
       reading = setTimeout(() => {
         if (form === draft && form.elements.title.value === address)
           loadAccepts(form, q.id);
@@ -1089,6 +1121,7 @@ document.addEventListener("paste", (e) => {
   importBee(null, text);
 });
 document.addEventListener("input", (e) => {
+  if (e.target.form?.id === "log") touch();
   if (e.target.matches("#log [name=title]")) {
     accepted = null;
     clearBee();
@@ -1143,9 +1176,11 @@ document.addEventListener(
 );
 document.addEventListener("change", async (e) => {
   const t = e.target;
+  if (t.form?.id === "log") touch();
   if (t.id === "problem") {
     t.form.elements.category.dataset.settled = "1";
     infer();
+    evidence();
     return;
   }
   if (t.name === "ratingFrom") {
@@ -1372,6 +1407,7 @@ async function action(a, b) {
     } catch {}
     b.remove();
     if (b.dataset.guide) startGuide(b.dataset.guide, icons);
+    if (b.dataset.next) return action(b.dataset.next, b);
     return;
   }
   if (a === "recat") {
@@ -1440,6 +1476,11 @@ async function action(a, b) {
     }
     return;
   }
+  if (a === "accounts")
+    return modal(
+      "Conectar conta",
+      `<p>Com a conta confirmada, o AC vale ${XP} XP sem foto. Com foto vale ${PHOTO_XP}</p>${["Codeforces", "AtCoder", "CSES"].map((s) => menuItem(connector(s), s, "shield-check")).join("")}`,
+    );
   if (a === "editProfile") {
     ownPhoto = "";
     return modal("Editar perfil", editProfile());
@@ -1539,9 +1580,10 @@ async function action(a, b) {
     return toast(leave ? "CSES desconectado" : "CSES conectado! Seus ACs agora valem sem foto");
   }
   if (a === "checkAt") {
-    update(await api("verify", { site: "AtCoder" }));
+    const user = await api("verify", { site: "AtCoder" });
+    draft?.querySelector("#matches")?.replaceChildren();
+    update(user);
     dialog.close();
-    $("#matches")?.replaceChildren();
     return toast("Conta confirmada! Já pode voltar seu perfil no AtCoder");
   }
   if (a === "confirmLog") {
@@ -1550,9 +1592,10 @@ async function action(a, b) {
     return toast("AC confirmado!");
   }
   if (a === "checkCF") {
-    update(await api("verify", {}));
+    const user = await api("verify", {});
+    draft?.querySelector("#matches")?.replaceChildren();
+    update(user);
     dialog.close();
-    $("#matches")?.replaceChildren();
     toast("Conta confirmada! Já pode voltar seu nome no Codeforces");
     return;
   }
@@ -1675,6 +1718,7 @@ async function action(a, b) {
   if (a === "pick") {
     const f = $("#log");
     const { id, date, site } = b.dataset;
+    touch();
     clearBee();
     accepted = { id: Number(id), date, site, submittedAt: Number(b.dataset.at) };
     if (!f.elements.title.readOnly) f.elements.title.value = (site === "CSES" ? "CSES " : "") + b.dataset.code;
