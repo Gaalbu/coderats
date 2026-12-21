@@ -13,6 +13,15 @@ const columns = {
     verified: "TEXT",
     atHandle: "TEXT",
     atVerified: "TEXT",
+    // Bound by the operator only after confirming who owns the account.
+    beeUser: "TEXT",
+    // Authorized on cses.fi. The token stays out of every answer.
+    csesUser: "TEXT",
+    csesId: "INTEGER",
+    csesToken: "TEXT",
+    csesExpires: "INTEGER",
+    // Last time the waiting photos were compared with the judges.
+    settledAt: "INTEGER",
     atChallenge: "TEXT",
     atExpires: "INTEGER",
     challenge: "TEXT",
@@ -32,6 +41,11 @@ const columns = {
     recordedOn: "TEXT",
     submittedAt: "INTEGER",
     submission: "INTEGER",
+    // Keep beecrowd numbers separate from Codeforces and AtCoder.
+    beeRun: "INTEGER",
+    beeReview: "TEXT",
+    beeTicket: "TEXT",
+    beeFullXp: "INTEGER",
     credited: "INTEGER NOT NULL DEFAULT 1",
     verifiedBy: "TEXT",
     attempt: "TEXT",
@@ -65,14 +79,20 @@ CREATE TABLE IF NOT EXISTS admin_sessions(sid TEXT PRIMARY KEY,hash TEXT UNIQUE 
 CREATE TABLE IF NOT EXISTS audit(at INTEGER,event TEXT,actor TEXT,target TEXT,device TEXT);
 CREATE TABLE IF NOT EXISTS pulse(minute INTEGER PRIMARY KEY,failures INTEGER DEFAULT 0,loginFailures INTEGER DEFAULT 0,denied INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS attempts(who TEXT,at INTEGER);
+CREATE TABLE IF NOT EXISTS bee_requests(at INTEGER);
 CREATE TABLE IF NOT EXISTS strikes(ip TEXT,login TEXT,place TEXT,device TEXT,tries INTEGER,blocked INTEGER,streak INTEGER,first INTEGER,last INTEGER,until INTEGER,PRIMARY KEY(ip,login,place))`;
 const finish = `
 UPDATE logs SET recordedOn=date WHERE recordedOn IS NULL;
 UPDATE sessions SET sid=lower(hex(randomblob(16))) WHERE sid IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS confirmed_profiles ON users(verified COLLATE NOCASE);
 CREATE UNIQUE INDEX IF NOT EXISTS confirmed_atcoder ON users(atVerified COLLATE NOCASE);
+CREATE UNIQUE INDEX IF NOT EXISTS confirmed_cses ON users(csesId);
+CREATE UNIQUE INDEX IF NOT EXISTS confirmed_beecrowd ON users(beeUser);
 CREATE UNIQUE INDEX IF NOT EXISTS confirmed_submissions ON logs(submission) WHERE verifiedBy IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS one_submission ON logs(id,submission);
+CREATE UNIQUE INDEX IF NOT EXISTS bee_runs ON logs(id,beeRun) WHERE beeRun IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS settled_bee_runs ON logs(beeRun) WHERE beeRun IS NOT NULL AND (beeReview IN ('approved','auto') OR verifiedBy IS NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS settled_bee_photos ON logs(hash) WHERE source='beecrowd' AND hash IS NOT NULL AND (beeReview IN ('approved','auto') OR verifiedBy IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS log_attempts ON logs(id,attempt);
 CREATE UNIQUE INDEX IF NOT EXISTS logins ON users(login);
 CREATE UNIQUE INDEX IF NOT EXISTS owner ON users(admin) WHERE admin=1;

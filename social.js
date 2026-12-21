@@ -1,7 +1,7 @@
-﻿import { titles, weekly } from "./training.js";
+﻿import { titles, feats, weekly } from "./training.js";
 import { checkName, picture } from "./moderation.js";
 import { check, token } from "./accounts.js";
-import { day, habit } from "./dates.js";
+import { flame, habit, playerDay } from "./dates.js";
 // Own photo first, then the Codeforces one. Empty means the rat.
 const avatarUrl =
   "CASE WHEN photoKey IS NOT NULL THEN '/api/avatar/'||login||'?v='||photoKey ELSE avatar END";
@@ -115,10 +115,6 @@ export function social(db) {
     else check(false, "Ação inválida");
   }
   async function summary(user, params) {
-    const today = day(),
-      month = today.slice(0, 7);
-    const from = params?.get("from") || month + "-01",
-      to = params?.get("to") || today;
     const [people, squads, links, entries, solved, practice] = (
       await db.read([
         [
@@ -129,7 +125,7 @@ export function social(db) {
         ],
         ["SELECT * FROM friends WHERE sender=?1 OR recipient=?1", user.id],
         [
-          "SELECT rowid AS n,xp,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn FROM logs WHERE id=? ORDER BY rowid DESC",
+          "SELECT rowid AS n,xp,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,beeRun,beeReview,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn FROM logs WHERE id=? ORDER BY rowid DESC",
           user.id,
         ],
         ["SELECT id,date,category,xp FROM logs WHERE credited=1 ORDER BY rowid"],
@@ -147,6 +143,14 @@ export function social(db) {
       ]),
     );
     const byUser = Map.groupBy(solved, (l) => l.id);
+    // Between midnight and 4 am each person may be in a different day.
+    const dayFor = (id) => {
+      const dates = new Set((byUser.get(id) || []).map((l) => l.date));
+      return playerDay((d) => dates.has(d));
+    };
+    const today = dayFor(user.id);
+    const from = params?.get("from") || today.slice(0, 7) + "-01",
+      to = params?.get("to") || today;
     const board = people
       .map(({ id, room, ...info }) => {
         const logs = byUser.get(id) || [];
@@ -157,8 +161,14 @@ export function social(db) {
         const categories = [...counts].sort(
           (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt"),
         );
+        const theirs = dayFor(id),
+          h = habit(
+            logs.map((l) => l.date),
+            theirs,
+          );
         return {
           ...info,
+          flame: flame(h, logs.some((l) => l.date === theirs), theirs),
           daysActive: new Set(logs.map((l) => l.date)).size,
           team: teams.get(room)?.name,
           teamId: teams.get(room)?.num,
@@ -167,10 +177,7 @@ export function social(db) {
           me: id === user.id,
           teammate: !!room && room === user.room,
           relation: relations.get(id),
-          streak: habit(
-            logs.map((l) => l.date),
-            today,
-          ).count,
+          streak: h.count,
           categories,
           all: logs.length,
           xp: logs.reduce((n, l) => n + l.xp, 0),
@@ -188,6 +195,10 @@ export function social(db) {
     const logs = entries.map((l) => ({ ...l, tags: JSON.parse(l.tags) }));
     const me = board.find((a) => a.me);
     const week = weekly(logs, today);
+    const mine = habit(
+      logs.filter((l) => l.credited).map((l) => l.date),
+      today,
+    );
     const weekBoard = people
       .map(({ id, login, name }) => {
         const done = (byUser.get(id) || []).filter(
@@ -209,15 +220,13 @@ export function social(db) {
     week.rank = weekBoard.findIndex((a) => a.login === user.login) + 1;
     return {
       week,
-      titles: titles(me),
+      titles: titles({ ...me, ...feats(logs, mine.best) }),
       practice,
       verified: !!user.verified && user.verified === handle,
       atHandle: user.atHandle || "",
       atVerified: !!user.atVerified && user.atVerified === user.atHandle,
-      habit: habit(
-        logs.filter((l) => l.credited).map((l) => l.date),
-        today,
-      ),
+      csesUser: user.csesUser || "",
+      habit: mine,
       name,
       rating,
       ratingFrom: user.ratingFrom || (handle ? "cf" : "own"),

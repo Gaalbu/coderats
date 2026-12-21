@@ -1,7 +1,6 @@
 ﻿import { randomInt } from "node:crypto";
 import { day } from "./dates.js";
 import { check } from "./accounts.js";
-import { XP, PHOTO_XP } from "./training.js";
 export function codeforces(db, cf) {
   const { sql } = db;
   async function verify(user, start) {
@@ -44,33 +43,45 @@ export function codeforces(db, cf) {
     const rows = await cf(
       "user.status?handle=" + encodeURIComponent(handle) + "&count=100",
     );
-    const seen = new Set(),
-      result = [];
-    for (const s of rows) {
-      if (
-        s.verdict !== "OK" ||
-        !s.problem?.contestId ||
-        !s.author?.members?.some(
-          (m) => m.handle.toLowerCase() === handle.toLowerCase(),
-        )
-      )
-        continue;
-      const code = String(s.problem.contestId) + s.problem.index;
-      if (seen.has(code)) continue;
-      seen.add(code);
-      result.push({
-        code,
-        id: s.id,
-        submittedAt: s.creationTimeSeconds,
-        date: day(new Date(s.creationTimeSeconds * 1000)),
-        name: s.problem.name,
-        rating: s.problem.rating || null,
-      });
-    }
-    return result;
+    const seen = new Set();
+    return accepts(rows, handle).filter(
+      (a) => !seen.has(a.code) && seen.add(a.code),
+    );
   }
-  return { verify, recent };
+  // One submission by its number, however old it is.
+  async function submission(handle, { contest, id }) {
+    const rows = await cf(
+      "contest.status?contestId=" +
+        contest +
+        "&handle=" +
+        encodeURIComponent(handle),
+    );
+    return accepts(rows, handle).find((a) => a.id === id);
+  }
+  return { verify, recent, submission };
 }
+const accepts = (rows, handle) =>
+  rows
+    .filter(
+      (s) =>
+        s.verdict === "OK" &&
+        s.problem?.contestId &&
+        s.author?.members?.some(
+          (m) => m.handle.toLowerCase() === handle.toLowerCase(),
+        ),
+    )
+    .map((s) => ({
+      code: String(s.problem.contestId) + s.problem.index,
+      id: s.id,
+      submittedAt: s.creationTimeSeconds,
+      date: day(new Date(s.creationTimeSeconds * 1000)),
+      name: s.problem.name,
+      rating: s.problem.rating || null,
+      // Gym problems are not in the problemset.
+      ...(s.problem.contestId >= 100000 && {
+        url: `https://codeforces.com/gym/${s.problem.contestId}/problem/${s.problem.index}`,
+      }),
+    }));
 export function credit(user, accepted, today, photo) {
   const verifiedBy =
     accepted && user.handle && user.verified === user.handle
@@ -86,6 +97,5 @@ export function credit(user, accepted, today, photo) {
     date,
     credited: date === today ? 1 : 0,
     verifiedBy,
-    xp: verifiedBy ? XP : PHOTO_XP,
   };
 }

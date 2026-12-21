@@ -1,5 +1,5 @@
 // What each person had already solved on Codeforces before using the app.
-import { day } from "./dates.js";
+import { civil, day } from "./dates.js";
 const keep = 6 * 3600000;
 export function history(db, cf) {
   const { sql } = db;
@@ -24,7 +24,7 @@ export function history(db, cf) {
         s.verdict === "OK" &&
         s.problem?.contestId &&
         // The problem of the day stays on screen until it is registered.
-        day(new Date(s.creationTimeSeconds * 1000)) < today
+        civil(new Date(s.creationTimeSeconds * 1000)) < today
       )
         codes.add(s.problem.contestId + s.problem.index);
     await sql(

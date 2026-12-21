@@ -1,5 +1,5 @@
 ﻿import { retention } from "./retention.js";
-import { day, shift, streak } from "./dates.js";
+import { day, flame, habit, playerDay, shift } from "./dates.js";
 import { check, deviceName } from "./accounts.js";
 import { fieldsOf } from "./schema.js";
 const screens = [
@@ -93,13 +93,17 @@ export function reports(db) {
     const today = day(),
       start = shift(today, 1 - days),
       prev = shift(start, -days);
+    const beeAccount = (await fieldsOf(db, "users")).includes("beeUser") ? "beeUser IS NOT NULL" : "0";
+    const csesAccount = (await fieldsOf(db, "users")).includes("csesUser") ? "csesUser IS NOT NULL" : "0";
     const users = await sql(
-      "SELECT login,name,rating,room,handle,joined FROM users WHERE login IS NOT NULL",
+      `SELECT login,name,rating,room,handle,joined,suspended,verified,atHandle,atVerified,${beeAccount} AS beeLinked,${csesAccount} AS csesLinked FROM users WHERE login IS NOT NULL`,
     ).all();
     // The panel may run before the app that creates this column is published.
-    const xp = (await fieldsOf(db, "logs")).includes("xp") ? "xp" : "10 AS xp";
+    const fields = await fieldsOf(db, "logs");
+    const xp = fields.includes("xp") ? "xp" : "10 AS xp";
+    const approved = fields.includes("beeReview") ? " OR beeReview IN ('approved','auto')" : "";
     const logs = await sql(
-      "SELECT " + xp + ",login,date,title,category,source,level,url FROM logs JOIN users USING(id) WHERE login IS NOT NULL AND credited=1 ORDER BY logs.rowid DESC",
+      `SELECT ${xp},login,date,title,category,source,level,url,(verifiedBy IS NOT NULL${approved}) AS confirmed,method FROM logs JOIN users USING(id) WHERE login IS NOT NULL AND credited=1 ORDER BY logs.rowid DESC`,
     ).all();
     const events = await sql(
       "SELECT login,date,time,kind,detail,device FROM events JOIN users USING(id) WHERE date>=? ORDER BY events.rowid",
@@ -112,21 +116,45 @@ export function reports(db) {
       ).map((a) => [a.login, a.at]),
     );
     const match = (a) => !login || a.login === login;
-    const current = logs.filter((a) => match(a) && a.date >= start),
+    const current = logs.filter((a) => match(a) && a.date >= start && a.date <= today),
       activity = events.filter((a) => match(a) && a.date >= start);
     const views = activity.filter((a) => a.kind === "view"),
       errors = activity.filter((a) => a.kind === "error");
+    const seen = new Set(
+      events.filter((e) => e.kind === "view").map((e) => e.login + e.date),
+    );
+    const fortnight = Array.from({ length: 14 }, (_, i) => shift(today, i - 13));
     const people = users
       .filter(match)
-      .map(({ login, name, rating, handle }) => {
+      .map(({ login, name, rating, handle, ...user }) => {
         const solved = logs.filter((l) => l.login === login),
-          dates = new Set(solved.map((l) => l.date));
+          dates = new Set(solved.map((l) => l.date)),
+          // Whoever closed the day already plays the next one after midnight.
+          theirs = playerDay((d) => dates.has(d)),
+          h = habit(dates, theirs);
         return {
           login,
           name,
           rating,
           handle,
-          streak: streak(dates, today),
+          streak: h.count,
+          best: h.best,
+          flame: flame(h, dates.has(theirs), theirs),
+          room: !!user.room,
+          suspended: !!user.suspended,
+          linked: !!(handle || user.atHandle || user.beeLinked),
+          // Changing the account undoes the proof.
+          proved:
+            !!user.beeLinked || !!user.csesLinked || (!!handle && user.verified === handle) ||
+            (!!user.atHandle && user.atVerified === user.atHandle),
+          confirmed: solved.filter((l) => l.confirmed).length,
+          // The last two weeks: trained, held by the shield, only visited.
+          days: fortnight.map((date) => ({
+            date,
+            solved: solved.filter((l) => l.date === date).length,
+            kept: h.protectedDays.includes(date),
+            seen: seen.has(login + date),
+          })),
           total: solved.length,
           xp: solved.reduce((n, l) => n + l.xp, 0),
           period: solved.filter((a) => a.date >= start).length,
@@ -141,6 +169,30 @@ export function reports(db) {
           b.streak - a.streak ||
           b.last.localeCompare(a.last),
       );
+    const totals = (list) => ({
+      solved: list.length,
+      trained: unique(list.map((l) => l.login)),
+      confirmed: list.filter((l) => l.confirmed).length,
+    });
+    // People per weekday and part of the day, each one counted once a day.
+    const heat = Array.from({ length: 7 }, () => Array(6).fill(0));
+    const moments = new Set(
+      views.map(
+        (e) => e.login + " " + e.date + " " + Math.floor(((Number(e.time.slice(0, 2)) + 20) % 24) / 4),
+      ),
+    );
+    for (const moment of moments) {
+      const [, date, block] = moment.split(" ");
+      heat[(new Date(date + "T12:00Z").getUTCDay() + 6) % 7][block]++;
+    }
+    const band = (n) =>
+      !n
+        ? "Sem rating"
+        : n < 1000
+          ? "Até 999"
+          : n < 1600
+            ? Math.floor(n / 200) * 200 + " a " + (Math.floor(n / 200) * 200 + 199)
+            : "1600 ou mais";
     const map = new Map();
     function problem(title) {
       if (!map.has(title))
@@ -182,7 +234,7 @@ export function reports(db) {
         date,
         people: unique(v.map((a) => a.login)),
         views: v.length,
-        solved: current.filter((a) => a.date === date).length,
+        ...totals(current.filter((a) => a.date === date)),
         errors: errors.filter((a) => a.date === date).length,
       };
     });
@@ -214,14 +266,28 @@ export function reports(db) {
       feedback,
       visitors: unique(views.map((a) => a.login)),
       views: views.length,
-      solved: current.length,
+      ...totals(current),
       errors: errors.length,
-      previous: [
-        unique(oldViews.map((a) => a.login)),
-        oldViews.length,
-        logs.filter((a) => match(a) && a.date >= prev && a.date < start).length,
-        earlier.filter((a) => a.kind === "error").length,
-      ],
+      // First sign of use, so quiet days before the launch are not judged.
+      first: [...logs.map((l) => l.date), ...users.map((a) => a.joined)]
+        .filter(Boolean)
+        .sort()[0],
+      heat,
+      previous: {
+        people: unique(oldViews.map((a) => a.login)),
+        views: oldViews.length,
+        ...totals(
+          logs.filter((a) => match(a) && a.date >= prev && a.date < start),
+        ),
+        errors: earlier.filter((a) => a.kind === "error").length,
+      },
+      levels: ["Até 999", "1000 a 1199", "1200 a 1399", "1400 a 1599", "1600 ou mais", "Sem rating"]
+        .map((k) => [k, current.filter((l) => band(l.level) === k).length])
+        .filter(([, n]) => n),
+      methods: counts(
+        current.map((l) => ({ method: l.method || "Não informado" })),
+        "method",
+      ),
       recent: current.slice(0, 40),
       categories: counts(current, "category"),
       screens: counts(views, "detail"),

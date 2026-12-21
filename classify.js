@@ -1,4 +1,5 @@
 import { choices, ours } from "./problems.js";
+import { beeProblemId } from "./beecrowd.js";
 const translations = {
   "2-sat": "2-SAT",
   "binary search": "Busca binária",
@@ -44,6 +45,7 @@ export const categories = [
     "Fila",
     "Simulação",
     "Seleção",
+    "SQL",
     "Recursão",
     "Outros",
   ]),
@@ -150,14 +152,12 @@ export function problemIndex(remote = [], added = []) {
     } else if (q.s === "AtCoder") {
       add(q.id.replace(" ", "_"));
       add(q.id.replace(" ", ""));
-    } else if (q.s === "beecrowd") {
-      add("bee " + q.id);
-      add("judge.beecrowd.com/en/problems/view/" + q.id);
     }
     const name = clean(q.name);
     byName.set(name, byName.has(name) ? null : q);
   }
-  return (input) => byText.get(key(input)) || byName.get(clean(input));
+  return (input) =>
+    byText.get(beeProblemId(input) || key(input)) || byName.get(clean(input));
 }
 export function handleOf(value) {
   const raw = String(value || "").trim();

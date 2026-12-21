@@ -63,6 +63,61 @@
 #log .hint {
   margin: 6px 0;
 }
+#beeBox button {
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--accent);
+}
+#beeDetails:not(:empty) {
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--tint);
+}
+.beeConsent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.beeConsent input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+#beeForm textarea {
+  height: 84px;
+  font-family: inherit;
+}
+#beeForm label {
+  margin: 12px 0;
+}
+.beeIds {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 12px;
+}
+.beeIds label, #beeForm input {
+  min-width: 0;
+}
+#beeRows {
+  font-size: 14px;
+  max-height: 180px;
+  overflow: auto;
+}
+#beeRows .line {
+  font-size: 14px;
+  text-align: left;
+  color: var(--accent);
+}
+#beeError:empty, #beeName:empty, #beeRows:empty {
+  display: none;
+}
 #log .captures {
   margin-top: 14px;
   gap: 12px;

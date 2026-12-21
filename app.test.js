@@ -21,9 +21,10 @@ import { fresh, matching, picker, surprise } from "./picker.js";
 test("sequência atravessa o ano e preserva ontem até o fim do dia", () => {
   const days = new Set(["2025-12-31", "2026-01-01"]);
   assert.equal(streak(days, "2026-01-02"), 2);
-  // The weekly shield holds the 2nd, and the 3rd ends it.
+  // The two weekly shields hold the 2nd and the 3rd, and the 4th ends it.
   assert.equal(streak(days, "2026-01-03"), 2);
-  assert.equal(streak(days, "2026-01-04"), 0);
+  assert.equal(streak(days, "2026-01-04"), 2);
+  assert.equal(streak(days, "2026-01-05"), 0);
   assert.equal(shift("2024-03-01", -1), "2024-02-29");
 });
 test("filtra por nível, site e histórico", () => {
