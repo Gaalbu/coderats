@@ -11,7 +11,7 @@ import { atcoderTask, submissionOf } from "./links.js";
 import { beeProof, beeReviews } from "./bee-reviews.js";
 import { beeApi } from "./bee-api.js";
 import { beeProblemId, uncataloguedBee } from "./beecrowd.js";
-import { gain } from "./rating.js";
+import { gain, trust } from "./rating.js";
 import { reports } from "./reports.js";
 import { accounts, check, digest, profile } from "./accounts.js";
 import { social } from "./social.js";
@@ -415,6 +415,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         q?.r,
         methods.indexOf(method),
         practice?.tries,
+        trust({ source: q?.s, verifiedBy, beeReview: auto && "auto" }),
       );
       if (points)
         await sql("UPDATE users SET rating=min(5000,rating+?) WHERE id=?").run(
@@ -774,6 +775,12 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         await sql(
           "UPDATE users SET rating=?,ratingFrom='own' WHERE id=?",
         ).run(b.rating, id);
+      } else if (route === "feel") {
+        check([1, 2, 3].includes(b.feel), "Resposta inválida");
+        const saved = await sql(
+          "UPDATE logs SET feel=? WHERE id=? AND rowid=?",
+        ).run(b.feel, id, Number(b.n));
+        check(saved.changes, "Treino não encontrado");
       } else if (route === "review") {
         const saved = await sql(
           "UPDATE logs SET reviewOn=? WHERE id=? AND rowid=?",

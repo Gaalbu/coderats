@@ -37,6 +37,8 @@ const columns = {
     // Full for a confirmed solution, half for a photo. Older ones keep it all.
     xp: "INTEGER NOT NULL DEFAULT 10",
     method: "TEXT",
+    // Answer to "Como foi?": 1 easy, 2 right, 3 hard.
+    feel: "INTEGER",
     reviewOn: "TEXT",
     recordedOn: "TEXT",
     submittedAt: "INTEGER",

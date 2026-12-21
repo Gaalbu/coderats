@@ -82,7 +82,11 @@ export function recommend(pool, rating, mode, last) {
 }
 // Reserve all surviving choices before filling holes. At the rating floor
 // warm-up and practice often have the same nearest problem.
-export function dailyProblems(pool, rating, saved = [], site = "Todos") {
+// Codeforces is the largest and has official levels, so it comes twice.
+const rotation = ["Codeforces", "AtCoder", "CSES", "Codeforces", "beecrowd"];
+// "turn" is the number of the day and rotates the sites among the three tabs.
+// Without it, the nearest problem wins, wherever it comes from.
+export function dailyProblems(pool, rating, saved = [], site = "Todos", turn) {
   // No problem is below 800, and the challenge still has to be harder.
   rating = Math.max(800, rating);
   const used = new Set();
@@ -96,8 +100,17 @@ export function dailyProblems(pool, rating, saved = [], site = "Todos") {
   for (const i of [1, 0, 2]) {
     if (slots[i]) continue;
     const free = pool.filter((q) => !used.has(q.url));
+    const goal = Math.max(800, rating + [-200, 0, 200][i]);
     const preferred =
-      site === "Todos" ? free : free.filter((q) => q.s === site);
+      site !== "Todos"
+        ? free.filter((q) => q.s === site)
+        : turn === undefined
+          ? free
+          : free.filter(
+              (q) =>
+                q.s === rotation[(turn * 3 + i) % rotation.length] &&
+                Math.abs(q.r - goal) <= 100,
+            );
     const q = recommend(preferred.length ? preferred : free, rating, i);
     if (q) {
       slots[i] = q;

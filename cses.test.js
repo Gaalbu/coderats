@@ -484,4 +484,16 @@ test("no app, o AC é achado pelo problema e a conta que falta é oferecida", as
   await until(() => $(".week"));
   const [log] = (await ana("me")).data.logs;
   assert.deepEqual([log.title, log.source, log.verifiedBy, log.xp], ["AtCoder DP C", "AtCoder", "ana_at", 10]);
+  // A problem without a level has nothing to compare, so nobody is asked.
+  assert.equal($(".feel"), null);
+  await ana("log", { title: "cses 1068", photo: await picture() });
+  $('nav [data-do="2"]').click();
+  await new Promise((r) => setTimeout(r, 300));
+  $('nav [data-do="0"]').click();
+  assert.match($(".feel").textContent, /Como foi\?/);
+  $('.feel [data-v="3"]').click();
+  await until(() => !$(".feel"));
+  assert.equal((await ana("me")).data.logs[0].feel, 3);
+  assert.equal((await ana("feel", { n: 9999, feel: 1 })).status, 400);
+  assert.equal((await ana("feel", { n: 1, feel: 4 })).status, 400);
 });

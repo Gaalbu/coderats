@@ -851,6 +851,90 @@ dialog .danger {
   font-family: "Source Serif 4", Georgia, serif;
 }
 
+/* A discreet "?" opens the explanation on the spot */
+.why {
+  flex: none;
+  width: 36px;
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--soft) !important;
+}
+.why::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--edge);
+  border-radius: 50%;
+}
+.why[aria-expanded="true"] {
+  color: var(--accent) !important;
+}
+.why[aria-expanded="true"]::before {
+  border-color: var(--accent);
+}
+dialog .heading:has(.why) h2 {
+  flex: 1;
+}
+.fieldHead .why {
+  margin: -8px auto -8px 0;
+}
+.hint .why {
+  display: inline-grid;
+  place-items: center;
+  margin: -10px 0;
+  vertical-align: middle;
+}
+.answer {
+  margin: 8px 0 14px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: var(--soft);
+  background: var(--tint);
+  border-radius: 12px;
+  animation: arrive 0.2s ease-out;
+}
+.answer p {
+  margin: 0;
+}
+.answer p + p {
+  margin-top: 8px;
+}
+
+/* How the last problem felt */
+.feel {
+  width: 100%;
+  margin: 14px 0;
+  text-align: center;
+}
+.feel div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.feel button {
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1.5px solid var(--edge);
+  border-radius: 12px;
+}
+.feel button:disabled {
+  opacity: 0.5;
+}
+.trainingLevel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.trainingLevel b {
+  font: 700 19px/1.2 var(--display);
+  color: var(--accent);
+}
+
 /* Reminder times */
 .times {
   display: grid;

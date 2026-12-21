@@ -7,7 +7,8 @@ import { migrate } from "./schema.js";
 import { createApp } from "./app.js";
 import { operations } from "./operations.js";
 import { guard, limits, network } from "./guard.js";
-import { gain } from "./rating.js";
+import { gain, training } from "./rating.js";
+import { dailyProblems } from "./training.js";
 import { systemPage } from "./dashboard.js";
 
 async function start(t, port) {
@@ -46,10 +47,53 @@ test("rating sobe mais com problemas difíceis e não sobe com fáceis demais", 
   assert.equal(gain(1500, null), 0);
   assert.ok(gain(1200, 1200, 2) < gain(1200, 1200, 1));
   assert.equal(gain(1200, 1200, 0, 99), 6);
+  assert.equal(gain(1200, 1200, 0, 0, 0.5), 6);
   // Repeating the same level slows down and stops by itself.
   let rating = 800;
   for (let i = 0; i < 500; i++) rating += gain(rating, 1200);
   assert.ok(rating > 1400 && rating < 1410, rating);
+});
+test("nível de treino sobe e desce, e prova melhor pesa mais", () => {
+  let n = 0;
+  const log = (level, more) => ({ n: ++n, level, credited: 1, source: "Codeforces", verifiedBy: "a", ...more });
+  assert.equal(training(350, []), 800);
+  assert.equal(training(1000, [log(1000)]), 1000);
+  const up = training(1000, [log(1300), log(1300)]);
+  assert.ok(up > 1100 && up < 1300, up);
+  assert.ok(training(1000, [log(1300, { verifiedBy: null }), log(1300, { verifiedBy: null })]) < up);
+  assert.ok(training(1000, [log(1300, { source: "beecrowd" }), log(1300, { source: "beecrowd" })]) < up);
+  // An easy problem alone says nothing. The answer does.
+  assert.equal(training(1200, [log(900), log(900)]), 1200);
+  assert.ok(training(1200, [log(1200, { feel: 3 })]) < 1200);
+  assert.ok(training(1200, [log(1200, { feel: 1 })]) > 1200);
+  assert.ok(training(1200, [log(1200, { method: "Com editorial" })]) < 1200);
+  assert.equal(training(1200, [log(3000, { method: "Com editorial" })]), 1200);
+  assert.equal(training(1200, [log(1500, { credited: 0 }), log(null)]), 1200);
+  // Never far from the rating, however many there are.
+  const many = (level, feel) => Array.from({ length: 30 }, () => log(level, { feel }));
+  assert.equal(training(1200, many(3000)), 1600);
+  assert.equal(training(1200, many(800, 3)), 900);
+});
+test("os sites se revezam no desafio, sempre perto do nível", () => {
+  const sites = ["Codeforces", "AtCoder", "CSES", "beecrowd"];
+  const pool = sites.flatMap((s) =>
+    Array.from({ length: 40 }, (_, i) => ({ s, r: 800 + (i % 8) * 100, url: s + i, title: s + i })),
+  );
+  const seen = new Set();
+  for (let day = 0; day < 5; day++) {
+    const trio = dailyProblems(pool, 1000, [], "Todos", day);
+    trio.forEach((q, i) => {
+      seen.add(q.s);
+      assert.equal(q.r, [800, 1000, 1200][i]);
+    });
+    assert.equal(new Set(trio.map((q) => q.url)).size, 3);
+    assert.deepEqual(dailyProblems(pool, 1000, trio.map((q) => q.url), "Todos", day), trio);
+  }
+  assert.equal(seen.size, 4);
+  // A site with nothing near gives its turn away.
+  const far = pool.map((q) => (q.s === "Codeforces" ? q : { ...q, r: 2400 }));
+  for (let day = 0; day < 5; day++)
+    assert.ok(dailyProblems(far, 1000, [], "Todos", day).every((q) => q.s === "Codeforces"));
 });
 test("rede IPv6 conta como uma casa só", () => {
   assert.equal(network("::ffff:10.0.0.1"), "10.0.0.1");
@@ -197,7 +241,7 @@ test("rating segue o Codeforces ou anda com os acertos", async (t) => {
   assert.deepEqual([user.rating, user.ratingFrom], [1400, "own"]);
   await stale();
   assert.equal((await me()).rating, 1400);
-  assert.equal((await solve("20C")).rating, 1400 + gain(1400, 1900));
+  assert.equal((await solve("20C")).rating, 1400 + gain(1400, 1900, 0, 0, 0.5));
   const now = (await me()).rating;
   assert.equal((await solve("4A")).rating, now);
   // Nobody is rated before the first contest.

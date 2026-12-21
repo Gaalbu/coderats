@@ -140,13 +140,13 @@ export const shortcut = (s, guess) =>
     ? `<button class="nextContest" data-do="trail">${icon("chart-no-axes-column")}<span><b>Trilha</b><em>${esc(s.name)} ${s.level} · ${s.count} de ${STEPS}</em>${guess ? "<em>Dá pra ajustar seu rating</em>" : ""}</span>${icon("chevron-right")}</button>`
     : "";
 export const better = (level, rating) =>
-  `<section class="guess"><p>Pelo que você já resolveu, seu rating deve andar por volta de <b>${level}</b>. Aqui ele tá em ${rating}</p><button class="primary" data-do="useGuess" data-level="${level}">Usar ${level}</button></section>`;
-export function trailPage(steps, next, guess, linked) {
+  `<section class="guess"><p>Seu rating parece <b>${level}</b>, e aqui tá ${rating}</p><button class="primary" data-do="useGuess" data-level="${level}">Usar ${level}</button></section>`;
+export function trailPage(steps, next, guess, level) {
   if (!steps.length)
     return "<p>O Codeforces não respondeu, tente de novo daqui a pouco</p>";
   const row = (s) =>
     `<button class="line pick" data-do="climb" data-name="${esc(s.name)}">${balloon(family(s.name))}<span>${esc(s.name)}<em>${s.total} ${s.total === 1 ? "resolvido" : "resolvidos"}</em></span>${progress(s)}<b>${s.level}</b></button>`;
-  return `<div id="trail"><p class="hint">Resolva ${STEPS} de um nível pra subir 100. Toque no assunto e ele vira seu desafio${linked ? "" : "<br>Com seu Codeforces no perfil, o que você já fez lá também conta"}</p>${guess}
+  return `<div id="trail"><p class="trainingLevel">Seu nível de treino <b>${level}</b></p>${guess}
  <h3>Próximo passo</h3>${row(next)}
  ${groups.map(([group]) => `<h3>${group}</h3>${steps.filter((s) => s.group === group).map(row).join("")}`).join("")}</div>`;
 }

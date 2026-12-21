@@ -83,8 +83,7 @@ export function agenda(list, data, native, late) {
     })
     .join("");
   if (!rows) return "<p>Nenhum contest marcado por enquanto</p>";
-  return `<p class="hint">${native ? "Toque em Lembrar e o Pingo te avisa antes" : "Toque em Lembrar e salve na agenda do celular"}</p>
- <div class="switch leads" role="group" aria-label="Avisar quanto tempo antes">${leads.map(([m, label]) => `<button data-do="contestLead" data-m="${m}" aria-pressed="${m === data.lead}" class="${m === data.lead ? "active" : ""}">${label}</button>`).join("")}</div>${rows}${late && data.list.length ? '<button class="center" data-do="alarmExact">Chegar na hora exata</button>' : ""}`;
+  return `<div class="switch leads" role="group" aria-label="Avisar quanto tempo antes">${leads.map(([m, label]) => `<button data-do="contestLead" data-m="${m}" aria-pressed="${m === data.lead}" class="${m === data.lead ? "active" : ""}">${label}</button>`).join("")}</div>${rows}${late && data.list.length ? '<button class="center" data-do="alarmExact">Chegar na hora exata</button>' : ""}`;
 }
 // Ids start far from the ones of the daily reminder.
 export function planContests(list, now = Date.now(), exact = false) {
