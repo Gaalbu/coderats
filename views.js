@@ -29,15 +29,22 @@ export function avatar(a) {
   return `<span class="avatar">${portrait}${a.avatar ? `<img alt="" referrerpolicy="no-referrer" src="${esc(a.avatar)}">` : ""}</span>`;
 }
 export const xp = (n) => n.toLocaleString("pt-BR") + " XP";
-const fire = (n) =>
-  `<span class="fire">${icon("flame")}${n} ${n === 1 ? "dia" : "dias"}</span>`;
+const moods = {
+  lit: "",
+  ice: "sequência congelada",
+  out: "falta o de hoje",
+};
+export const burning = (mood = "lit") =>
+  `<i class="flame ${mood}" ${moods[mood] ? `role="img" aria-label="${moods[mood]}" title="${moods[mood]}"` : ""}>${icon("flame")}${mood === "ice" ? icon("snowflake") : ""}</i>`;
+const fire = (a) =>
+  `<span class="fire ${a.flame || "lit"}">${burning(a.flame)}${a.streak} ${a.streak === 1 ? "dia" : "dias"}</span>`;
 export const badge = (a) =>
   a.badge
     ? `<img class="badge" src="/api/badge/${a.teamId}" alt="">`
     : `<span class="art badge">${icon("users")}</span>`;
 export function person(a, rank = "") {
   const sub = a.team || "@" + a.login;
-  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}" data-search="${esc("@" + a.login + " " + a.name + " " + (a.team || ""))}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>${esc(sub)}</em></span><b class="points">${xp(a.xp)}${fire(a.streak)}</b></button>`;
+  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}" data-search="${esc("@" + a.login + " " + a.name + " " + (a.team || ""))}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>${esc(sub)}</em></span><b class="points">${xp(a.xp)}${fire(a)}</b></button>`;
 }
 function groupsOf(people) {
   const groups = new Map();
@@ -117,7 +124,7 @@ const slots = (members, invite) =>
     .map((i) => {
       const a = members[i];
       return a
-        ? `<button data-do="person" data-login="${a.login}">${avatar(a)}<span>${a.me ? "Você" : esc(a.name)}${a.captain && members.length > 1 ? ` ${icon("crown")}` : ""}</span>${fire(a.streak)}</button>`
+        ? `<button data-do="person" data-login="${a.login}">${avatar(a)}<span>${a.me ? "Você" : esc(a.name)}${a.captain && members.length > 1 ? ` ${icon("crown")}` : ""}</span>${fire(a)}</button>`
         : `<button data-do="${invite}" aria-label="Chamar colega"><span class="free">${icon("plus")}</span></button>`;
     })
     .join("")}</div>`;
@@ -147,7 +154,7 @@ export function identity(a, editable) {
   return `<section class="who">${editable ? `<button class="editPic" aria-label="Trocar foto" data-do="editProfile">${avatar(a)}${icon("camera")}</button>` : avatar(a)}<div><h2>${esc(a.name)}</h2><em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${a.titleBadge ? `<em class="badgeText">${esc(a.titleBadge)}</em>` : ""}
  ${a.handle ? `<a class="cf" href="${cfUrl(a)}" target="_blank" rel="noopener noreferrer">CF · ${esc(a.handle)} ${icon("arrow-up-right")}</a>` : ""}
  ${a.atHandle ? `<a class="cf" href="https://atcoder.jp/users/${encodeURIComponent(a.atHandle)}" target="_blank" rel="noopener noreferrer">AtCoder · ${esc(a.atHandle)} ${icon("arrow-up-right")}</a>` : ""}</div></section>
- <section class="stats compactStats"><div><b>${icon("flame")}${a.streak}</b>${a.streak === 1 ? "Dia seguido" : "Dias seguidos"}</div><div><b>${a.xp}</b>XP</div><div><b>${a.rating}</b>Rating</div></section>
+ <section class="stats compactStats"><div><b>${burning(a.flame)}${a.streak}</b>${a.streak === 1 ? "Dia seguido" : "Dias seguidos"}</div><div><b>${a.xp}</b>XP</div><div><b>${a.rating}</b>Rating</div></section>
  ${top ? `<details class="topics"><summary><span>${balloon(family(top[0]))}${esc(top[0])}</span><em>${top[1]} de ${a.all}</em></summary>${a.categories.map(([k, n]) => `<div class="topic"><span>${balloon(family(k))}${esc(k)}</span><b>${n}</b></div>`).join("")}</details>` : ""}`;
 }
 export function publicProfile(a) {
@@ -176,9 +183,10 @@ export const options = (selected) =>
 export function proofForm(q) {
   return `<form id="log">
  <div class="fieldHead"><label for="problem">Problema</label><button type="button" data-do="recent">Aceites recentes ${icon("chevron-right")}</button></div>
- <input name="title" id="problem" maxlength="220" required placeholder="Nome, código ou link" value="${esc(q?.title || "")}" autocomplete="off">
+ <input name="title" id="problem" maxlength="220" required placeholder="Link do AC, nome ou código" value="${esc(q?.title || "")}" autocomplete="off">
  <button type="button" id="taken" class="external" data-do="resumeOpened" hidden></button>
  <div id="matches"></div><div id="found" hidden></div>
+ <div id="beeBox" hidden><button type="button" data-do="importBee">Importar do beecrowd</button><div id="beeDetails"></div></div>
  <select name="category" aria-label="Categoria" required hidden><option value="">Categoria</option>${options()}</select>
  <p id="evidence" class="hint" role="status"></p>
  <div class="captures"><label class="upload"><input id="camera" type="file" accept="image/*" capture="environment"><span>${icon("camera")} Foto</span></label><label class="upload gallery"><input id="file" type="file" accept="image/*" aria-label="Galeria"><span>${icon("image-plus")}</span></label></div>

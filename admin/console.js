@@ -4,10 +4,11 @@ import "@fontsource/instrument-sans/latin-700.css";
 import "@fontsource/martian-mono/latin-700.css";
 import "../extra.css";
 import "./console.css";
-import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck, ShieldAlert, TriangleAlert, CircleCheck, ListPlus} from "lucide";
+import {createIcons,LayoutDashboard, Users,ChartNoAxesCombined, CodeXml, Inbox, History, MonitorSmartphone, HardDrive, CircleAlert, LogOut, RefreshCw, ShieldCheck, ShieldAlert, TriangleAlert, CircleCheck, ListPlus, Flame, Snowflake, Info, Lightbulb, OctagonAlert, TrendingUp, TrendingDown, ChevronRight} from "lucide";
 import {dashboard, inbox, questionsPage, systemPage,chart, problemTable} from "../dashboard.js";
 import {esc} from "../views.js";
 import {logo,rat} from "../art.js";
+import {beePage,reviewBee} from "./bee.js";
 
 const pages={
   home:["Visão geral","layout-dashboard"],
@@ -16,13 +17,15 @@ const pages={
   accounts:["Contas","users"],
   inbox:["Mensagens","inbox"],
   questions:["Questões","list-plus"],
+  beeReviews:["ACs do beecrowd","circle-check"],
   errors:["Erros","circle-alert"],
   sessions:["Sessões","monitor-smartphone"],
   logins:["Falhas de login","shield-alert"],
   audit:["Histórico","history"],
   system:["Servidor","hard-drive"]
 };
-const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck,ShieldAlert,TriangleAlert,CircleCheck,ListPlus}});
+const groups={"Acompanhar":["home","training","retention","accounts"],"Cuidar":["inbox","questions","beeReviews","errors"],"Segurança":["sessions","logins","audit","system"]};
+const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck,ShieldAlert,TriangleAlert,CircleCheck,ListPlus,Flame,Snowflake,Info,Lightbulb,OctagonAlert,TrendingUp,TrendingDown,ChevronRight}});
 const $=s=>document.querySelector(s), root=$("#root");
 const brand='<div class="brand">'+logo+'ACaí</div>';
 let session, page, tab="new", report, ops, days, login, revision=0, timeout, note;
@@ -61,7 +64,7 @@ async function api(route,data) {
 function shell(){
   page="home";tab="new";days=30;login="";
   root.innerHTML=`<aside>${brand}<small><i data-lucide="shield-check"></i> Painel privado</small><nav>
-  ${Object.entries(pages).map(([id,[label,icon]])=>`<button data-do="goto" data-id="${id}"><i data-lucide="${icon}"></i>${label}${id==="inbox"?'<b id="pending"></b>':id==="questions"?'<b id="waiting"></b>':""}</button>`).join("")}
+  ${Object.entries(groups).map(([name,ids])=>`<h2>${name}</h2>`+ids.map(id=>[id,pages[id]]).map(([id,[label,icon]])=>`<button data-do="goto" data-id="${id}"><i data-lucide="${icon}"></i>${label}${id==="inbox"?'<b id="pending"></b>':id==="questions"?'<b id="waiting"></b>':id==="beeReviews"?'<b id="beeWaiting"></b>':""}</button>`).join("")).join("")}
   </nav><button data-do="logout"><i data-lucide="log-out"></i>Sair · @${esc(session.login)}</button></aside>
   <main class="workspace"><header><h1></h1><span id="health" role="status"></span><button data-do="refresh" aria-label="Atualizar" title="Atualizar"><i data-lucide="refresh-cw"></i></button></header>
   <div id="alerts" role="alert"></div><div id="content"></div></main>`;
@@ -69,6 +72,7 @@ function shell(){
 }
 function health(s){
   $("#waiting").textContent=s.waiting||"";
+  $("#beeWaiting").textContent=s.beeWaiting||"";
   const badge=$("#pending");
   badge.textContent=s.pending||"";
   badge.className=s.reports?"urgent":"";
@@ -87,16 +91,16 @@ async function refresh(){
   content.setAttribute("aria-busy","true");
   try{
     const query=new URLSearchParams({days,login:view==="inbox"?"":login});
-    const system=["sessions","logins","audit","system"].includes(view),extra=view==="questions";
+    const system=["sessions","logins","audit","system"].includes(view),extra=["questions","beeReviews"].includes(view);
     const [next,details]=await Promise.all([
-      extra?api("questions"):system?null:api("admin?"+query),
+      extra?api(view):system?null:api("admin?"+query),
       api(system||view==="accounts"?"operations":"status")
     ]);
     if(ticket!==revision)return;
     if(!extra)report=next;
     ops=details;
     health(ops);
-    content.innerHTML=extra?questionsPage(next):system?systemPage(view,ops):dashboard(report,view,ops,tab);
+    content.innerHTML=view==="beeReviews"?beePage(next):extra?questionsPage(next):system?systemPage(view,ops):dashboard(report,view,ops,tab);
     icons();
   }catch(e){
     if(ticket===revision)content.textContent="Não foi possível atualizar. Tente novamente.";
@@ -152,6 +156,7 @@ async function perform(button) {
     return;
   }
   if(action==="refresh")return refresh();
+  if(["beePhoto","approveBee","declineBee"].includes(action))return reviewBee(button,api,ask,refresh);
   if(action==="goto"){login="";tab="new";return navigate(id)}
   if(action==="folder"){
     tab=id;
@@ -165,11 +170,11 @@ async function perform(button) {
     return navigate(action==="account"?"accounts":"home");
   }
   if(action==="metric"){
-    for(const item of document.querySelectorAll(".kpis button"))item.classList.toggle("picked",item===button);
+    for(const item of document.querySelectorAll(".kpis button")){item.classList.toggle("picked",item===button);item.setAttribute("aria-pressed",item===button)}
     $("#plot").innerHTML=chart(report,+i);
     return;
   }
-  if(action==="bar"){$("#point").textContent=button.title;return}
+  if(action==="bar"){$("#point").textContent=button.dataset.tip;return}
   const actions={
     suspend:[(flag==="0"?"Suspender e desconectar":"Reativar")+" @"+target+"?",{login:target,suspended:flag==="0"}],
     revoke:["Encerrar esta sessão de @"+target+"?",{sid,panel:panel==="true"}],
@@ -192,6 +197,22 @@ document.addEventListener("click",async e=>{
   try{await perform(b)}catch(err){notify(err instanceof TypeError?"Sem conexão com o painel":err.message)}
   finally{b.disabled=false}
 });
+// One bubble for every chart. Keyboard focus shows it too.
+const tip=document.createElement("div");
+tip.className="pointer";
+tip.hidden=true;
+document.body.append(tip);
+function hint(e){
+  const mark=e.target.closest?.("[data-tip]");
+  tip.hidden=!mark;
+  if(!mark)return;
+  tip.textContent=mark.dataset.tip;
+  const at=mark.getBoundingClientRect(),wide=tip.offsetWidth;
+  tip.style.left=Math.max(8,Math.min(innerWidth-wide-8,at.left+at.width/2-wide/2))+"px";
+  tip.style.top=(at.top-tip.offsetHeight-8<8?at.bottom+8:at.top-tip.offsetHeight-8)+"px";
+}
+for(const kind of ["pointerover","focusin"])document.addEventListener(kind,hint);
+document.addEventListener("scroll",()=>tip.hidden=true,true);
 document.addEventListener("change",e=>{
   const t=e.target;
   if(t.id==="problemOrder")$("#problemRows").innerHTML=problemTable(report,t.selectedIndex===1);

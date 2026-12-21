@@ -3,6 +3,7 @@ import { balloon } from "./art.js";
 import { cses } from "./catalog.js";
 import { family } from "./classify.js";
 import { ours } from "./problems.js";
+import { beeProblemId } from "./beecrowd.js";
 import { options } from "./views.js";
 const sites = ["Todos", "Codeforces", "AtCoder", "beecrowd", "CSES", ours];
 const step = 20;
@@ -22,6 +23,8 @@ export const fresh = () => ({
 // Closest to the target first. Problems of the same level take turns between
 // the sites, so no site hides the others.
 export function matching(items, { site, level, tag, text }, target) {
+  const bee = !/^\s*\d+\s*$/.test(text) && beeProblemId(text);
+  if (bee) text = "beecrowd " + bee;
   const words = plain(text).split(/\s+/).filter(Boolean);
   const turns = new Map();
   return items

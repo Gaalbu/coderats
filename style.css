@@ -4,8 +4,7 @@
 :root {
   color: var(--ink);
   font:
-    15px "Instrument Sans",
-    sans-serif;
+    15px var(--text);
   background: var(--page);
 }
 body {
@@ -531,7 +530,7 @@ em {
 }
 select {
   width: 100%;
-  font: 400 16px "Instrument Sans";
+  font: 400 16px var(--text);
   color: inherit;
   background: var(--surface);
   border-radius: 12px;

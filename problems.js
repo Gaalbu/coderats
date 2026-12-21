@@ -16,17 +16,12 @@ const extra = [
   ["AtCoder", "Frog 1", 1200, "dp", "a", "Programação dinâmica"],
   ["AtCoder", "Knapsack 1", 1400, "dp", "d", "Programação dinâmica"],
   ["AtCoder", "LCS", 1600, "dp", "f", "Programação dinâmica"],
-  ["beecrowd", "Extremamente Básico", 800, 1001, "", "Matemática"],
-  ["beecrowd", "Área do Círculo", 800, 1002, "", "Matemática"],
-  ["beecrowd", "DDD", 900, 1050, "", "Seleção"],
-  ["beecrowd", "Criptografia", 1100, 1024, "", "Strings"],
-  ["beecrowd", "Diamantes e Areia", 1200, 1069, "", "Pilha"],
-  ["beecrowd", "Camisetas", 1300, 1258, "", "Ordenação"],
 ];
 // Questions the administrator approved, as if they were another site.
 export const ours = "ACaí";
 export function choices(user, site, remote = [], added = []) {
   const done = new Set(user.logs.map((l) => l.title.toLowerCase()));
+  const beeDone = new Set(user.logs.filter((l) => l.source === "beecrowd").map((l) => l.url));
   const past = user.past || new Set();
   const seen = new Set();
   const official = new Map(remote.map((row) => [row[2] + row[3], row[5]]));
@@ -56,6 +51,7 @@ export function choices(user, site, remote = [], added = []) {
           : s === "CSES"
             ? "https://cses.fi/problemset/task/" + c
             : "https://atcoder.jp/contests/" + c + "/tasks/" + c + "_" + i;
+    if (s === "beecrowd" && beeDone.has(url)) continue;
     items.push({
       s,
       name,

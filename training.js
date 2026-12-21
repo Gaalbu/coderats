@@ -2,24 +2,70 @@
 // Anyone can send a photo, so only a confirmed solution is worth everything.
 export const XP = 10;
 export const PHOTO_XP = 5;
-// Nobody checks the photo, so sending many of them does not pay off.
-export const PHOTO_LIMIT = 3;
+// A confirmed solution well above the rating.
+export const HARD_XP = 13;
+// The first solutions of the day are worth everything. After them each one is
+// worth less, down to 1, so sending many does not pay off.
+export const DAILY = 3;
+export const EXTRA_XP = [5, 4, 3, 2, 1];
+export const isHard = (level, rating) => level >= Math.max(800, rating) + 100;
+// "before" is how many solutions the day already had.
+export const worth = (before, confirmed, hard) =>
+  before >= DAILY
+    ? EXTRA_XP[Math.min(before - DAILY, EXTRA_XP.length - 1)]
+    : !confirmed
+      ? PHOTO_XP
+      : hard
+        ? HARD_XP
+        : XP;
 export const methods = [
   "Resolvi sozinho",
   "Com uma dica",
   "Com editorial",
   "Quero revisar",
 ];
-export function titles(a) {
-  const list = [];
-  const n = (category) => a.categories.find(([k]) => k === category)?.[1] || 0;
-  if (a.all >= 1) list.push("Primeiro passo");
-  if (a.daysActive >= 30) list.push("Maratonista");
-  if (a.all >= 100) list.push("Centenário");
-  if (n("Grafos") >= 20) list.push("Explorador de Grafos");
-  if (n("Strings") >= 30) list.push("Mestre das Strings");
-  if (n("Programação dinâmica") >= 25) list.push("Especialista em DP");
-  return list;
+const on = (category) => (a) =>
+  a.categories.find(([k]) => k === category)?.[1] || 0;
+const field = (name) => (a) => a[name] || 0;
+// Name, goal, what it counts and how to read it from a person.
+export const achievements = [
+  ["Primeiro passo", 1, "solução", field("all")],
+  ["Colecionador de Balões", 25, "soluções", field("all")],
+  ["Centenário", 100, "soluções", field("all")],
+  ["Esquentou", 7, "dias seguidos", field("best")],
+  ["Imparável", 30, "dias seguidos", field("best")],
+  ["Fogo Eterno", 100, "dias seguidos", field("best")],
+  ["Maratonista", 30, "dias ativos", field("daysActive")],
+  ["Só Mais Uma", 5, "soluções no mesmo dia", field("busiest")],
+  ["AC na Veia", 20, "ACs confirmados", field("confirmed")],
+  ["Casca Grossa", 1600, "de rating em um problema", field("hardest")],
+  ["Lenda", 2000, "de rating em um problema", field("hardest")],
+  ["Poliglota", 4, "sites diferentes", field("sites")],
+  ["Eclético", 10, "assuntos diferentes", (a) => a.categories.length],
+  ["Explorador de Grafos", 20, "de grafos", on("Grafos")],
+  ["Domador de Árvores", 15, "de árvores", on("Árvores")],
+  ["Mestre das Strings", 30, "de strings", on("Strings")],
+  ["Especialista em DP", 25, "de programação dinâmica", on("Programação dinâmica")],
+  ["Rato de Matemática", 25, "de matemática", on("Matemática")],
+  ["Guloso Assumido", 20, "de guloso", on("Guloso")],
+  ["Geômetra", 10, "de geometria", on("Geometria")],
+];
+export const titles = (a) =>
+  achievements.filter(([, goal, , read]) => read(a) >= goal).map(([name]) => name);
+// What the achievements need besides the public numbers.
+export function feats(logs, best) {
+  const valid = logs.filter((l) => l.credited),
+    perDay = new Map();
+  for (const l of valid) perDay.set(l.date, (perDay.get(l.date) || 0) + 1);
+  return {
+    best,
+    busiest: Math.max(0, ...perDay.values()),
+    confirmed: valid.filter((l) => l.verifiedBy || ["approved", "auto"].includes(l.beeReview)).length,
+    hardest: Math.max(0, ...valid.map((l) => l.level || 0)),
+    sites: new Set(
+      valid.map((l) => l.source).filter((s) => s && s !== "Manual"),
+    ).size,
+  };
 }
 export function recommend(pool, rating, mode, last) {
   const target = rating + [-200, 0, 200][mode];
@@ -37,6 +83,8 @@ export function recommend(pool, rating, mode, last) {
 // Reserve all surviving choices before filling holes. At the rating floor
 // warm-up and practice often have the same nearest problem.
 export function dailyProblems(pool, rating, saved = [], site = "Todos") {
+  // No problem is below 800, and the challenge still has to be harder.
+  rating = Math.max(800, rating);
   const used = new Set();
   const slots = [0, 1, 2].map((i) => {
     const q = saved[i] && pool.find((item) => item.url === saved[i]);

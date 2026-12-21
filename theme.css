@@ -1,7 +1,18 @@
-/* Both themes share layout, type and art. Only these colors change.
-   main.js sets data-theme. */
+/* main.js sets data-font and data-theme. */
 :root {
+  --text: "Instrument Sans", sans-serif;
   --display: "Martian Mono", ui-monospace, monospace;
+  --tight: -0.04em;
+}
+:root[data-font="serif"] {
+  --text: "Source Serif 4", Georgia, serif;
+  --display: var(--text);
+  --tight: -0.015em;
+}
+/* Themes share layout and art. Only these colors change. The i is the sample
+   shown in the settings. */
+:root,
+i[data-theme="light"] {
   --page: #edf2fa;
   --surface: #fff;
   --tint: #edf4ff;
@@ -19,6 +30,9 @@
   --flame: #a9460d;
   --flame-fill: #ffab45;
   --flame-bg: #fff1df;
+  --ice: #0b6a8f;
+  --ice-fill: #a9e4fa;
+  --ice-bg: #e0f5fd;
   --danger: #953a14;
   --chart: #3977e0;
   --veil: #061d47a6;
@@ -30,7 +44,8 @@
   --balloon-string: #0c2554;
   color-scheme: light;
 }
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+i[data-theme="dark"] {
   --page: #1a1226;
   --surface: #241a33;
   --tint: #352747;
@@ -48,6 +63,9 @@
   --flame: #ffbd6e;
   --flame-fill: #ff8a3c;
   --flame-bg: #43291f;
+  --ice: #8fdcff;
+  --ice-fill: #2f7fa8;
+  --ice-bg: #17324a;
   --danger: #ff9d85;
   --chart: #ffc93c;
   --veil: #0a0612c7;
@@ -57,6 +75,105 @@
   --rat-floor: #3d2f50;
   --balloon-line: #0f0a18;
   --balloon-string: #a48fc4;
+  color-scheme: dark;
+}
+:root[data-theme="papel"],
+i[data-theme="papel"] {
+  --page: #f5f0e6;
+  --surface: #fffdf8;
+  --tint: #f4eada;
+  --sky: #e6c8ad;
+  --sky-bg: #f1e3cf;
+  --den: #e4cfb3;
+  --ink: #2f2a24;
+  --soft: #685d51;
+  --accent: #a34426;
+  --fill: #b04e2f;
+  --on-fill: #fff;
+  --fill-edge: #7a3119;
+  --border: #e9dfce;
+  --edge: #d2c1a7;
+  --flame: #9b450b;
+  --flame-fill: #f5a03d;
+  --flame-bg: #fdebd3;
+  --ice: #1c6276;
+  --ice-fill: #b3dfe6;
+  --ice-bg: #e2f1f1;
+  --danger: #96301f;
+  --chart: #c96b45;
+  --veil: #2a1d10a6;
+  --rat: #3b2a1f;
+  --rat-2: #c2603d;
+  --rat-3: #f0cdb0;
+  --rat-floor: #d9c3a5;
+  --balloon-line: #3b2a1f;
+  --balloon-string: #3b2a1f;
+  color-scheme: light;
+}
+:root[data-theme="goiabada"],
+i[data-theme="goiabada"] {
+  --page: #fcf0f2;
+  --surface: #fff;
+  --tint: #fde8ed;
+  --sky: #f6b5c7;
+  --sky-bg: #fbdae2;
+  --den: #f3c0ce;
+  --ink: #4a1028;
+  --soft: #7b4e5f;
+  --accent: #b3214f;
+  --fill: #c02757;
+  --on-fill: #fff;
+  --fill-edge: #7d1237;
+  --border: #f5dbe2;
+  --edge: #e4b0bf;
+  --flame: #a0440c;
+  --flame-fill: #ffab45;
+  --flame-bg: #fff0de;
+  --ice: #0b6485;
+  --ice-fill: #b0e3f5;
+  --ice-bg: #e2f4fb;
+  --danger: #8c3410;
+  --chart: #dd4f7d;
+  --veil: #3d0a20a6;
+  --rat: #4a1028;
+  --rat-2: #4c9a5c;
+  --rat-3: #bfe5b8;
+  --rat-floor: #edb0c0;
+  --balloon-line: #4a1028;
+  --balloon-string: #4a1028;
+  color-scheme: light;
+}
+:root[data-theme="terminal"],
+i[data-theme="terminal"] {
+  --page: #0a120e;
+  --surface: #111c16;
+  --tint: #1b2c22;
+  --sky: #2d5540;
+  --sky-bg: #0d1812;
+  --den: #060c09;
+  --ink: #e4f7ea;
+  --soft: #92b3a0;
+  --accent: #4ade80;
+  --fill: #4ade80;
+  --on-fill: #04210f;
+  --fill-edge: #1f8a4a;
+  --border: #22372b;
+  --edge: #35563f;
+  --flame: #ffbd6e;
+  --flame-fill: #ff8a3c;
+  --flame-bg: #3a2a18;
+  --ice: #8fdcff;
+  --ice-fill: #2f7fa8;
+  --ice-bg: #14303a;
+  --danger: #ff9d85;
+  --chart: #4ade80;
+  --veil: #040906c7;
+  --rat: #060b08;
+  --rat-2: #2f9e5c;
+  --rat-3: #a9ecc2;
+  --rat-floor: #22372b;
+  --balloon-line: #060b08;
+  --balloon-string: #7fa58d;
   color-scheme: dark;
 }
 [hidden] {
@@ -70,7 +187,7 @@ dialog {
   opacity: 0.8;
 }
 textarea {
-  font: 400 16px "Instrument Sans";
+  font: 400 16px var(--text);
   color: inherit;
   background: var(--surface);
   border: 1px solid var(--edge);
@@ -85,7 +202,7 @@ h3,
 .bubble {
   font-family: var(--display);
   font-weight: 700;
-  letter-spacing: -0.04em !important;
+  letter-spacing: var(--tight) !important;
 }
 h1,
 .entry h1,
@@ -160,7 +277,7 @@ h3 {
   margin: 0 0 14px;
 }
 .scene h1 small {
-  font: 700 15px/1 "Instrument Sans";
+  font: 700 15px/1 var(--text);
   letter-spacing: 0;
   text-transform: none;
   color: var(--ink);
@@ -271,6 +388,38 @@ h3 {
 }
 #log:has(> img:not([hidden])) .upload span {
   flex-direction: row;
+}
+
+/* The photo area takes whatever height is left on the screen */
+#app:has(.entry),
+#app:has(.entry) main,
+.entry + #formSlot,
+.entry + #formSlot #log {
+  display: flex;
+  flex-direction: column;
+}
+#app:has(.entry) main,
+.entry + #formSlot,
+.entry + #formSlot #log,
+.entry + #formSlot .captures {
+  flex: 1 0 auto;
+}
+.entry + #formSlot .captures {
+  max-height: 340px;
+}
+.entry + #formSlot #log:has(> img:not([hidden])) .captures {
+  flex-grow: 0;
+}
+.entry + #formSlot #log:not(:has(> img:not([hidden]))) .upload {
+  display: grid;
+  place-items: center;
+}
+.entry + #formSlot #log:not(:has(> img:not([hidden]))) .upload svg {
+  width: 40px;
+  height: 40px;
+}
+.entry + #formSlot #log:not(:has(> img:not([hidden]))) .upload span {
+  font-size: 16px;
 }
 
 /* Trio */
@@ -649,6 +798,57 @@ dialog .danger {
   height: 15px;
   vertical-align: -2px;
   color: var(--accent);
+}
+
+/* Theme and font */
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+.themes button {
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 10px;
+  font-size: 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: 14px;
+}
+.themes .active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+.themes span {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+}
+.themes i {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  background: var(--sky-bg);
+}
+.themes i:before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fill);
+}
+.themes + .switch {
+  margin-top: 0;
+}
+.switch [data-v="sans"] {
+  font-family: "Instrument Sans", sans-serif;
+}
+.switch [data-v="serif"] {
+  font-family: "Source Serif 4", Georgia, serif;
 }
 
 /* Reminder times */

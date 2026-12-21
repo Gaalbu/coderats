@@ -4,6 +4,7 @@ import { check, token, digest, matches, deviceName, throttle } from "./accounts.
 import { guard, network } from "./guard.js";
 import { mark } from "./operations.js";
 import { questions } from "./questions.js";
+import { beeReviews } from "./bee-reviews.js";
 
 const mime={html:"text/html; charset=utf-8",js:"text/javascript",css:"text/css",woff:"font/woff",woff2:"font/woff2"};
 async function body(req) {
@@ -22,7 +23,7 @@ async function body(req) {
 }
 
 export function adminServer(db, access, ops, stats) {
-  const {sql}=db, watch=guard(db), extra=questions(db);
+  const {sql}=db, watch=guard(db), extra=questions(db), bee=beeReviews(db);
   async function login(b,device,ip){
     const now=Date.now(), who=String(b.login||"").trim().toLowerCase();
     // What was typed may be a password by mistake, so only real names are kept.
@@ -69,7 +70,7 @@ export function adminServer(db, access, ops, stats) {
         res.setHeader("Content-Type",mime[file.split(".").pop()]);
         return res.end(content);
       }
-      const action=path.slice(5), read=["admin","operations","status","questions"].includes(action);
+      const action=path.slice(5), read=["admin","operations","status","questions","beeReviews"].includes(action);
       check(req.method===(read?"GET":"POST"),"Método inválido",405);
       const b=read?null:await body(req);
       if(action==="login")return json(await login(b,device,network(req.socket.remoteAddress)));
@@ -79,8 +80,17 @@ export function adminServer(db, access, ops, stats) {
         await ops.audit("Saída do painel",session.login,"",device);
       }else if(action==="admin"){
         return json(await stats.dashboard(Number(params.get("days")||30),params.get("login")||""));
-      }else if(action==="operations"){
-        return json({...await ops.overview(session),waiting:await extra.waiting()});
+      }else if(action==="operations" || action==="status"){
+        const [info,waiting,beeWaiting]=await Promise.all([
+          action==="operations"?ops.overview(session):ops.status(),extra.waiting(),bee.waiting()
+        ]);
+        return json({...info,waiting,beeWaiting});
+      }else if(action==="beeReviews"){
+        return json(await bee.list());
+      }else if(action==="beePhoto"){
+        return json(await bee.photo(b));
+      }else if(action==="decideBee"){
+        await bee.decide(session,b);
       }else if(action==="questions"){
         return json(await extra.all());
       }else if(action==="saveQuestion"){
@@ -88,8 +98,6 @@ export function adminServer(db, access, ops, stats) {
       }else if(action==="removeQuestion"){
         await extra.remove(b.n);
         await ops.audit("Questão removida",session.login,"#"+Number(b.n));
-      }else if(action==="status"){
-        return json({...await ops.status(),waiting:await extra.waiting()});
       }else if(action==="resolve"){
         check(typeof b.done==="boolean" && Number.isSafeInteger(b.n),"Dados inválidos");
         await stats.manage({admin:true},action,b);

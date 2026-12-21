@@ -47,23 +47,135 @@
 .progressLine .spent {
   color: var(--soft);
 }
-.scene.zero small svg {
-  animation: none;
+/* The flame: lit, out while today is missing, frozen by the shield. */
+.flame {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+}
+.flame.out svg {
   fill: var(--edge);
   color: var(--soft);
 }
-.scene.risk small svg {
-  animation-duration: 0.8s;
-  color: var(--flame);
-  fill: var(--flame-fill);
+.flame.ice svg {
+  fill: var(--ice-fill);
+  color: var(--ice);
 }
-.scene.safe small svg {
+.scene .flame.lit svg {
+  animation-duration: 2.8s;
+}
+.scene .flame:not(.lit) svg {
   animation: none;
-  fill: var(--sky);
+}
+.flame.ice svg + svg {
+  position: absolute;
+  right: -30%;
+  top: -18%;
+  width: 62%;
+  height: 62%;
+  fill: none;
+  stroke-width: 3;
+}
+.fire.out {
+  background: var(--tint);
+  color: var(--soft);
+}
+.fire.ice {
+  background: var(--ice-bg);
+  color: var(--ice);
+}
+
+/* One more after the three of the day */
+.more h3 {
+  margin: 0;
+}
+.ladder {
+  display: flex;
+  gap: 6px;
+  margin: 16px 0;
+}
+.ladder b {
+  flex: 1;
+  text-align: center;
+  padding: 10px 0;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--soft);
+  font: 700 14px/1 var(--display);
+}
+.ladder .past {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.ladder .next {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+#matches > .external {
+  margin-bottom: 10px;
+}
+
+#titles + h3 {
+  margin-top: 24px;
+}
+.trophies {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.trophies > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  color: var(--soft);
+}
+.trophies .won {
+  background: var(--tint);
+  color: var(--ink);
+}
+.trophies svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.trophies .won svg {
   color: var(--accent);
 }
-.scene.done small svg {
-  animation-duration: 2.8s;
+.trophies span {
+  flex: 1;
+  min-width: 0;
+}
+.trophies em {
+  display: block;
+  font-size: 13px;
+  font-style: normal;
+}
+.trophies small {
+  letter-spacing: 0;
+  color: inherit;
+}
+.trophies progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--tint);
+}
+.trophies progress::-webkit-progress-bar {
+  background: var(--tint);
+}
+.trophies progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.trophies progress::-moz-progress-bar {
+  background: var(--accent);
 }
 .scene.risk span {
   color: var(--flame);

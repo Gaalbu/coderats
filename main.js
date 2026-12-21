@@ -1,6 +1,20 @@
 ﻿import { study, sampleWeek, shareWeek, br } from "./study.js";
-import { dailyProblems, XP, PHOTO_XP, PHOTO_LIMIT } from "./training.js";
-import { monday, day, DAWN } from "./dates.js";
+import {
+  achievements,
+  dailyProblems,
+  feats,
+  isHard,
+  worth,
+  DAILY,
+  EXTRA_XP,
+  HARD_XP,
+  PHOTO_XP,
+  XP,
+} from "./training.js";
+import { submissionOf } from "./links.js";
+import { beeProblemId, beeClipboard, beeRunLink } from "./beecrowd.js";
+import { beeActions, beeDate, beeDetails, beeForm, beeStatus, beeWhen } from "./bee-form.js";
+import { monday, day, isOpen, playerDay, DAWN } from "./dates.js";
 import "./retention.css";
 import {
   filter,
@@ -57,6 +71,9 @@ import "@fontsource/instrument-sans/latin-400.css";
 import "@fontsource/instrument-sans/latin-600.css";
 import "@fontsource/instrument-sans/latin-700.css";
 import "@fontsource/martian-mono/latin-700.css";
+import "@fontsource/source-serif-4/latin-400.css";
+import "@fontsource/source-serif-4/latin-600.css";
+import "@fontsource/source-serif-4/latin-700.css";
 import "./style.css";
 import "./minimal.css";
 import "./theme.css";
@@ -92,11 +109,14 @@ import {
   PartyPopper,
   Users,
   KeyRound,
+  Unplug,
   Download,
   MessageCircle,
+  Snowflake,
+  Lock,
 } from "lucide";
 import { rat, portrait, balloon, logo } from "./art";
-import { shift } from "./dates";
+import { flame, shift } from "./dates";
 import { choices } from "./problems";
 import {
   fresh,
@@ -139,13 +159,17 @@ const icons = () =>
       PartyPopper,
       Users,
       KeyRound,
+      Unplug,
       Download,
       MessageCircle,
+      Snowflake,
+      Lock,
     },
   });
 const icon = (n) => '<i data-lucide="' + n + '"></i>';
 import {
   auth,
+  burning,
   community,
   identity,
   cfUrl,
@@ -185,6 +209,8 @@ let u,
   picking = fresh(),
   // Picked by hand, so a late catalog does not replace it.
   chosen = false,
+  // Asked for one more after the three of the day.
+  more = false,
   pool = [],
   remote = [],
   // Questions the administrator approved.
@@ -195,22 +221,40 @@ let u,
   page = 5,
   photo = "",
   timer;
+// Name and the color of the phone's bar, the same as --surface in theme.css.
+const themes = {
+  light: ["Claro", "#ffffff"],
+  dark: ["Escuro", "#241a33"],
+  papel: ["Papel", "#fffdf8"],
+  goiabada: ["Goiabada", "#ffffff"],
+  terminal: ["Terminal", "#111c16"],
+};
+// Kept on this device only.
+function choice(key, next) {
+  try {
+    if (next) localStorage.setItem(key, next);
+    return localStorage.getItem(key) || next;
+  } catch {
+    return next;
+  }
+}
 // System theme unless the person picked one on this device.
 const night = window.matchMedia?.("(prefers-color-scheme: dark)");
 function theme(next) {
-  let pref = "system";
-  try {
-    if (next) localStorage.setItem("theme", next);
-    pref = localStorage.getItem("theme") || pref;
-  } catch {
-    pref = next || pref;
-  }
-  const dark = pref === "dark" || (pref === "system" && night?.matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  $("meta[name=theme-color]").content = dark ? "#241a33" : "#ffffff";
-  paintBars(dark);
+  const saved = choice("theme", next);
+  const pref = Object.hasOwn(themes, saved || "") ? saved : "system";
+  const name = pref === "system" ? (night?.matches ? "dark" : "light") : pref;
+  document.documentElement.dataset.theme = name;
+  $("meta[name=theme-color]").content = themes[name][1];
+  paintBars(["dark", "terminal"].includes(name));
   return pref;
 }
+function font(next) {
+  const pref = choice("font", next) === "serif" ? "serif" : "sans";
+  document.documentElement.dataset.font = pref;
+  return pref;
+}
+font();
 theme();
 night?.addEventListener?.("change", () => theme());
 // One-line tips, shown once per account on this device.
@@ -274,11 +318,13 @@ const hourNow = () =>
       timeZone: "America/Sao_Paulo",
     }),
   );
+// After midnight there is only a hurry for who still has the last day to save.
+const saving = () => hourNow() < DAWN && today === day();
 // Pingo gets more worried as the day ends without a solution.
 function mood() {
   if (days.has(today)) return "rest";
   const hour = hourNow();
-  return hour >= 20 || hour < DAWN
+  return hour >= 20 || saving()
     ? "typing hurry"
     : hour >= 17
       ? "typing think"
@@ -289,7 +335,7 @@ function mood() {
 function state() {
   if (days.has(today)) return "done";
   const hour = hourNow();
-  if (count && hour >= 20) return "risk";
+  if (count && (hour >= 20 || saving())) return "risk";
   if (u.habit.protectedDays.includes(shift(today, -1))) return "safe";
   return "pending";
 }
@@ -302,8 +348,10 @@ function scene() {
     done: returning
       ? "Voltando! " + count + " de 3 dias"
       : daily(["Tá pago por hoje!", "Accepted do dia!", "Meta batida!"]),
-    risk: "Corre! TLE às " + DAWN + "h",
-    safe: "O escudo salvou ontem!",
+    risk: saving()
+      ? "Salve o dia de ontem! TLE às " + DAWN + "h"
+      : "Corre! TLE às " + DAWN + "h",
+    safe: "Congelou ontem! Resolva hoje e acenda",
     pending: lost
       ? "Bora voltar? Meta: 3 dias"
       : count
@@ -314,8 +362,8 @@ function scene() {
           ])
         : "Bora pro primeiro?",
   }[st];
-  return `<div class="scene ${st} ${mood()} ${lost && st === "pending" ? "lost" : ""} ${!count ? "zero" : ""}" data-mood="${mood()}"><div><h1>${count}<small>${icon(st === "safe" ? "shield-check" : st === "risk" ? "clock" : "flame")}${plural(count)}</small></h1><span>${text}</span></div>${rat}</div>
- ${h.active ? `<div class="progressLine"><span>Recorde · ${h.best}</span><button data-do="shields" class="${h.balance ? "" : "spent"}">${icon("shield-check")}${h.balance ? "Escudo pronto" : "Escudo volta segunda"}</button></div>` : ""}`;
+  return `<div class="scene ${st} ${mood()} ${lost && st === "pending" ? "lost" : ""} ${!count ? "zero" : ""}" data-mood="${mood()}"><div><h1>${count}<small>${burning(flame(h, days.has(today), today))}${plural(count)}</small></h1><span>${text}</span></div>${rat}</div>
+ ${h.active ? `<div class="progressLine"><span>Recorde · ${h.best}</span><button data-do="shields" class="${h.balance ? "" : "spent"}">${icon("shield-check")}${h.balance ? h.balance + (h.balance === 1 ? " escudo" : " escudos") : "Escudos voltam segunda"}</button></div>` : ""}`;
 }
 const colorOf = (d) =>
   family(u.logs.find((l) => l.credited && l.date === d).category);
@@ -331,6 +379,16 @@ function shielded(d) {
   return u.habit.protectedDays.includes(d);
 }
 
+// A photo of the day can still become a confirmed AC.
+function canConfirm(l) {
+  if (l.source === "beecrowd") return beeActions(l, u.bee);
+  if (!l.credited || l.verifiedBy || !confirmed(l.source)) return "";
+  const earlier = u.logs.filter(
+    (o) => o.credited && o.recordedOn === l.recordedOn && o.n < l.n,
+  ).length;
+  const gain = worth(earlier, true, isHard(l.level, u.rating)) - l.xp;
+  return `<button class="external space" data-do="confirmLog" data-n="${l.n}">Confirmar AC${gain > 0 ? ` · +${gain} XP` : ""}</button>`;
+}
 const date = (d) => new Date(d + "T12:00:00Z");
 const label = (d) =>
   date(d).toLocaleDateString("pt-BR", {
@@ -456,6 +514,7 @@ function update(user) {
     month = null;
     p = null;
     chosen = false;
+    more = false;
   }
   u = user;
   today = u.today;
@@ -470,27 +529,45 @@ function update(user) {
   p = suggest(mode);
   render();
 }
+// How many solutions today already has, and what the next one is worth.
+const turn = (date = today) =>
+  u.logs.filter((l) => l.credited && l.recordedOn === date).length;
+const nextXp = (confirmed, level, date) =>
+  worth(turn(date), confirmed, isHard(level, u.rating));
+const canConfirmAC = (s) => ["Codeforces", "AtCoder", "beecrowd", "CSES"].includes(s);
+// The XP of each extra solution, with the next one marked.
+function extraCard() {
+  const at = Math.min(turn() - DAILY, EXTRA_XP.length - 1);
+  return `<section class="card more"><h3>${turn() === DAILY ? "Fechou os três do dia!" : turn() + " no dia! Tá voando"}</h3>
+ <div class="ladder" role="img" aria-label="O próximo vale ${EXTRA_XP[at]} XP">${EXTRA_XP.map((n, i) => `<b class="${i < at ? "past" : i === at ? "next" : ""}">+${n}</b>`).join("")}</div>
+ <button class="primary" data-do="more">${icon("plus")} Mais um · +${EXTRA_XP[at]} XP</button>
+ <button class="center" data-do="other">Já resolvi outro</button></section>`;
+}
 const weekNames = ["S", "T", "Q", "Q", "S", "S", "D"];
 function home() {
   if (!catalogReady && !reserved[mode]) p = suggest(mode);
   const done = days.has(today);
   const start = monday(today);
   const started = p && opened?.title === p.title;
-  return `${u.habit.active && u.habit.balance ? tip("weekShield", "Escudo de sequência! Segura um dia de folga por semana") : ""}<section class="hero">${scene()}
+  const extra = turn() >= DAILY;
+  const closed = extra && !more && !opened;
+  return `${u.habit.active && u.habit.balance ? tip("twoShields", "Agora são 2 escudos por semana! Cada um segura um dia de folga") : ""}<section class="hero">${scene()}
  <button aria-label="Abrir calendário" class="week" data-do="1">${weekNames
    .map((w, i) => {
      const d = shift(start, i);
      return `<span class="${d === today ? "now" : ""}"><b class="${shielded(d) ? "kept" : days.has(d) ? "hit" : ""}">${weekCell(d)}</b>${w}</span>`;
    })
    .join("")}</button></section>
- <div class="heading"><h2>${done ? "Saideira?" : "Desafio do dia"}</h2><button data-do="swap">${icon("shuffle")} Trocar</button></div>
- <div class="switch modes">${["Aquecimento", "Treino", "Desafio"].map((m, i) => `<button data-do="mode" data-i="${i}" class="${i === mode ? "active" : ""}">${m}</button>`).join("")}</div>
+ <div class="heading"><h2>${extra ? "Mais um?" : done ? "Saideira?" : "Desafio do dia"}</h2>${closed ? "" : `<button data-do="swap">${icon("shuffle")} Trocar</button>`}</div>
+ ${closed ? "" : `<div class="switch modes">${["Aquecimento", "Treino", "Desafio"].map((m, i) => `<button data-do="mode" data-i="${i}" class="${i === mode ? "active" : ""}">${m}</button>`).join("")}</div>`}
  ${opened && opened.title !== p?.title ? `<button class="center" data-do="resumeOpened">Retomar · ${esc(opened.name)}</button>` : ""}
  ${u.practice.length || u.logs.some((l) => l.reviewOn && l.reviewOn <= today) ? '<button class="center" data-do="study">Abrir caderno</button>' : ""}
  ${
-   p
+   closed
+     ? extraCard()
+     : p
      ? `<section class="card challenge"><div class="row">${balloon(family(p.tag))}<div><small>${esc(p.s)} · ${p.id}</small><h3>${esc(p.name)}</h3></div></div>
- <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} ${["Codeforces", "AtCoder"].includes(p.s) ? "até " + XP : "+" + PHOTO_XP} XP</span></div>
+ <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} ${canConfirmAC(p.s) && !extra ? "até " + nextXp(true, p.r) : "+" + nextXp(false)} XP</span></div>
  <a data-do="open" class="${started ? "external" : "primary"}" target="_blank" rel="noopener" href="${p.url}">${started ? "Abrir de novo" : "Resolver"} ${icon("arrow-up-right")}</a>
  <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
      : pool.length ? "<p>Não há outra questão disponível para esta aba.</p>" : "<p>Zerou a lista! Respeito</p>"
@@ -507,7 +584,7 @@ function calendar() {
     const has = logs.some((l) => l.date === d);
     cells += `<button aria-label="${br(d)} ${shielded(d) ? "protegido" : days.has(d) ? "treinado" : has ? "histórico" : ""}" class="${shielded(d) ? "kept" : days.has(d) ? "hit" : has ? "archived" : ""} ${d === today ? "current" : ""}" data-do="date" data-day="${d}" ${has || shielded(d) ? "" : "disabled"}>${shielded(d) ? icon("shield-check") : `${Number(d.slice(-2))}${days.has(d) ? balloon(colorOf(d)) : ""}`}</button>`;
   }
-  return `<button class="center" data-do="profileHome">← Perfil</button><h1>Calendário</h1><section class="card"><div class="heading"><button aria-label="Mês anterior" data-do="prev">${icon("chevron-left")}</button><strong>${label(month)}</strong><button aria-label="Mês seguinte" data-do="next">${icon("chevron-right")}</button></div><div class="grid">${weekNames.map((n) => "<b>" + n + "</b>").join("")}${cells}</div></section><h2>Treinos do mês</h2><p>${new Set(logs.filter((l) => l.credited).map((l) => l.date)).size} dias ativos · ${logs.filter((l) => l.credited).reduce((n, l) => n + l.xp, 0)} XP</p>${logs.map((l) => `<button class="line" data-do="view" data-id="${l.n}"><span>${l.date.slice(-2)} · ${esc(l.title)}<em>${esc(l.category)} · ${l.verifiedBy ? "Verificado" : "Foto"}${l.credited ? "" : " · Histórico"}</em></span> ${icon(l.hasPhoto ? "camera" : "check")}</button>`).join("") || "<p>Mês zerado por enquanto</p>"}`;
+  return `<button class="center" data-do="profileHome">← Perfil</button><h1>Calendário</h1><section class="card"><div class="heading"><button aria-label="Mês anterior" data-do="prev">${icon("chevron-left")}</button><strong>${label(month)}</strong><button aria-label="Mês seguinte" data-do="next">${icon("chevron-right")}</button></div><div class="grid">${weekNames.map((n) => "<b>" + n + "</b>").join("")}${cells}</div></section><h2>Treinos do mês</h2><p>${new Set(logs.filter((l) => l.credited).map((l) => l.date)).size} dias ativos · ${logs.filter((l) => l.credited).reduce((n, l) => n + l.xp, 0)} XP</p>${logs.map((l) => `<button class="line" data-do="view" data-id="${l.n}"><span>${l.date.slice(-2)} · ${esc(l.title)}<em>${esc(l.category)} · ${l.verifiedBy ? "Verificado" : beeStatus(l)}${l.credited ? "" : " · Histórico"}</em></span> ${icon(l.hasPhoto ? "camera" : "check")}</button>`).join("") || "<p>Mês zerado por enquanto</p>"}`;
 }
 function ranking() {
   const list = community(u, page === 4 ? section : 0, {
@@ -539,20 +616,22 @@ const installable =
   /Android|iPhone|iPad/.test(navigator.userAgent) &&
   !window.matchMedia?.("(display-mode: standalone)").matches;
 function settings() {
-  const now = theme();
-  return `<div class="switch" role="group" aria-label="Tema">${[
-    ["system", "Auto"],
-    ["light", "Claro"],
-    ["dark", "Escuro"],
-  ]
-    .map(
-      ([v, t]) =>
-        `<button data-do="theme" data-v="${v}" aria-pressed="${now === v}" class="${now === v ? "active" : ""}">${t}</button>`,
-    )
+  const now = theme(),
+    type = font();
+  const pick = (action, v, on, body) =>
+    `<button data-do="${action}" data-v="${v}" aria-pressed="${on}" class="${on ? "active" : ""}">${body}</button>`;
+  const sample = (...names) =>
+    `<span>${names.map((n) => `<i data-theme="${n}"></i>`).join("")}</span>`;
+  return `<div class="themes" role="group" aria-label="Tema">${pick("theme", "system", now === "system", sample("light", "dark") + "Auto")}${Object.entries(
+    themes,
+  )
+    .map(([v, [name]]) => pick("theme", v, now === v, sample(v) + name))
     .join("")}</div>
+ <div class="switch" role="group" aria-label="Fonte">${pick("font", "sans", type === "sans", "Padrão")}${pick("font", "serif", type === "serif", "Com serifa")}</div>
  ${menuItem("editProfile", "Editar perfil", "user-round")}
  ${u.handle && !u.verified ? menuItem("verify", "Confirmar Codeforces", "shield-check") : ""}
  ${u.atHandle && !u.atVerified ? menuItem("verifyAt", "Confirmar AtCoder", "shield-check") : ""}
+ ${u.csesUser ? menuItem("leaveCses", "Desconectar CSES · " + esc(u.csesUser), "unplug") : menuItem("verifyCses", "Conectar CSES", "shield-check")}
  ${menuItem("password", "Trocar senha", "key-round")}
  ${menuItem("bell", "Lembretes", "bell")}
  ${installable ? `<a class="menuItem" href="/instalar">${icon("smartphone")}<span>Instalar no celular</span>${icon("chevron-right")}</a>` : ""}
@@ -578,7 +657,7 @@ function editProfile() {
 function registration() {
   if (u.tour)
     return `${say("Cole o problema e mande a foto!")}<div id="formSlot"></div>`;
-  return `<div class="entry"><div><h1>${days.has(today) ? "Mais um?" : "Resolveu?"}</h1><button data-do="1" class="fire">${icon("flame")}${count} ${plural(count)}</button></div>${rat}</div>
+  return `<div class="entry"><div><h1>${days.has(today) ? "Mais um?" : "Resolveu?"}</h1><button data-do="1" class="fire ${flame(u.habit, days.has(today), today)}">${burning(flame(u.habit, days.has(today), today))}${count} ${plural(count)}</button></div>${rat}</div>
  <div id="formSlot"></div>
  <button class="suggestLink" data-do="0">Ainda não fiz, me sugere um ${icon("chevron-right")}</button>`;
 }
@@ -705,10 +784,28 @@ function suggest(index) {
   saveSlots();
   return slots[index];
 }
-const target = () => Math.max(800, u.rating + [-200, 0, 200][mode]);
+const target = () =>
+  Math.max(800, Math.max(800, u.rating) + [-200, 0, 200][mode]);
 const picks = () => matching(pool, picking, target());
 function showPicks() {
   $("#picks").innerHTML = results(picks(), picking, p?.title);
+}
+// Unlocked first, then the ones closest to the goal.
+function trophies() {
+  const me = {
+    ...u.board.find((a) => a.me),
+    ...feats(u.logs, u.habit.best),
+  };
+  const list = achievements
+    .map(([name, goal, unit, read]) => ({ name, goal, unit, n: read(me) }))
+    .sort((a, b) => Math.min(1, b.n / b.goal) - Math.min(1, a.n / a.goal));
+  const won = list.filter((t) => t.n >= t.goal).length;
+  return `<h3>${won} de ${list.length} conquistas</h3><div class="trophies">${list
+    .map(
+      (t) =>
+        `<div class="${t.n >= t.goal ? "won" : ""}">${icon(t.n >= t.goal ? "trophy" : "lock")}<span><b>${t.name}</b><em>${t.goal} ${t.unit}</em>${t.n >= t.goal ? "" : `<progress max="${t.goal}" value="${t.n}" aria-label="${t.n} de ${t.goal}"></progress>`}</span>${t.n >= t.goal ? "" : `<small>${t.n}/${t.goal}</small>`}</div>`,
+    )
+    .join("")}</div>`;
 }
 function openPicker() {
   pool = available();
@@ -728,15 +825,64 @@ function choose(q) {
   saveSlots();
   p = q;
   chosen = true;
+  more = true;
   site = picking.site;
   dialog.close();
   render();
+}
+let beeReceipt;
+function clearBee() {
+  beeReceipt = null;
+  $("#beeDetails")?.replaceChildren();
+}
+function importBee(log, paste) {
+  const form = $("#log");
+  // Pasting into the title can replace a prefilled suggestion. In the
+  // importer itself, keep the selected problem or run as a constraint.
+  const input = log ? log.url : paste ? "" : form.elements.title.value;
+  const q = lookup(input);
+  const link = submissionOf(input);
+  const code = log ? beeProblemId(log.url) : q?.s === "beecrowd" ? q.id : beeProblemId(input);
+  const previous = paste ? null : beeReceipt || (accepted?.site === "beecrowd" ? accepted : null);
+  const run = log ? log.beeRun : link?.site === "beecrowd" ? link.id : previous?.run || previous?.id;
+  beeForm({
+    modal, lookup, code, run, log, paste, linked: u.bee,
+    submittedAt: log ? log.submittedAt : previous?.submittedAt,
+    async apply(receipt, question) {
+      if (log) {
+        update(await api("beeReview", { n: log.n, receipt: { ...receipt, share: true } }));
+        dialog.close();
+        toast(u.logs.find((l) => l.n === log.n)?.beeReview === "auto" ? "AC conferido pela captura!" : "Não li o AC na captura, o admin vai conferir");
+        return;
+      }
+      if (form !== draft || !form.isConnected) return;
+      clearTimeout(reading);
+      accepted = null;
+      beeReceipt = receipt;
+      form.elements.title.value = question.title;
+      delete form.elements.category.dataset.manual;
+      form.elements.category.dataset.settled = "1";
+      $("#matches").replaceChildren();
+      $("#beeDetails").innerHTML = beeDetails(receipt, u.bee);
+      $("#logError").textContent = "";
+      dialog.close();
+      infer();
+      evidence();
+    },
+  });
 }
 function infer() {
   const f = $("#log");
   if (!f) return;
   const value = f.elements.title.value.trim();
   const q = lookup(value);
+  const beeCode = q?.s === "beecrowd" ? q.id : !q && beeProblemId(value);
+  if (beeReceipt && beeReceipt.code !== beeCode) clearBee();
+  const bee = $("#beeBox");
+  bee.hidden = !!value && !beeCode && submissionOf(value)?.site !== "beecrowd";
+  bee.querySelector("button").textContent = beeReceipt
+    ? "Editar submissão do beecrowd"
+    : accepted?.site === "beecrowd" ? "Usar captura do beecrowd" : "Importar do beecrowd";
   // The suggestion taken today is one tap away, never in the way.
   const taken = !value && opened;
   $("#taken").hidden = !taken;
@@ -754,40 +900,40 @@ function infer() {
     : "";
 }
 const confirmed = (s) =>
-  s === "AtCoder" ? u.atVerified : s === "Codeforces" && u.verified;
+  s === "beecrowd" ? !!u.bee : s === "CSES" ? !!u.csesUser : s === "AtCoder" ? u.atVerified : s === "Codeforces" && u.verified;
 const linked = (s) =>
-  s === "AtCoder" ? u.atHandle : s === "Codeforces" && u.handle;
-const noAccounts = () => !u.handle && !u.atHandle;
-// Photos stop giving XP after a few a day. A confirmed AC always does.
-const photoXp = () =>
-  u.logs.filter(
-    (l) => l.recordedOn === today && l.credited && !l.verifiedBy && l.xp,
-  ).length < PHOTO_LIMIT
-    ? PHOTO_XP
-    : 0;
+  s === "CSES" ? u.csesUser : s === "AtCoder" ? u.atHandle : s === "Codeforces" && u.handle;
+const noAccounts = () => !u.handle && !u.atHandle && !u.bee;
 function evidence() {
   const f = $("#log");
   if (!f) return;
   const canSkip = accepted && confirmed(accepted.site);
+  const known = lookup(f.elements.title.value),
+    level = known?.r || accepted?.level;
+  const beeTime = beeReceipt?.submittedAt || (accepted?.site === "beecrowd" && accepted.submittedAt);
+  const date = beeTime ? beeDate(beeTime, today) : accepted?.date;
+  const old = date && !isOpen(date, today);
+  if (beeReceipt)
+    $("#beeDay").textContent = "Dia de treino · " + br(date);
   $("#evidence").textContent =
-    accepted && accepted.date !== today
-      ? "Aceite de " + br(accepted.date) + " · Só histórico"
+    old
+      ? "Aceite de " + br(date) + " · Só histórico"
       : canSkip
         ? "✓ AC confirmado · foto opcional"
-        : linked(lookup(f.elements.title.value)?.s)
+        : (linked(known?.s) || beeReceipt) && nextXp(true, level, date) > nextXp(false, level, date)
           ? "Com foto vale " +
-            photoXp() +
-            " XP, e o resto vem quando o AC for confirmado"
-          : photoXp()
-            ? ""
-            : "Só " + PHOTO_LIMIT + " fotos por dia dão XP, mas pode registrar";
+            nextXp(false, level, date) +
+            " XP. Com o AC confirmado, vale " + nextXp(true, level, date) + " XP."
+          : "";
+  if (canSkip && beeTime)
+    $("#evidence").textContent += " · Envio em " + beeWhen(beeTime) + " (Brasília) · Treino de " + br(date);
   const btn = f.querySelector(".primary");
-  btn.disabled = !canSkip && !photo;
-  const worth = canSkip ? XP : photoXp();
+  btn.disabled = (!canSkip && !photo) || submissionOf(f.elements.title.value)?.site === "beecrowd";
+  const xp = nextXp(canSkip, level, date);
   btn.textContent =
-    accepted && accepted.date !== today
+    old
       ? "Guardar no histórico"
-      : "Registrar" + (worth ? " · +" + worth + " XP" : "");
+      : "Registrar · +" + xp + " XP";
 }
 function mountForm() {
   const slot = $("#formSlot");
@@ -797,6 +943,9 @@ function mountForm() {
     if (recentButton) recentButton.hidden = noAccounts();
     infer();
     evidence();
+    // Connecting an account empties the answers, so the title is read again.
+    if (!accepted && !beeReceipt && !draft.querySelector("#matches").hasChildNodes())
+      readTitle(draft);
     return;
   }
   // Only the tutorial fills the problem in. Anyone else may have another one.
@@ -814,7 +963,10 @@ function mountForm() {
   evidence();
   if (linked(q?.s)) loadAccepts(draft, q.id);
 }
+let reading;
 function resetDraft() {
+  clearTimeout(reading);
+  clearBee();
   draft = null;
   accepted = null;
   photo = "";
@@ -850,12 +1002,13 @@ function proof(other, custom) {
     if (linked(known?.s)) loadAccepts(f, known.id);
   }
 }
-async function loadAccepts(form, code) {
+async function loadAccepts(form, code, includeBee = false) {
   const target = $("#matches");
   if (!target) return;
   target.textContent = "Procurando seus aceites…";
   try {
-    const list = await api("recent");
+    const task = code && lookup(form.elements.title.value)?.s === "CSES";
+    const list = await api(includeBee ? "recent?bee=1" : task ? "recent?cses=" + code : "recent");
     if (
       !form.isConnected ||
       form !== draft ||
@@ -867,20 +1020,89 @@ async function loadAccepts(form, code) {
       matches
         .map(
           (a) =>
-            `<button class="line" type="button" data-do="pick" data-code="${esc(a.code)}" data-site="${a.site}" data-date="${a.date}" data-id="${a.id}">${esc(a.code + (a.name ? " · " + a.name : ""))} · ${br(a.date)}</button>`,
+            `<button class="line" type="button" data-do="pick" data-code="${esc(a.code)}" data-site="${a.site}" data-date="${a.date}" data-id="${a.id}" data-at="${Number(a.submittedAt)}">${esc((["beecrowd", "CSES"].includes(a.site) ? a.site + " " : "") + a.code + (a.name ? " · " + a.name : ""))} · ${br(a.date)}</button>`,
         )
         .join("") ||
       `<p class="hint">Nenhum AC ${code ? "desse problema " : ""}recente por enquanto${code ? ", mas a foto vale" : ""}</p>`;
     if (code && matches.length) target.querySelector("button").click();
   } catch (e) {
     if (form.isConnected)
-      target.textContent = "Não deu pra ver seus aceites, tente de novo";
+      target.textContent = includeBee ? e.message : "Não deu pra ver seus aceites, tente de novo";
   }
 }
+// Looks for the AC behind a link or a CSES problem, once the typing stops.
+function readTitle(form) {
+  clearTimeout(reading);
+  const address = form.elements.title.value;
+  if (submissionOf(address))
+    reading = setTimeout(() => openLink(form, address), 400);
+  else {
+    // CSES has no list of recent solutions to choose from.
+    const q = lookup(address);
+    if (q?.s === "CSES" && u.csesUser)
+      reading = setTimeout(() => {
+        if (form === draft && form.elements.title.value === address)
+          loadAccepts(form, q.id);
+      }, 500);
+  }
+}
+// A pasted address of an AC fills in the problem and dispenses with the photo.
+async function openLink(form, address) {
+  if (!form.isConnected || form !== draft || form.elements.title.value !== address) return;
+  const target = $("#matches");
+  const link = submissionOf(address);
+  if (link.site === "beecrowd" && !u.bee) {
+    target.textContent = "A submissão #" + link.id + " é privada. Toque em Importar do beecrowd e cole a linha de Minhas submissões.";
+    return;
+  }
+  if (link.site === "CSES" && !u.csesUser) {
+    target.innerHTML = `<p class="hint">O CSES só mostra a submissão pra quem enviou. Conecte sua conta ou cole o link do problema e mande a foto</p><button type="button" class="external" data-do="verifyCses">Conectar CSES</button>`;
+    return;
+  }
+  target.innerHTML = `<p class="hint">Conferindo o AC no ${link.site}…</p>`;
+  const current = () =>
+    form.isConnected && form === draft && form.elements.title.value === address;
+  try {
+    const canonical = link.site === "beecrowd" ? beeRunLink(link.id) : address;
+    const found = await api("submission", { link: canonical });
+    if (!current()) return;
+    accepted = { ...found, level: found.rating, link: canonical };
+    form.elements.title.value =
+      found.title ||
+      found.site + " " + found.code + (found.name ? " · " + found.name : "");
+    form.elements.category.dataset.settled = "1";
+    target.innerHTML = confirmed(found.site)
+      ? ""
+      : `<p class="hint">Achei seu AC! Confirme sua conta do ${esc(found.site)} pra registrar sem foto</p><button type="button" class="external" data-do="${found.site === "AtCoder" ? "verifyAt" : "verify"}">Confirmar ${esc(found.site)}</button>`;
+    infer();
+    evidence();
+  } catch (e) {
+    if (current())
+      target.innerHTML = `<p class="hint" role="alert">${esc(e.message)}</p>`;
+  }
+}
+document.addEventListener("paste", (e) => {
+  if (!e.target.matches("#log [name=title]")) return;
+  const text = e.clipboardData?.getData("text/plain");
+  if (!text || !beeClipboard(text)) return;
+  e.preventDefault();
+  importBee(null, text);
+});
 document.addEventListener("input", (e) => {
   if (e.target.matches("#log [name=title]")) {
     accepted = null;
+    clearBee();
     $("#matches").innerHTML = "";
+    clearTimeout(reading);
+    // Some mobile keyboards insert clipboard text without a paste event.
+    const inserted = e.data || e.target.value;
+    if (beeClipboard(inserted)) {
+      e.target.value = "";
+      infer();
+      evidence();
+      return importBee(null, inserted);
+    }
+    readTitle(e.target.form);
     delete $("#log").elements.category.dataset.manual;
     infer();
     evidence();
@@ -964,14 +1186,23 @@ document.addEventListener("change", async (e) => {
     form = e.target.form;
   const before = form.querySelector("img").src;
   if (form.id === "team") teamPhoto = "";
-  else if (form.id === "log") photo = "";
+  else if (form.id === "log") {
+    if (photo && $("#shareBee")) $("#shareBee").checked = false;
+    photo = "";
+  }
   form.querySelector(".primary").disabled = true;
   form.querySelector("img").hidden = true;
-  if (!file) return;
+  if (!file) return form.id === "log" ? evidence() : undefined;
   try {
     const img = await createImageBitmap(file),
       c = document.createElement("canvas");
-    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    // Keep the small text of a tall phone screenshot legible.
+    // The server refuses more than 5 million pixels, whatever the shape.
+    const scale = Math.min(
+      1,
+      (beeReceipt && form.id === "log" ? 2400 : 1600) / Math.max(img.width, img.height),
+      Math.sqrt(4.8e6 / (img.width * img.height)),
+    );
     c.width = img.width * scale;
     c.height = img.height * scale;
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
@@ -990,7 +1221,8 @@ document.addEventListener("change", async (e) => {
       pickPicture("own");
     }
     Object.assign(form.querySelector("img"), { src, hidden: false });
-    form.querySelector(".primary").disabled = false;
+    if (form.id === "log") evidence();
+    else form.querySelector(".primary").disabled = false;
   } catch {
     track("error", "Imagem 0:0");
     toast("Essa imagem não abriu, use JPG ou PNG");
@@ -1014,6 +1246,30 @@ onBack(() => {
 });
 async function action(a, b) {
   if (!a) return;
+  if (a === "importBee") return importBee();
+  if (a === "checkBee") {
+    const receipt = beeReceipt;
+    const link = beeRunLink(receipt.run);
+    const found = await api("submission", { link });
+    if (!b.isConnected || receipt !== beeReceipt) return;
+    if (found.site !== "beecrowd" || found.code !== receipt.code)
+      throw Error("O problema não confere com o AC do beecrowd");
+    clearBee();
+    accepted = { ...found, link };
+    infer();
+    return evidence();
+  }
+  if (a === "clearBee") {
+    clearBee();
+    infer();
+    return evidence();
+  }
+  if (a === "requestBee") return importBee(u.logs.find((l) => l.n === Number(b.dataset.n)));
+  if (a === "cancelBee") {
+    update(await api("beeReview", { n: Number(b.dataset.n), cancel: true }));
+    dialog.close();
+    return toast("Conferência cancelada");
+  }
   if (a === "alarmOff") {
     await setReminder(u.login, "", today, days.has(today));
     u.reminder = (await api("remind", { time: "" })).reminder;
@@ -1090,6 +1346,11 @@ async function action(a, b) {
     toast(kick ? "Pessoa removida da equipe" : "Liderança passada!");
     return;
   }
+  if (a === "more") {
+    more = true;
+    p = suggest(mode);
+    return render();
+  }
   if (a === "mode") {
     mode = Number(b.dataset.i);
     chosen = false;
@@ -1097,8 +1358,8 @@ async function action(a, b) {
     render();
     return;
   }
-  if (a === "theme") {
-    theme(b.dataset.v);
+  if (a === "theme" || a === "font") {
+    (a === "theme" ? theme : font)(b.dataset.v);
     return modal("Configurações", settings());
   }
   if (a === "tip") {
@@ -1186,7 +1447,7 @@ async function action(a, b) {
   if (a === "rankingInfo")
     return modal(
       "Ranking",
-      `<p>Sobe quem treina em mais dias, e as soluções desempatam</p><p>A equipe soma os treinos de quem está nela, até os de antes de entrar</p><p>AC confirmado vale ${XP} XP, e com foto vale ${PHOTO_XP}</p><p>XP e sequência são sempre totais</p>`,
+      `<p>Sobe quem treina em mais dias, e as soluções desempatam</p><p>A equipe soma os treinos de quem está nela, até os de antes de entrar</p><p>AC confirmado vale ${XP} XP, ou ${HARD_XP} se for bem acima do seu rating. Com foto vale ${PHOTO_XP}</p><p>Depois de ${DAILY} no dia, cada um a mais vale ${EXTRA_XP.slice(0, -1).join(", ")} e então ${EXTRA_XP.at(-1)}</p><p>XP e sequência são sempre totais</p>`,
     );
   if (a === "dates") {
     const d = bounds(today),
@@ -1241,12 +1502,12 @@ async function action(a, b) {
   if (a === "titles")
     return modal(
       "Títulos e conquistas",
-      `<p>Recorde de ${u.habit.best} dias · ${days.size} dias ativos</p><form id="titles"><label>Título público<select name="title"><option value="">Sem título</option>${u.titles.map((t) => `<option ${u.board.find((a) => a.me).titleBadge === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><details><summary>Como desbloquear</summary><p class="hint">Primeiro passo · 1 solução<br>Maratonista · 30 dias ativos<br>Centenário · 100 soluções<br>Explorador de Grafos · 20 de grafos<br>Mestre das Strings · 30 de strings<br>Especialista em DP · 25 de programação dinâmica</p></details><button class="primary">Exibir no ranking</button></form>`,
+      `<p>Recorde de ${u.habit.best} dias · ${days.size} dias ativos</p><form id="titles"><label>Título público<select name="title"><option value="">Sem título</option>${u.titles.map((t) => `<option ${u.board.find((a) => a.me).titleBadge === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><button class="primary">Exibir no ranking</button></form>${trophies()}`,
     );
   if (a === "shields")
     return modal(
-      "Escudo de sequência",
-      `<h3>${u.habit.balance ? "Pronto pra usar" : "Já usado nesta semana"}</h3><p>Toda semana você tem um, e ele se renova na virada de domingo pra segunda, sem acumular</p><p>Faltou um dia? Ele entra sozinho e segura a sequência, mas não soma dia ativo, XP nem ranking</p><p>Se faltar dois dias na mesma semana, a sequência zera</p>`,
+      "Escudos de sequência",
+      `<h3>${u.habit.balance === 2 ? "Dois prontos pra usar" : u.habit.balance ? "Sobrou um nesta semana" : "Os dois já foram usados"}</h3><p>Toda semana você tem dois, e eles se renovam na virada de domingo pra segunda, sem acumular</p><p>Faltou um dia? Um entra sozinho e congela a sequência, mas não soma dia ativo, XP nem ranking</p><p>Se faltar três dias na mesma semana, a sequência zera</p>`,
     );
   if (a === "verify") {
     const { challenge } = await api("verify", { start: true });
@@ -1262,19 +1523,36 @@ async function action(a, b) {
       `<p>Na conta <b>${esc(u.atHandle)}</b>, cole este código em Affiliation e salve</p><input readonly aria-label="Código" value="${challenge}"><a class="center" href="https://atcoder.jp/settings" target="_blank" rel="noopener">Editar perfil no AtCoder ↗</a><p>Vale por 30 minutos, e depois de confirmar você já pode voltar como era</p><button class="primary" data-do="checkAt">Já salvei, confirmar</button>`,
     );
   }
+  if (a === "verifyCses") {
+    const { url } = await api("verify", { start: true, site: "CSES" });
+    return modal(
+      "Conectar CSES",
+      `<p>Entre no site do CSES e autorize. Lá aparece como “CSES CLI”, a ferramenta oficial deles</p><a class="center" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Autorizar no CSES ↗</a><p>O ACaí não vê sua senha e só consulta seus envios. Essa permissão do CSES também deixaria enviar soluções, mas o app não faz isso. Dá pra desconectar quando quiser!</p><button class="primary" data-do="checkCses">Já autorizei, conectar</button>`,
+    );
+  }
+  if (a === "checkCses" || a === "leaveCses") {
+    const leave = a === "leaveCses";
+    const user = await api("verify", { site: "CSES", leave });
+    draft?.querySelector("#matches")?.replaceChildren();
+    update(user);
+    if (dialog.open) dialog.close();
+    return toast(leave ? "CSES desconectado" : "CSES conectado! Seus ACs agora valem sem foto");
+  }
   if (a === "checkAt") {
     update(await api("verify", { site: "AtCoder" }));
     dialog.close();
+    $("#matches")?.replaceChildren();
     return toast("Conta confirmada! Já pode voltar seu perfil no AtCoder");
   }
   if (a === "confirmLog") {
     update(await api("confirm", { n: b.dataset.n }));
     dialog.close();
-    return toast("AC confirmado! Agora vale " + XP + " XP");
+    return toast("AC confirmado!");
   }
   if (a === "checkCF") {
     update(await api("verify", {}));
     dialog.close();
+    $("#matches")?.replaceChildren();
     toast("Conta confirmada! Já pode voltar seu nome no Codeforces");
     return;
   }
@@ -1391,13 +1669,15 @@ async function action(a, b) {
     return loadAccepts(
       f,
       f.elements.title.readOnly ? lookup(f.elements.title.value)?.id : null,
+      !!u.bee,
     );
   }
   if (a === "pick") {
     const f = $("#log");
     const { id, date, site } = b.dataset;
-    accepted = { id: Number(id), date, site };
-    if (!f.elements.title.readOnly) f.elements.title.value = b.dataset.code;
+    clearBee();
+    accepted = { id: Number(id), date, site, submittedAt: Number(b.dataset.at) };
+    if (!f.elements.title.readOnly) f.elements.title.value = (site === "CSES" ? "CSES " : "") + b.dataset.code;
     $("#matches").innerHTML = "";
     f.elements.category.dataset.settled = "1";
     infer();
@@ -1464,9 +1744,9 @@ async function action(a, b) {
         )
         .map(
           (l) =>
-            `<h3>${esc(l.title)}</h3><p class="hint">${l.verifiedBy ? "✓ Verificado no " + esc(l.source) + " · " + esc(l.verifiedBy) : "Declarado com foto"}${l.submittedAt ? " · Enviado em " + br(l.date) : ""} · Registrado em ${br(l.recordedOn)}${l.credited ? "" : " · Apenas histórico"}<br>${esc(l.method || "")}</p><p class="hint">${esc(l.source)} ${l.level ? "· " + l.level : ""} · ${esc(l.tags.join(", "))}</p>
+            `<h3>${esc(l.title)}</h3><p class="hint">${l.verifiedBy ? "✓ Verificado no " + esc(l.source) + " · " + esc(l.verifiedBy) : l.beeReview ? beeStatus(l) : "Declarado com foto"}${l.beeRun ? " · Submissão #" + l.beeRun : ""}${l.submittedAt ? " · Enviado em " + (l.beeRun ? beeWhen(l.submittedAt) + " (Brasília) · Treino de " + br(l.date) : br(l.date)) : ""} · Registrado em ${br(l.recordedOn)}${l.credited ? "" : " · Apenas histórico"}<br>${esc(l.method || "")}</p><p class="hint">${esc(l.source)} ${l.level ? "· " + l.level : ""} · ${esc(l.tags.join(", "))}</p>
  ${l.url ? `<a class="cf" href="${esc(l.url)}" target="_blank" rel="noopener">Abrir exercício ↗</a>` : ""}
- <form id="edit${l.n}"><input type="hidden" name="n" value="${l.n}"><label>Categoria<select name="category">${options(l.category)}</select></label><button class="external space">Atualizar categoria</button></form>${l.credited && l.xp < XP && confirmed(l.source) ? `<button class="external space" data-do="confirmLog" data-n="${l.n}">Confirmar AC · +${XP - l.xp} XP</button>` : ""}<button class="center" data-do="review" data-n="${l.n}">Revisar em 3 dias</button>${l.hasPhoto ? `<img alt="Registro" src="/api/photo/${l.n}">` : ""}`,
+ <form id="edit${l.n}"><input type="hidden" name="n" value="${l.n}"><label>Categoria<select name="category">${options(l.category)}</select></label><button class="external space">Atualizar categoria</button></form>${canConfirm(l)}<button class="center" data-do="review" data-n="${l.n}">Revisar em 3 dias</button>${l.hasPhoto ? `<img alt="Registro" src="/api/photo/${l.n}">` : ""}`,
         )
         .join(""),
     );
@@ -1579,16 +1859,20 @@ document.addEventListener("submit", async (e) => {
       };
       b.textContent = "Enchendo o balão…";
       const ladder = steps();
+      const sentBee = !!beeReceipt;
       const updated = await api("log", {
         ...data,
+        bee: beeReceipt ? { ...beeReceipt, share: $("#shareBee").checked } : undefined,
         photo,
         attempt,
         submission: accepted?.id,
         site: accepted?.site,
+        link: accepted?.link,
       });
       const log = updated.logs.find((l) => l.attempt === attempt);
       resetDraft();
       page = 0;
+      more = false;
       update(updated);
       window.scrollTo(0, 0);
       if (opened?.title === log?.title) remember(null);
@@ -1627,7 +1911,15 @@ document.addEventListener("submit", async (e) => {
         };
         requestAnimationFrame(tick);
       }
-      if (first && page === 0) $(".now")?.classList.add("earned");
+      if (first && page === 0 && days.has(today)) $(".now")?.classList.add("earned");
+      if (sentBee && log?.credited)
+        toast(
+          log.beeReview === "auto"
+            ? "AC conferido pela captura! +" + log.xp + " XP"
+            : log.beeReview === "pending"
+              ? "Não li o AC na captura, o admin vai conferir"
+              : "Não li o AC na captura. Dá pra pedir conferência no calendário",
+        );
       // The rating may have moved too, and that alone climbs nothing.
       const up = climbed(ladder, steps(before.rating));
       if (up) toast("Subiu de nível! " + up.name + " agora é " + up.level);
@@ -1831,7 +2123,7 @@ document.addEventListener("visibilitychange", () => {
 
 setInterval(() => {
   if (u && !document.hidden && !dialog.open) {
-    if (today !== day())
+    if (today !== playerDay((d) => days.has(d)))
       api("me")
         .then(update)
         .catch(() => {});

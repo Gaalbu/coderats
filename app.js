@@ -2,10 +2,15 @@
 import { readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { methods } from "./training.js";
-import { day, shift } from "./dates.js";
+import { civil, day, dayOf, isOpen, playerDay, shift } from "./dates.js";
 import { codeforces, credit } from "./codeforces.js";
 import { atcoder, atcoderHandle } from "./atcoder.js";
-import { XP, PHOTO_LIMIT } from "./training.js";
+import { worth, isHard } from "./training.js";
+import { cses } from "./cses.js";
+import { submissionOf } from "./links.js";
+import { beeProof, beeReviews } from "./bee-reviews.js";
+import { beeApi } from "./bee-api.js";
+import { beeProblemId, uncataloguedBee } from "./beecrowd.js";
 import { gain } from "./rating.js";
 import { reports } from "./reports.js";
 import { accounts, check, digest, profile } from "./accounts.js";
@@ -23,17 +28,22 @@ const manifest = JSON.parse(
 );
 // With an HTTPS origin the app only answers there. Without one it serves the
 // private network, on the given port.
-export function createApp(db, { origin: appOrigin, port }) {
+export function createApp(db, { origin: appOrigin, port, beeEnv = process.env }) {
   const secure = !!appOrigin;
   const appHost = secure ? httpsOrigin(appOrigin, "APP_ORIGIN").host : null;
   const { sql } = db,
     authenticate = accounts(db, secure),
     network = social(db),
     stats = reports(db);
-  const judges = { Codeforces: codeforces(db, cf), AtCoder: atcoder(db) };
+  const judges = { Codeforces: codeforces(db, cf), AtCoder: atcoder(db), CSES: cses(db) };
+  const official = beeApi(db, beeEnv);
   // Whose solutions to ask for, and if that account was confirmed.
   const account = (user, site) =>
-    site === "AtCoder"
+    site === "beecrowd"
+      ? { handle: official && user.beeUser, verified: user.beeUser }
+      : site === "CSES"
+      ? { handle: user.csesUser, verified: user.csesUser }
+      : site === "AtCoder"
       ? { handle: user.atHandle || "", verified: user.atVerified }
       : { handle: user.handle, verified: user.verified };
   let catalog = [],
@@ -57,6 +67,7 @@ export function createApp(db, { origin: appOrigin, port }) {
   }
   const upcoming = contests(cf);
   const extra = questions(db);
+  const bee = beeReviews(db);
   const past = history(db, cf);
   let added = [],
     checked = 0;
@@ -103,7 +114,7 @@ export function createApp(db, { origin: appOrigin, port }) {
         });
     return loading;
   }
-  const verifying = (b) => (b.site === "AtCoder" ? "AtCoder" : "Codeforces");
+  const verifying = (b) => (["AtCoder", "CSES"].includes(b.site) ? b.site : "Codeforces");
   // Codeforces ratings change after contests, so one look every few hours is
   // enough. The time is saved first: a slow judge delays one request, not all.
   async function follow(user) {
@@ -204,6 +215,50 @@ export function createApp(db, { origin: appOrigin, port }) {
       id,
     );
   }
+  // A plain number would be a beecrowd problem.
+  const solvedOn = (site, code) =>
+    lookup(site === "CSES" ? "CSES " + code : code);
+  // The day this person is in. See playerDay.
+  async function todayOf(id) {
+    const open = day();
+    const done = await sql(
+      "SELECT 1 FROM logs WHERE id=? AND date=? AND credited=1",
+    ).get(id, open);
+    return playerDay(() => done);
+  }
+  const sentOn = (a, today) => dayOf(new Date(a.submittedAt * 1000), today);
+  // The AC behind a pasted address, if it belongs to this person.
+  async function fromLink(user, link) {
+    const { site } = link;
+    const { handle } = account(user, site);
+    check(
+      link.open || handle,
+      `O ${site} só mostra a submissão pra quem enviou, então ${site === "CSES" ? "conecte sua conta no perfil ou " : ""}mande a foto`,
+    );
+    check(handle, `Coloque seu usuário do ${site} no perfil pra usar esse link`);
+    const provider = site === "beecrowd" ? official : judges[site];
+    const found = await provider.submission(handle, link, user.id).catch((e) => {
+      // Codeforces answers the same way for a contest it does not share.
+      if (/^Não achei esse perfil/.test(e.message)) return null;
+      throw e;
+    });
+    check(
+      found,
+      site === "beecrowd" ? "Não encontrei esse Accepted na sua conta do beecrowd. Confira a submissão." :
+      `Esse link não é de um AC de ${handle}` +
+        (site === "AtCoder"
+          ? " ou ainda não apareceu, o que às vezes leva dias"
+          : ""),
+    );
+    const known = solvedOn(site, found.code);
+    return {
+      ...found,
+      date: sentOn(found, await todayOf(user.id)),
+      site,
+      name: found.name || known?.name || "",
+      title: known?.title || "",
+    };
+  }
   async function saveLog(user, b) {
     const { id } = user;
     const input = String(b.title || "")
@@ -219,23 +274,40 @@ export function createApp(db, { origin: appOrigin, port }) {
       ));
     if (await repeated()) return;
     const photo = b.photo ? await picture(b.photo) : null;
-    check(photo || user.verified || user.atVerified, "Faltou a foto");
+    // The address of the AC may come alone or next to the problem it solves.
+    const pasted = submissionOf(input),
+      link = pasted || submissionOf(b.link) ||
+        (b.site === "beecrowd" && b.submission ? { site: "beecrowd", id: b.submission } : null);
+    const beeLink = link?.site === "beecrowd";
+    const open = link?.open || (link?.site === "CSES" && !!user.csesUser);
+    check(photo || user.verified || user.atVerified || user.csesUser || (beeLink && official && user.beeUser), "Faltou a foto");
+    check(!pasted || open || beeLink, "Diga qual problema, porque esse link é privado");
+    check(!b.bee || (photo && !b.submission && !link), "Use a captura e os dados da submissão do beecrowd");
+    check(!beeLink || !b.submission || b.submission === link.id, "O número da submissão não confere com o link");
     await refreshAdded();
-    if (!lookup(input) && Date.now() > expires) await refresh().catch(() => {});
-    let q = lookup(input),
-      accepted;
-    const site = b.submission
-      ? b.site === "AtCoder"
-        ? "AtCoder"
-        : "Codeforces"
-      : q?.s;
+    if (!pasted && !beeLink && !b.bee && !lookup(input) && Date.now() > expires)
+      await refresh().catch(() => {});
+    let q = pasted ? undefined : lookup(input),
+      accepted = open || beeLink ? await fromLink(user, link) : undefined;
+    if (!q && b.bee) q = uncataloguedBee(beeProblemId(input));
+    if (beeLink && !pasted)
+      check((q?.s === "beecrowd" ? q.id : beeProblemId(input)) === accepted.code,
+        "O problema não confere com o AC do beecrowd");
+    if (accepted) b.submission = accepted.id;
+    const site = accepted
+      ? accepted.site
+      : b.submission
+        ? verifying(b)
+        : q?.s;
     const { handle } = judges[site] ? account(user, site) : {};
     if (b.submission || handle) {
-      const recent = await judges[site].recent(handle).catch((e) => {
-        // With a photo the day still counts while AtCoder Problems is down.
-        if (site === "AtCoder" && photo && !b.submission) return [];
-        throw e;
-      });
+      const recent = accepted
+        ? [accepted]
+        : await judges[site].recent(handle, q?.id, id).catch((e) => {
+            // With a photo the day still counts while the site is down.
+            if (site !== "Codeforces" && photo && !b.submission) return [];
+            throw e;
+          });
       accepted = b.submission
         ? recent.find((a) => a.id === Number(b.submission))
         : recent.find((a) => a.code === q.id);
@@ -247,7 +319,7 @@ export function createApp(db, { origin: appOrigin, port }) {
         const [, contest, index] =
           accepted.code.match(/^(\d+)([A-Za-z].*)$/) || [];
         check(contest || accepted.url, "Problema inválido");
-        q = lookup(accepted.code) || {
+        q = solvedOn(site, accepted.code) || {
           title:
             site +
             " " +
@@ -265,22 +337,31 @@ export function createApp(db, { origin: appOrigin, port }) {
       }
     }
     const current = await sql(
-      "SELECT handle,verified,atHandle,atVerified FROM users WHERE id=?",
+      "SELECT handle,verified,atHandle,atVerified,beeUser,csesUser FROM users WHERE id=?",
     ).get(id);
     check(
-      current.handle === user.handle && current.atHandle === user.atHandle,
+      current.handle === user.handle && current.atHandle === user.atHandle &&
+        (site !== "CSES" || !accepted || current.csesUser === user.csesUser) &&
+        (!beeLink || current.beeUser === user.beeUser),
       "Seu perfil mudou, abra o registro de novo",
     );
-    const now = day(),
-      { date, credited, verifiedBy, xp } = credit(
+    const proof = b.bee ? beeProof(b.bee, q?.s === "beecrowd" && q.id) : null;
+    const auto = proof && (await bee.automatic(photo, b.bee));
+    const now = await todayOf(id),
+      sent = proof || accepted,
+      date = sent ? sentOn(sent, now) : now,
+      { verifiedBy } = credit(
         account(current, site),
-        accepted,
+        accepted && { ...accepted, date },
         now,
         photo,
-      );
-    const photos = await sql(
-      "SELECT count(*) n FROM logs WHERE id=? AND recordedOn=? AND credited=1 AND verifiedBy IS NULL AND xp>0",
-    ).get(id, now);
+      ),
+      credited = Number(isOpen(date, now)),
+      // Counts among the solutions of its own day.
+      recordedOn = credited ? date : now;
+    const earlier = await sql(
+      "SELECT count(*) n FROM logs WHERE id=? AND recordedOn=? AND credited=1",
+    ).get(id, recordedOn);
     const category = b.category || q?.tag;
     check(categories.includes(category), "Escolha a categoria do problema");
     const title = q?.title || input;
@@ -288,7 +369,11 @@ export function createApp(db, { origin: appOrigin, port }) {
     const review =
       method === methods[0] ? null : shift(now, method === methods[1] ? 7 : 3);
     const saved = await sql(
-      "INSERT OR IGNORE INTO logs(id,date,title,photo,hash,category,tags,url,level,source,recordedOn,submittedAt,submission,credited,verifiedBy,attempt,method,reviewOn,xp) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+      // Once a question enters the catalog or changes name, it keeps its URL.
+      "INSERT OR IGNORE INTO logs(id,date,title,photo,hash,category,tags,url,level,source,recordedOn,submittedAt,submission,credited,verifiedBy,attempt,method,reviewOn,xp,beeRun,beeReview,beeTicket,beeFullXp) " +
+      "SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? " +
+      "WHERE NOT EXISTS (SELECT 1 FROM logs WHERE id=? AND source='beecrowd' AND url=?) " +
+      "AND (? IS NULL OR EXISTS (SELECT 1 FROM users WHERE id=? AND beeUser=?))",
     ).run(
       id,
       date,
@@ -300,19 +385,25 @@ export function createApp(db, { origin: appOrigin, port }) {
       q?.url || "",
       q?.r || null,
       q?.s || "Manual",
-      now,
-      accepted?.submittedAt || null,
-      accepted?.id || null,
+      recordedOn,
+      accepted?.submittedAt || proof?.submittedAt || null,
+      beeLink ? null : accepted?.id || null,
       credited,
       verifiedBy,
       attempt,
       method,
       review,
-      verifiedBy || photos.n < PHOTO_LIMIT ? xp : 0,
+      credited ? worth(earlier.n, verifiedBy || auto, isHard(q?.r, user.rating)) : 0,
+      beeLink ? accepted.id : proof?.run,
+      auto ? "auto" : proof?.review,
+      auto ? null : proof?.ticket,
+      q?.s === "beecrowd" && credited ? worth(earlier.n, true, isHard(q.r, user.rating)) : null,
+      id, q?.s === "beecrowd" ? q.url : null,
+      beeLink ? user.beeUser : null, id, user.beeUser,
     );
     // The first try may have been saved even though its answer got lost.
     if (!saved.changes && (await repeated())) return;
-    check(saved.changes, "Você já registrou esse problema ou essa foto");
+    check(saved.changes, proof || beeLink ? "Problema, submissão ou foto já registrados" : "Você já registrou esse problema ou essa foto");
     const practice = await sql(
       "SELECT tries FROM practice WHERE id=? AND title=?",
     ).get(id, title);
@@ -337,19 +428,73 @@ export function createApp(db, { origin: appOrigin, port }) {
     if (attempt) await stats.record(id, "submitted", attempt);
   }
   // A photo sent before the site listed the solution can be confirmed later.
-  async function confirmLog(user, n) {
+  // AtCoder Problems can be days late, so waiting photos are compared again
+  // when the person opens the app, at most once an hour. Says if it did.
+  async function settle(user) {
+    const sites = Object.keys(judges).filter((s) => {
+      const { handle, verified } = account(user, s);
+      return handle && verified === handle;
+    });
+    if (!sites.length) return;
+    const photos = await sql(
+      `SELECT rowid AS n,source FROM logs WHERE id=? AND credited=1 AND verifiedBy IS NULL AND photo IS NOT NULL
+        AND date>=? AND source IN (${sites.map(() => "?")}) ORDER BY coalesce(checkedAt,0),rowid DESC`,
+    ).all(user.id, shift(day(), -30), ...sites);
+    if (!photos.length) return;
+    // The others answer everything at once, but CSES needs a request for each
+    // problem. The ones that waited longest go first.
+    const asked = photos.filter((l) => l.source === "CSES").slice(0, 5);
+    const waiting = photos.filter((l) => l.source !== "CSES").concat(asked);
+    const now = Date.now();
+    const turn = await sql(
+      "UPDATE users SET settledAt=? WHERE id=? AND (settledAt IS NULL OR settledAt<?)",
+    ).run(now, user.id, now - 3600000);
+    if (!turn.changes) return;
+    if (asked.length)
+      await sql(
+        `UPDATE logs SET checkedAt=? WHERE rowid IN (${asked.map(() => "?")})`,
+      ).run(now, ...asked.map((l) => l.n));
+    const lists = new Map();
+    const work = Promise.all(
+      waiting.map(({ n }) => confirmLog(user, n, lists).catch(() => {})),
+    );
+    // Opening the app does not wait long for a slow site.
+    let timer;
+    await Promise.race([work, new Promise((r) => (timer = setTimeout(r, 4000)))]);
+    clearTimeout(timer);
+    return true;
+  }
+  async function confirmLog(user, n, lists = new Map()) {
     const log = await sql(
-      "SELECT title,source,date FROM logs WHERE id=? AND rowid=? AND credited=1 AND verifiedBy IS NULL",
+      "SELECT title,source,date,level,xp,url,beeRun,beeFullXp,beeReview,(SELECT count(*) FROM logs AS o WHERE o.id=logs.id AND o.credited=1 AND o.recordedOn=logs.recordedOn AND o.rowid<logs.rowid) AS earlier FROM logs WHERE id=? AND rowid=? AND credited=1 AND verifiedBy IS NULL",
     ).get(user.id, n);
+    if (log?.source === "beecrowd") {
+      check(log.beeRun && !["approved", "auto"].includes(log.beeReview), "Esse treino não dá pra confirmar");
+      const ac = await fromLink(user, { site: log.source, id: log.beeRun });
+      const sent = new Date(ac.submittedAt * 1000);
+      check(ac.code === beeProblemId(log.url) && [day(sent),civil(sent)].includes(log.date),
+        "A questão ou a data da submissão não confere com o treino");
+      const full = log.beeFullXp ?? worth(log.earlier, true, isHard(log.level, user.rating));
+      const result = await sql(
+        `UPDATE OR IGNORE logs SET verifiedBy=?,submittedAt=?,xp=?,beeReview=NULL,beeTicket=NULL
+         WHERE id=? AND rowid=? AND beeRun=? AND verifiedBy IS NULL AND coalesce(beeReview,'') NOT IN ('approved','auto')
+         AND EXISTS (SELECT 1 FROM users WHERE id=logs.id AND beeUser=?)`,
+      ).run(user.beeUser, ac.submittedAt, Math.max(log.xp, full), user.id, n, ac.id, user.beeUser);
+      check(result.changes, "Esse AC já foi usado ou o registro mudou");
+      return;
+    }
     check(log && judges[log.source], "Esse treino não dá pra confirmar");
     const { handle, verified } = account(user, log.source);
     check(
       handle && verified === handle,
       "Confirme sua conta do " + log.source + " primeiro",
     );
-    const accepted = (await judges[log.source].recent(handle)).find(
+    const code = log.source === "CSES" ? log.url.split("/").pop() : "";
+    const key = log.source + code;
+    if (!lists.has(key)) lists.set(key, judges[log.source].recent(handle, code, user.id));
+    const accepted = (await lists.get(key)).find(
       (a) =>
-        a.date === log.date &&
+        [a.date, civil(new Date(a.submittedAt * 1000))].includes(log.date) &&
         (log.title + " ").startsWith(log.source + " " + a.code + " "),
     );
     check(
@@ -362,21 +507,35 @@ export function createApp(db, { origin: appOrigin, port }) {
     );
     const saved = await sql(
       "UPDATE OR IGNORE logs SET verifiedBy=?,submission=?,submittedAt=?,xp=? WHERE id=? AND rowid=? AND verifiedBy IS NULL",
-    ).run(handle, accepted.id, accepted.submittedAt, XP, user.id, n);
+    ).run(
+      handle,
+      accepted.id,
+      accepted.submittedAt,
+      Math.max(log.xp, worth(log.earlier, true, isHard(log.level, user.rating))),
+      user.id,
+      n,
+    );
     check(saved.changes, "Esse AC já foi usado em outro registro");
   }
   // Confirmed accounts first. One site down does not hide the other.
-  async function recentOf(user) {
-    const sites = Object.keys(judges).filter((s) => account(user, s).handle);
-    check(sites.length, "Coloque seu Codeforces ou AtCoder no perfil");
+  async function recentOf(user, includeBee, task) {
+    // CSES has no list of everything, only of one task.
+    const sites = Object.keys(judges).filter(
+      (s) => account(user, s).handle && (s === "CSES") === !!task,
+    );
+    // Only ask for private submissions on the player's explicit action.
+    if (includeBee && official && user.beeUser) sites.push("beecrowd");
+    check(sites.length, task ? "Conecte sua conta do CSES no perfil" : "Coloque seu Codeforces ou AtCoder no perfil");
+    const today = await todayOf(user.id);
     const lists = await Promise.allSettled(
       sites.map(async (site) =>
-        (await judges[site].recent(account(user, site).handle))
+        (await (site === "beecrowd" ? official : judges[site]).recent(account(user, site).handle, task, user.id))
           .slice(0, 20)
           .map((a) => ({
             ...a,
+            date: sentOn(a, today),
             site,
-            name: a.name || lookup(a.code)?.name || "",
+            name: a.name || solvedOn(site, a.code)?.name || "",
           })),
       ),
     );
@@ -456,7 +615,7 @@ export function createApp(db, { origin: appOrigin, port }) {
         }
         b = JSON.parse(Buffer.concat(parts).toString());
       }
-      const user = await authenticate(req, res, route, b);
+      let user = await authenticate(req, res, route, b);
       if (route === "logout") return json({});
       check(user, "Entre na sua conta", 401);
       const { id } = user;
@@ -549,7 +708,13 @@ export function createApp(db, { origin: appOrigin, port }) {
         return json(catalog);
       }
       if (route === "recent")
-        return json(await recentOf(user));
+        return json(await recentOf(user, params.get("bee") === "1", params.get("cses")));
+      if (route === "submission") {
+        const link = submissionOf(b.link);
+        check(link, "Esse não é o link de uma submissão");
+        if (link.site === "Codeforces") await refresh().catch(() => {});
+        return json(await fromLink(user, link));
+      }
       if (route === "verify" && b.start)
         return json(await judges[verifying(b)].verify(user, true));
       if (route.startsWith("photo/")) {
@@ -611,7 +776,7 @@ export function createApp(db, { origin: appOrigin, port }) {
       } else if (route === "review") {
         const saved = await sql(
           "UPDATE logs SET reviewOn=? WHERE id=? AND rowid=?",
-        ).run(b.done ? null : shift(day(), 3), id, Number(b.n));
+        ).run(b.done ? null : shift(await todayOf(id), 3), id, Number(b.n));
         check(saved.changes, "Treino não encontrado");
       } else if (route === "title") {
         check(
@@ -624,8 +789,9 @@ export function createApp(db, { origin: appOrigin, port }) {
           id,
         );
       } else if (route === "verify")
-        await judges[verifying(b)].verify(user, false);
+        await (b.leave && b.site === "CSES" ? judges.CSES.leave(user) : judges[verifying(b)].verify(user, false));
       else if (route === "confirm") await confirmLog(user, Number(b.n));
+      else if (route === "beeReview") await bee.request(user, b);
       else if (route === "profile") await saveProfile(user, b);
       else if (route === "room") await network.team(user, b);
       else if (route === "friend") await network.friend(user, b);
@@ -641,10 +807,16 @@ export function createApp(db, { origin: appOrigin, port }) {
           ["me", "register", "login", "password"].includes(route),
           "Opção inválida",
         );
+      const reload = () => sql(`SELECT ${profile} FROM users WHERE id=?`).get(id);
+      // Settling may find out that the CSES account is no longer connected.
+      if (route === "me" && (await settle(user))) user = await reload();
       const fresh = ["me", "register", "login"].includes(route)
         ? await follow(user)
-        : await sql(`SELECT ${profile} FROM users WHERE id=?`).get(id);
-      json(await network.summary(fresh, params));
+        : await reload();
+      const summary = await network.summary(fresh, params);
+      if (official && fresh.beeUser)
+        summary.bee = { id: fresh.beeUser, authorize: official.authorize };
+      json(summary);
     } catch (e) {
       res.statusCode = e.status || (e instanceof SyntaxError ? 400 : 500);
       const note = (task) =>

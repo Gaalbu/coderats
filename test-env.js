@@ -9,6 +9,7 @@ export function testEnv(port, adminPort, path = ":memory:") {
     HOST: "127.0.0.1",
     PORT: port,
     ADMIN_PORT: adminPort,
+    NODE_OPTIONS: "--import " + new URL("test-clock.js", import.meta.url),
   };
   for (const key of [
     "ADMIN_MODE",

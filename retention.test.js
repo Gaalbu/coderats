@@ -12,34 +12,38 @@ import { reports } from "./reports.js";
 
 const dates = (n) =>
   Array.from({ length: n }, (_, i) => shift("2026-01-01", i));
-test("o escudo segura um dia por semana e volta na segunda, sem acumular", () => {
+test("os escudos seguram dois dias por semana e voltam na segunda, sem acumular", () => {
   // 2026-01-05 is a Monday.
   const full = habit(dates(6), "2026-01-07");
   assert.equal(full.count, 6);
   assert.equal(full.active, 6);
   assert.equal(habit([...dates(6), ...dates(6)], "2026-01-07").count, 6);
-  // Today is still open, so it does not spend the shield.
-  assert.equal(full.balance, 1);
+  // Today is still open, so it does not spend a shield.
+  assert.equal(full.balance, 2);
   const used = habit(dates(6), "2026-01-08");
   assert.deepEqual(used.protectedDays, ["2026-01-07"]);
   assert.equal(used.count, 6);
-  assert.equal(used.balance, 0);
-  // A second day off in the same week ends the streak.
-  const lost = habit(dates(6), "2026-01-09");
+  assert.equal(used.balance, 1);
+  const twice = habit(dates(6), "2026-01-09");
+  assert.deepEqual(twice.protectedDays, ["2026-01-07", "2026-01-08"]);
+  assert.deepEqual([twice.count, twice.balance], [6, 0]);
+  // A third day off in the same week ends the streak.
+  const lost = habit(dates(6), "2026-01-10");
   assert.equal(lost.count, 0);
   assert.equal(lost.best, 6);
-  assert.deepEqual(lost.losses, ["2026-01-09"]);
-  // Sunday still spends this week's shield, and Monday brings another one.
+  assert.deepEqual(lost.losses, ["2026-01-10"]);
+  // Sunday still spends this week's shields, and Monday brings new ones.
   assert.equal(habit([...dates(6), "2026-01-08"], "2026-01-11").balance, 0);
   const week = [...dates(6), "2026-01-08", "2026-01-09", "2026-01-10", "2026-01-11"];
-  assert.equal(habit(week, "2026-01-11").balance, 0);
-  assert.equal(habit(week, "2026-01-12").balance, 1);
+  assert.equal(habit(week, "2026-01-11").balance, 1);
+  assert.equal(habit(week, "2026-01-12").balance, 2);
   // Sunday and Monday off belong to different weeks, so both are held.
   const both = habit(dates(10), "2026-01-13");
   assert.deepEqual(both.protectedDays, ["2026-01-11", "2026-01-12"]);
   assert.equal(both.count, 10);
   // Weeks without a day off do not pile up shields.
-  assert.equal(habit(dates(28), "2026-01-31").count, 0);
+  assert.equal(habit(dates(28), "2026-01-31").count, 28);
+  assert.equal(habit(dates(28), "2026-02-01").count, 0);
 });
 test("corte de São Paulo, semana civil e resumo sem aceites antigos", () => {
   assert.equal(day(new Date("2026-01-01T02:59:59Z")), "2025-12-31");

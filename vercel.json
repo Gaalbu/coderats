@@ -14,7 +14,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 60,
-      "includeFiles": "node_modules/@tensorflow/tfjs-backend-wasm/dist/*.wasm"
+      "includeFiles": "node_modules/{@tensorflow/tfjs-backend-wasm/dist/*.wasm,@tesseract.js-data/eng/4.0.0_best_int/*,tesseract.js-core/*-lstm.wasm}"
     }
   },
   "rewrites": [

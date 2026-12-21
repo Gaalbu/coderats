@@ -1,5 +1,7 @@
 ﻿import { esc, options } from "./views.js";
 import { ratings } from "./picker.js";
+import { rat } from "./art.js";
+import { blocks, insights, weekdays } from "./insights.js";
 const fmt = (d) =>
   d.slice(0, 10).split("-").reverse().join("/") + d.slice(10, 16);
 const empty = '<p class="hint">Nada por aqui nesse período</p>';
@@ -21,23 +23,115 @@ function bars(title, data) {
     data
       .map(
         ([k, n]) =>
-          `<div class="measure"><span>${esc(k)}</span><b>${n}</b><progress max="${data[0][1]}" value="${n}"></progress></div>`,
+          `<div class="measure"><span>${esc(k)}</span><b>${n}</b><progress max="${Math.max(...data.map((a) => a[1]))}" value="${n}" aria-hidden="true"></progress></div>`,
       )
       .join("") || empty,
   );
 }
-const metrics = ["Visitantes", "Telas vistas", "Soluções", "Erros e recusas"];
-export function chart(d, i = 1) {
-  const field = ["people", "views", "solved", "errors"][i],
-    max = Math.max(1, ...d.series.map((a) => a[field]));
-  return `<div class="bars">${d.series
+const metrics = [
+  ["Visitaram", "people", (d) => d.visitors, "pessoas no período"],
+  ["Treinaram", "trained", (d) => d.trained, "pessoas no período"],
+  ["Soluções", "solved", (d) => d.solved, "registradas"],
+  ["AC confirmado", "confirmed", (d) => d.confirmed, "pelo site ou pelo admin"],
+  ["Telas vistas", "views", (d) => d.views, "aberturas"],
+  ["Erros nas telas", "errors", (d) => d.errors, "no período"],
+];
+const icon = (n) => `<i data-lucide="${n}"></i>`;
+// Against the same number of days right before. Fewer errors is good news.
+function delta(now, before, lower) {
+  if (!before) return `<em>${now ? "Sem período anterior" : "Nada ainda"}</em>`;
+  const change = Math.round(((now - before) * 100) / before);
+  if (!change) return `<em>Igual a antes · ${before}</em>`;
+  const good = change > 0 !== !!lower;
+  return `<em class="${good ? "good" : "bad"}">${icon(change > 0 ? "trending-up" : "trending-down")}${change > 0 ? "+" : ""}${change}% · antes ${before}</em>`;
+}
+function spark(values) {
+  const max = Math.max(1, ...values);
+  const points = values.map(
+    (n, i) => `${((i * 100) / Math.max(1, values.length - 1)).toFixed(1)},${(26 - (n * 24) / max).toFixed(1)}`,
+  );
+  return `<svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,28 ${points.join(" ")} 100,28"/><polyline points="${points.join(" ")}"/></svg>`;
+}
+const kpis = (d) =>
+  `<div class="kpis">${metrics
+    .map(
+      ([name, field, value, unit], i) =>
+        `<button data-do="metric" data-i="${i}" aria-pressed="${i === 2}" class="${i === 2 ? "picked" : ""}"><span>${name}</span><b>${value(d).toLocaleString("pt-BR")}</b><small>${field === "confirmed" && d.solved ? Math.round((d.confirmed * 100) / d.solved) + "% das soluções" : unit}</small>${delta(value(d), d.previous[field], field === "errors")}${spark(d.series.map((a) => a[field]))}</button>`,
+    )
+    .join("")}</div>`;
+export function chart(d, i = 2) {
+  const [name, field] = metrics[i],
+    top = Math.max(...d.series.map((a) => a[field])),
+    // An even scale keeps the middle line on a whole number.
+    max = Math.max(2, top + (top % 2)),
+    peak = d.series.find((a) => a[field] === top);
+  return `<div class="plot"><div class="axis" aria-hidden="true"><span>${max}</span><span>${max / 2}</span><span>0</span></div><div class="bars">${d.series
     .map((a, index) => {
-      const hint = fmt(a.date) + " · " + metrics[i] + ": " + a[field];
-      return `<button data-do="bar" aria-label="${hint}" title="${hint}"><svg viewBox="0 0 10 100" preserveAspectRatio="none"><rect x="0" width="10" rx=".7" y="${100 - (100 * a[field]) / max}" height="${(100 * a[field]) / max}"/></svg><span>${index % Math.ceil(d.days / 6) === 0 ? fmt(a.date).slice(0, 5) : ""}</span></button>`;
+      const hint = weekdays[weekday(a.date)] + ", " + fmt(a.date).slice(0, 5) + " · " + name + ": " + a[field];
+      const height = (100 * a[field]) / max;
+      return `<button data-do="bar" data-tip="${hint}" aria-label="${hint}" class="${a.date === d.today ? "today" : ""} ${weekday(a.date) > 4 ? "weekend" : ""}"><svg viewBox="0 0 10 100" preserveAspectRatio="none"><rect x="0" width="10" y="${100 - height}" height="${height}"/></svg><span>${a.date === d.today ? "Hoje" : (d.days - 1 - index) % Math.ceil(d.days / 6) === 0 && d.days - 1 - index >= d.days / 12 ? fmt(a.date).slice(0, 5) : ""}</span></button>`;
     })
-    .join(
-      "",
-    )}</div><p class="hint" id="point">${metrics[i]} · Pico diário de ${max === 1 && !d.series.some((a) => a[field]) ? 0 : max} · Toque em um dia para ver o valor</p>`;
+    .join("")}</div></div><p class="hint" id="point">${top ? `${name} · pico de ${top} em ${fmt(peak.date).slice(0, 5)}` : "Nada por aqui nesse período"}</p>`;
+}
+const weekday = (date) => (new Date(date + "T12:00Z").getUTCDay() + 6) % 7;
+const flames = { lit: ["flame", "Treinou hoje"], out: ["flame", "Falta o de hoje"], ice: ["snowflake", "Congelada pelo escudo"] };
+const burning = (a) =>
+  a.streak
+    ? `<span class="fire ${a.flame}" title="${flames[a.flame][1]}">${icon(flames[a.flame][0])}${a.streak} d</span>`
+    : '<span class="fire out">0 d</span>';
+const presence = (a) =>
+  `<div class="presence">${a.days
+    .map((v) => {
+      const [kind, text] = v.solved
+        ? [v.solved > 1 ? "many" : "one", v.solved + (v.solved === 1 ? " solução" : " soluções")]
+        : v.kept
+          ? ["kept", "Escudo segurou"]
+          : v.seen
+            ? ["seen", "Só visitou"]
+            : ["", "Não apareceu"];
+      const hint = fmt(v.date).slice(0, 5) + " · " + text;
+      return `<i class="${kind}" role="img" aria-label="${hint}" data-tip="@${esc(a.login)} · ${hint}"></i>`;
+    })
+    .join("")}</div>`;
+const when = (last, today) => {
+  if (!last) return "Nunca";
+  const n = Math.round((Date.parse(today) - Date.parse(last.slice(0, 10))) / 86400000);
+  return n <= 0 ? "Hoje, " + last.slice(11, 16) : n === 1 ? "Ontem" : "Há " + n + " dias";
+};
+function crowd(d) {
+  return box(
+    "Quem está aparecendo",
+    `<div class="crowd">${d.people
+      .map(
+        (a) =>
+          `<div><button data-do="filterUser" data-login="${esc(a.login)}"><b>${esc(a.name)}</b><small>${when(a.last, d.today)}</small></button>${presence(a)}${burning(a)}</div>`,
+      )
+      .join("")}</div><p class="key"><span><i class="many"></i>2 ou mais</span><span><i class="one"></i>1 solução</span><span><i class="kept"></i>Escudo</span><span><i class="seen"></i>Só visitou</span><span><i></i>Nada</span></p>`,
+    true,
+  );
+}
+function hours(d) {
+  const max = Math.max(1, ...d.heat.flat());
+  return box(
+    "Quando a galera usa",
+    `<div class="scroll"><table class="heat"><thead><tr><th></th>${blocks.map((b) => `<th>${b}</th>`).join("")}</tr></thead><tbody>${d.heat
+      .map(
+        (row, w) =>
+          `<tr><th>${weekdays[w].slice(0, 3)}</th>${row
+            .map((n, b) => `<td class="l${n ? Math.ceil((n * 4) / max) : 0}" data-tip="${weekdays[w]}, ${blocks[b]} · ${n} ${n === 1 ? "visita" : "visitas"}">${n || ""}</td>`)
+            .join("")}</tr>`,
+      )
+      .join("")}</tbody></table></div><p class="hint">Cada pessoa conta uma vez por dia em cada faixa</p>`,
+  );
+}
+function briefing(d, ops) {
+  const { headline, todo, ideas } = insights(d, ops);
+  const tones = { bad: "octagon-alert", warn: "triangle-alert", info: "info" };
+  const item = (kind, mark, a) =>
+    `<${a.page ? `button data-do="goto" data-id="${a.page}"` : "div"} class="note ${kind}">${icon(mark)}<span><b>${esc(a.title)}</b><small>${esc(a.text)}</small></span>${a.page ? icon("chevron-right") : ""}</${a.page ? "button" : "div"}>`;
+  return `<section class="brief"><div class="hello">${rat}<div><small>${weekdays[weekday(d.today)]}, ${fmt(d.today)}</small><h2>${esc(headline)}</h2></div></div>
+   <div class="notes"><div><h3>Precisa de você <b>${todo.length}</b></h3>${todo.map((a) => item(a.tone, tones[a.tone], a)).join("") || '<p class="calm">' + icon("circle-check") + "Tudo em dia, nada esperando você</p>"}</div>
+   <div><h3>Ideias <b>${ideas.length}</b></h3>${ideas.map((a) => item("idea", "lightbulb", a)).join("") || '<p class="hint">Ainda há poucos dados para sugerir algo</p>'}</div></div></section>`;
 }
 export function problemTable(d, rate = false) {
   const list = rate
@@ -162,28 +256,33 @@ export function dashboard(d, page, ops, tab) {
   if(page==="retention")return toolbar+'<div class="reports">'+habitReports(d.retention)+'</div>';
   if(page==="accounts"){
     const users=new Map(ops.users.map(a=>[a.login,a]));
-    return toolbar+box("Contas e sequências", table(
-      "Maratonista|Sequência|XP total|Soluções no período|Telas vistas|Último acesso|Categoria favorita|Acesso",
+    const proof=a=>a.proved?'<span class="state good">Confirmada</span>':a.linked?'<span class="state warn">Sem confirmar</span>':'<span class="state">Sem vínculo</span>';
+    return toolbar+'<div class="accounts">'+box("Contas", table(
+      "Maratonista|Sequência|Últimos 14 dias|Última visita|No período|Total|XP|Rating|Conta nos sites|Favorita|Acesso",
       d.people.map(a=>{
         const u=users.get(a.login);
         return [
-          `<button data-do="filterUser" data-login="${esc(a.login)}">${esc(a.name)} · @${esc(a.login)}</button>`,
-          a.streak+" d",a.xp,a.period,a.views,a.last?fmt(a.last):"—",esc(a.category||"—"),
+          `<button data-do="filterUser" data-login="${esc(a.login)}">${esc(a.name)}</button><small>@${esc(a.login)}</small>`,
+          burning(a)+`<small>Recorde ${a.best}</small>`,presence(a),when(a.last,d.today),a.period,a.total,a.xp.toLocaleString("pt-BR"),a.rating,proof(a),esc(a.category||"—"),
           (u?.admin ? '<strong>Administrador</strong>' : u ? `<button data-do="suspend" data-login="${esc(a.login)}" data-flag="${u.suspended}" class="${u.suspended?"":"danger"}">${u.suspended?"Reativar":"Suspender"}</button>`:"")+
-          `<button data-do="revokeAll" data-login="${esc(a.login)}">Sair do app em todos os dispositivos</button>`
+          `<button data-do="revokeAll" data-login="${esc(a.login)}">Desconectar</button>`
         ]
-      })));
+      })))+"</div>";
   }
   if(page==="inbox"){
     return inbox(d.feedback,tab);
   }
   if(page==="training")return toolbar+`<div class="reports">
     ${box("Problemas",`<select id="problemOrder" aria-label="Ordenar problemas"><option>Mais resolvidos</option><option>Maior taxa de conclusão</option></select><p class="hint">Cada pessoa conta uma vez. A taxa considera quem abriu o problema pelo app.</p><div id="problemRows">${problemTable(d)}</div>`,true)}
-    ${bars("Categorias",d.categories)}${bars("Plataformas",d.sources)}
+    ${bars("Categorias",d.categories.slice(0,8))}${bars("Plataformas",d.sources)}
+    ${bars("Nível dos problemas",d.levels)}${bars("Como resolveram",d.methods)}
     ${box("Últimas soluções",table("Dia|Conta|Problema|Categoria", d.recent.map(l=>[fmt(l.date),"@"+esc(l.login),esc(l.title),esc(l.category)])),true)}</div>`;
   if(page==="errors")return toolbar+box("Erros e requisições recusadas",eventRows(d.issues));
-  return toolbar+`<div class="kpis">${[d.visitors,d.views,d.solved,d.errors].map((n,i)=>`<button data-do="metric" data-i="${i}" class="${i===1?"picked":""}">${metrics[i]}<b>${n}</b><em>Anterior · ${d.previous[i]}</em></button>`).join("")}</div>
-   <div class="reports">${box("Atividade diária",'<div id="plot">'+chart(d)+'</div>',true)}
+  // Looking at one person there is no group to sum up.
+  return (d.login?"":briefing(d,ops))+toolbar+kpis(d)+`
+   <div class="reports">${box("Dia a dia",'<div id="plot">'+chart(d)+'</div>',true)}
+   ${crowd(d)}
+   ${hours(d)}${bars("Assuntos mais treinados",d.categories.slice(0,8))}
    ${bars("Telas visitadas", d.screens)}${bars("Dispositivos por visualização", d.devices)}
    ${box("Últimos acessos",eventRows(d.accesses),true)}</div>`;
 }

@@ -17,11 +17,13 @@ O ACaí é um treino diário de programação competitiva. Resolva um problema, 
 - **Desafio do dia** perto do seu rating, com problemas do Codeforces, AtCoder, beecrowd e CSES
 - **Questões da galera**, de qualquer site, sugeridas no app e aprovadas no painel
 - **Trilha** por assunto, com problemas em ordem de dificuldade e o que você já fez no Codeforces
-- **Sequência** com um escudo por semana, que segura um dia de folga
+- **Sequência** com dois escudos por semana, e cada um segura um dia de folga
 - **Ranking** por dia, semana, mês ou ano, de pessoas e equipes
 - **Equipes** de até três, como na maratona
 - **Caderno** com tentativas e revisões agendadas
 - **Codeforces e AtCoder** vinculados, para registrar um aceite sem precisar de foto
+- **beecrowd** com busca por número, importação de aceites e conferência da captura a pedido
+- **Cinco temas** e uma fonte com serifa, em **Perfil → Configurações**
 - **Contests** do Codeforces e do AtCoder que vêm aí, com aviso de 15 minutos a 1 dia antes
 - **Tutoriais** rápidos para montar equipe, personalizar o perfil e mandar feedback
 - **Lembrete** diário no app Android ou na agenda do celular
@@ -40,13 +42,29 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 <details>
 <summary><b>Registros e pontos</b></summary>
 
-- Uma solução do dia vale 10 XP com o AC confirmado no Codeforces ou no AtCoder, e 5 XP com foto. O primeiro registro do dia conta para a sequência.
-- Só as três primeiras fotos do dia dão XP. Depois disso o registro continua valendo, e o XP vem se o AC for confirmado.
+- As três primeiras soluções do dia valem 10 XP com o AC confirmado e 5 XP com foto. Um AC confirmado 100 pontos ou mais acima do seu rating, como o do Desafio, vale 13. O primeiro registro do dia conta para a sequência.
+- Depois das três, o botão **Mais um** traz outro problema. Cada solução a mais vale 5, 4, 3, 2 e 1 XP, com foto ou AC confirmado, e dali em diante sempre 1.
+- No Codeforces e no AtCoder, cole o link da submissão no lugar do problema. Quando o app confirma o aceite e a conta, a foto é opcional. No CSES, conecte a conta em **Perfil** e escolha a questão ou cole o link do seu envio. No beecrowd, use a importação abaixo.
 - O problema pode vir por link, código ou nome, como `4A`, `ABC086 A`, `beecrowd 1001` ou `cses 1068`.
-- O registro pede uma foto, que fica privada. Ela é opcional quando a conta e o aceite foram confirmados. O app não confere se a foto mostra mesmo um aceite, por isso ela vale menos.
-- Um registro com foto pode ser confirmado depois, no Calendário, e ganha o XP que faltava. No AtCoder isso pode levar dias, porque os aceites vêm do AtCoder Problems.
-- Aceites antigos do Codeforces entram no calendário, mas não dão XP nem contam para a sequência ou o ranking.
+- A foto fica privada. No beecrowd, você pode autorizar o administrador a abrir a captura de um registro para conferir o aceite.
+- Um registro com foto pode ser confirmado depois, no Calendário, e ganha o XP que faltava. No AtCoder isso pode levar dias, porque os aceites vêm do AtCoder Problems. Com a conta confirmada, o app também tenta sozinho ao abrir, até uma vez por hora, por 30 dias.
+- A conexão do CSES usa a API da [ferramenta oficial](https://github.com/csesfi/cses-cli). A pessoa entra no site do CSES e autoriza, sem passar a senha ao ACaí. O token fica no banco e nos backups, sai do ar ao desconectar e, pelas regras do CSES, também permitiria enviar soluções. O ACaí só consulta. A API não tem garantia de estabilidade, e a foto continua valendo se ela cair.
+- Aceites de dias encerrados ficam no calendário, sem XP, sequência ou ranking.
 - Quem resolve com dica revisa em sete dias. Com editorial, em três. Tentativas e revisões não dão XP.
+
+</details>
+
+<details>
+<summary><b>Registrar um Accepted do beecrowd</b></summary>
+
+1. Em **Minhas submissões** no beecrowd, copie a linha do Accepted, incluindo número da submissão, problema, resultado, data e hora. Também pode copiar várias linhas e escolher um aceite.
+2. No ACaí, cole em **Problema** ou toque em **Importar do beecrowd**. Confira o título, o horário de Brasília e o dia de treino. Se faltar uma coluna, preencha os campos à mão.
+3. Anexe uma captura com a linha inteira, incluindo número da submissão, problema, Accepted e horário. O servidor lê a imagem ao registrar e, se tudo conferir, o AC vale na hora. Recorte e-mail, código-fonte e qualquer dado de acesso.
+4. Se a leitura falhar, o treino vale como foto. Quem marcou a autorização entra na fila do administrador. Também dá para pedir a conferência depois ou cancelá-la em **Perfil → Calendário**. A aprovação completa o XP. Se for recusado, o valor da foto continua valendo.
+
+O texto colado é lido no aparelho. Só os dados da submissão escolhida e a foto acompanham o registro. O link privado sozinho não comprova o aceite. Para contas vinculadas à [API oficial](https://docs.beecrowd.com/), o app também pode confirmar o AC sem foto.
+
+[Instruções do painel, da integração opcional e do catálogo](BEECROWD.md)
 
 </details>
 
@@ -66,9 +84,11 @@ Os convites de amigos e equipe usam o mesmo endereço e continuam esperando depo
 <details>
 <summary><b>Sequência e escudo</b></summary>
 
-- Toda semana você tem um escudo de sequência. Ele se renova na virada de domingo para segunda e não acumula.
-- Perdeu um dia? O escudo segura a sequência, sem somar o dia. Dois dias perdidos na mesma semana zeram a sequência.
-- O dia vira às 4h de São Paulo. O que for feito de madrugada conta para o dia anterior, inclusive os aceites do Codeforces e do AtCoder.
+- Toda semana você tem dois escudos de sequência. Eles se renovam na virada de domingo para segunda e não acumulam.
+- Perdeu um dia? Um escudo segura a sequência, sem somar o dia. Três dias perdidos na mesma semana zeram a sequência.
+- O dia vira à meia-noite de São Paulo para quem já treinou nele. Quem ainda não treinou tem até as 4h para salvar o dia, e a solução seguinte já conta para o novo. A mesma regra vale para os aceites do Codeforces e do AtCoder e para os horários do beecrowd.
+- Um aceite enviado antes da meia-noite ainda entra no dia dele se for registrado até as 4h.
+- O fogo acende quando você resolve o de hoje, fica apagado enquanto falta e congela quando o escudo segurou o dia anterior.
 - Se a sequência acabar, o recorde fica guardado e o app propõe três dias de retomada.
 
 </details>
@@ -159,7 +179,7 @@ O painel não vai para a internet. Ele roda no seu computador, só quando você 
 2. Execute `npm run admin:owner -- seu-usuario`. Só existe um administrador.
 3. Execute `npm run painel` e abra http://127.0.0.1:4174 com a mesma senha. No Windows, dois cliques em `painel.cmd` fazem isso.
 
-Ele aprova as questões sugeridas e mostra acessos, retenção, denúncias, mensagens, erros e falhas de login com IP. Enquanto está aberto, avisa se o app sair do ar e salva uma cópia diária do banco em `.private/nuvem-backups`, por sete dias.
+A primeira tela resume o dia, lista o que espera você (mensagens, sequências em risco, gente sumida, backup atrasado) e sugere ideias com o número que as motivou. O painel também aprova as questões sugeridas e mostra acessos, retenção, denúncias, mensagens, erros e falhas de login com IP. Enquanto está aberto, avisa se o app sair do ar e salva uma cópia diária do banco em `.private/nuvem-backups`, por sete dias.
 
 ## App Android
 
@@ -203,4 +223,4 @@ A Play Store não aceita apps que se atualizam sozinhos. Para publicar lá, reti
 
 ## Feito com
 
-[Vite](https://vite.dev), [Capacitor](https://capacitorjs.com), [Lucide](https://lucide.dev), Martian Mono e Instrument Sans na interface. Node.js, SQLite e [Turso](https://turso.tech) no servidor. [NSFWJS](https://github.com/infinitered/nsfwjs) no filtro de fotos. Problemas, perfis e submissões vêm da [API do Codeforces](https://codeforces.com/apiHelp/methods). As 400 questões do [CSES](https://cses.fi/problemset) ficam em `catalog.js`. Os níveis de AtCoder, beecrowd e CSES são estimados.
+[Vite](https://vite.dev), [Capacitor](https://capacitorjs.com), [Lucide](https://lucide.dev), Martian Mono, Instrument Sans e Source Serif 4 na interface. Node.js, SQLite e [Turso](https://turso.tech) no servidor. [NSFWJS](https://github.com/infinitered/nsfwjs) no filtro de fotos e [Tesseract.js](https://github.com/naptha/tesseract.js) na leitura de capturas. Problemas, perfis e submissões vêm da [API do Codeforces](https://codeforces.com/apiHelp/methods). As 400 questões do [CSES](https://cses.fi/problemset) ficam em `catalog.js`. Os níveis de AtCoder, beecrowd e CSES são estimados.

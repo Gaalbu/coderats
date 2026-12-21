@@ -96,8 +96,9 @@ test("assunto pequeno sobe a trilha do maior", () => {
   const [done] = solved([stack], new Set(), remote);
   assert.deepEqual(done.tags, ["Pilha", "Estruturas de dados"]);
   const all = trail([], [row(1, 800, categories)], 800).map((s) => s.name);
+  // SQL is a beecrowd category without a counterpart in the Codeforces trail.
   assert.deepEqual(
     categories.filter((c) => !all.includes(parents[c] || c)),
-    ["Interativo", "Outros"],
+    ["Interativo", "Outros", "SQL"],
   );
 });
