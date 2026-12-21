@@ -189,6 +189,7 @@ export function proofForm(q) {
  <div id="beeBox" hidden><button type="button" data-do="importBee">Importar do beecrowd</button><div id="beeDetails"></div></div>
  <select name="category" aria-label="Categoria" required hidden><option value="">Categoria</option>${options()}</select>
  <p id="evidence" class="hint" role="status"></p>
+ <button type="button" id="connect" class="external" hidden></button>
  <div class="captures"><label class="upload"><input id="camera" type="file" accept="image/*" capture="environment"><span>${icon("camera")} Foto</span></label><label class="upload gallery"><input id="file" type="file" accept="image/*" aria-label="Galeria"><span>${icon("image-plus")}</span></label></div>
  <img hidden alt="Comprovante">
  <p class="hint" id="logError" role="alert"></p>

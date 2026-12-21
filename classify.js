@@ -124,6 +124,9 @@ const clean = (s) =>
     .replace(/\p{M}/gu, "")
     .replace(/\s+/g, " ")
     .trim();
+// "Grid Paths 1" is how many people write "Grid Paths I".
+const roman = (name) =>
+  name.replace(/ ([1-5])$/, (_, n) => " " + ["i", "ii", "iii", "iv", "v"][n - 1]);
 export function problemIndex(remote = [], added = []) {
   const byText = new Map(),
     byName = new Map();
@@ -157,7 +160,9 @@ export function problemIndex(remote = [], added = []) {
     byName.set(name, byName.has(name) ? null : q);
   }
   return (input) =>
-    byText.get(beeProblemId(input) || key(input)) || byName.get(clean(input));
+    byText.get(beeProblemId(input) || key(input)) ||
+    byName.get(clean(input)) ||
+    byName.get(roman(clean(input)));
 }
 export function handleOf(value) {
   const raw = String(value || "").trim();

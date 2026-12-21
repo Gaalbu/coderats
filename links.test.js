@@ -6,7 +6,8 @@ import { open } from "./db.js";
 import { migrate } from "./schema.js";
 import { createApp } from "./app.js";
 import { flame, habit } from "./dates.js";
-import { submissionOf } from "./links.js";
+import { atcoderTask, submissionOf } from "./links.js";
+import { problemIndex } from "./classify.js";
 import { dailyProblems, feats, titles, worth } from "./training.js";
 
 test("reconhece o link de submissão de cada site", () => {
@@ -22,6 +23,16 @@ test("reconhece o link de submissão de cada site", () => {
   assert.deepEqual(read("https://judge.beecrowd.com/pt/runs/code/77"), ["beecrowd", "", 77, false]);
   for (const other of ["", "4A", "https://codeforces.com/problemset/problem/4/A", "https://atcoder.jp/contests/abc300/submissions/me", "https://mau.com/codeforces.com/contest/4/submission/1"])
     assert.equal(submissionOf(other), null);
+});
+test("reconhece problema do AtCoder fora da lista e nome com número comum", () => {
+  const dp = atcoderTask("https://atcoder.jp/contests/dp/tasks/dp_c?lang=en");
+  assert.deepEqual([dp.id, dp.title, dp.url], ["DP C", "AtCoder DP C", "https://atcoder.jp/contests/dp/tasks/dp_c"]);
+  for (const text of ["ABC489 C", "abc489_c", "AtCoder ABC489 C", "atcoder.jp/contests/abc489/tasks/abc489_c"])
+    assert.equal(atcoderTask(text).id, "ABC489 C");
+  for (const text of ["", "4A", "Matchups", "https://mau.com/atcoder.jp/contests/dp/tasks/dp_c"])
+    assert.equal(atcoderTask(text), null);
+  assert.equal(submissionOf("atcoder.jp/contest/abc489/submissions/81").id, -81);
+  assert.equal(problemIndex()("Grid Paths 1").title, "CSES 1638 · Grid Paths I");
 });
 test("três valem cheio, o difícil vale mais e os extras descem até 1", () => {
   assert.deepEqual([worth(0, true, false), worth(2, true, true), worth(1, false, true)], [10, 13, 5]);

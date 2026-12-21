@@ -7,7 +7,7 @@ import { codeforces, credit } from "./codeforces.js";
 import { atcoder, atcoderHandle } from "./atcoder.js";
 import { worth, isHard } from "./training.js";
 import { cses } from "./cses.js";
-import { submissionOf } from "./links.js";
+import { atcoderTask, submissionOf } from "./links.js";
 import { beeProof, beeReviews } from "./bee-reviews.js";
 import { beeApi } from "./bee-api.js";
 import { beeProblemId, uncataloguedBee } from "./beecrowd.js";
@@ -290,6 +290,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
     let q = pasted ? undefined : lookup(input),
       accepted = open || beeLink ? await fromLink(user, link) : undefined;
     if (!q && b.bee) q = uncataloguedBee(beeProblemId(input));
+    if (!q && !pasted) q = atcoderTask(input) || undefined;
     if (beeLink && !pasted)
       check((q?.s === "beecrowd" ? q.id : beeProblemId(input)) === accepted.code,
         "O problema não confere com o AC do beecrowd");
