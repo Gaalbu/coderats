@@ -8,7 +8,7 @@ import { newRescue } from "./accounts.js";
 import { createApp } from "./app.js";
 import { open } from "./db.js";
 import { operations } from "./operations.js";
-import { migrate } from "./schema.js";
+import { copy, migrate } from "./schema.js";
 
 async function start(t) {
   const db = await open(":memory:");
@@ -141,6 +141,19 @@ test("os códigos não se repetem nem usam sinais parecidos", () => {
 
 // Tables that say nothing about anybody.
 const impersonal = ["bee_requests", "pulse"];
+// Tables that the daily copy leaves out: what opens an account, counters and
+// what the judges can tell again.
+const uncopied = [
+  "admin_sessions",
+  "attempts",
+  "bee_requests",
+  "history",
+  "invites",
+  "pulse",
+  "rescue",
+  "sessions",
+  "strikes",
+];
 test("a conta excluída não deixa nada para trás, e os outros seguem iguais", async (t) => {
   const real = globalThis.fetch;
   const sent = [];
@@ -218,6 +231,15 @@ test("a conta excluída não deixa nada para trás, e os outros seguem iguais", 
     Object.keys(await traces()).sort(),
     tables.filter((name) => !impersonal.includes(name)).sort(),
   );
+  // And has to be in the daily copy, unless it is in the list above.
+  const backup = await open(":memory:");
+  await copy(db, backup);
+  const missing = [];
+  for (const table of tables)
+    if (!(await backup.sql("SELECT 1 FROM " + table).get()))
+      missing.push(table);
+  backup.close();
+  assert.deepEqual(missing.sort(), uncopied);
 
   const leave = (login, password) => phone()("erase", { login, password });
   assert.equal((await leave("ana", "errada")).status, 403);
