@@ -8,7 +8,8 @@ import { explain, helps } from "./help.js";
 
 const files = [
   ...["agenda", "bee-form", "extras", "guide", "help", "picker", "study"],
-  ...["tour", "trail", "views", "main", "index.html", "training", "art"],
+  ...["tour", "trail", "views", "wall", "main", "index.html", "training"],
+  "art",
 ].map((f) => (f.includes(".") ? f : f + ".js"));
 const source = [...files, ...readdirSync("client").map((f) => "client/" + f)]
   .map((f) => readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""))

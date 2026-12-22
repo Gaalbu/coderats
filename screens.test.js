@@ -718,3 +718,83 @@ test("lista guardada não esconde que falta a conexão", async (t) => {
   assert.match($("#picks").textContent, /Sob medida/);
   assert.ok($("#offline"));
 });
+
+test("o queijo aparece na hora, volta atrás sem rede e avisa quem recebeu", async (t) => {
+  const { player } = await setup(t);
+  const ana = await player("ana"),
+    bia = await player("bia");
+  await ana("room", { create: true, name: "Dupla" });
+  await bia("room", { code: (await ana("me")).data.group });
+  await bia("log", { title: "cses 1068", photo: await picture(10) });
+  let network = offline;
+  const one = phone(t, ana, {
+    network: (route) => route.startsWith("cheer") && network(),
+  });
+  await until(() => one.$("#log"));
+  one.tap('nav [data-do="0"]');
+  // The news of the wall leads there, and only once.
+  assert.match(one.$(".tip").textContent, /Chegou o mural/);
+  one.tap(".tip");
+  await until(() => one.$(".post"));
+  one.tap('nav [data-do="0"]');
+  assert.doesNotMatch(one.$("main").textContent, /Chegou o mural/);
+  one.tap('nav [data-do="4"]');
+  const button = () => {
+    const b = one.$('[data-do=cheer][data-login="bia"]');
+    return [b.textContent, b.getAttribute("aria-pressed")];
+  };
+  assert.deepEqual(button(), ["Boa!", "false"]);
+  one.tap("[data-do=cheer]");
+  assert.deepEqual(button(), ["1", "true"]);
+  await until(() => /Sem conexão/.test(one.$("output").textContent));
+  assert.deepEqual(button(), ["Boa!", "false"]);
+  network = () => {};
+  one.tap("[data-do=cheer]");
+  await until(() => !one.$("[data-do=cheer].pop"));
+  assert.deepEqual(button(), ["1", "true"]);
+
+  const two = phone(t, bia);
+  await until(() => two.$("#log"));
+  two.tap('nav [data-do="0"]');
+  assert.equal(two.$(".tip").textContent, "ana mandou queijo!");
+  two.tap(".tip");
+  await until(() => two.$(".post"));
+  const own = [...two.w.document.querySelectorAll(".post")].find((p) =>
+    p.querySelector('[data-login="bia"]'),
+  );
+  assert.match(own.textContent, /Weird Algorithm.*ana$/);
+  assert.equal(own.querySelector("[data-do=cheer]"), null);
+  two.tap('nav [data-do="0"]');
+  assert.doesNotMatch(two.$("main").textContent, /queijo|Chegou o mural/);
+  // Then comes the next thing he has to say, also once.
+  assert.match(two.$(".tip").textContent, /Agora são 2 escudos/);
+  two.tap(".tip");
+  two.tap('nav [data-do="3"]');
+  two.tap('nav [data-do="0"]');
+  assert.doesNotMatch(two.$("main").textContent, /Agora são 2 escudos/);
+});
+
+test("a Turma abre no mural, a não ser que alguém espere resposta ou falte gente", async (t) => {
+  const { player } = await setup(t);
+  const ana = await player("ana"),
+    bia = await player("bia"),
+    caio = await player("caio");
+  const opened = async (call) => {
+    const { $, tap } = phone(t, call);
+    await until(() => $("#log"));
+    tap('nav [data-do="4"]');
+    return { $, tap, tab: $(".switch .active").textContent };
+  };
+  const alone = await opened(ana);
+  assert.equal(alone.tab, "Amigos");
+  // With nobody, the wall also shows the way out.
+  alone.tap('[data-do=section][data-i="3"]');
+  assert.ok(alone.$("main [data-do=shareFriend]"));
+  await ana("friend", { action: "request", login: "bia" });
+  await bia("friend", { action: "accept", login: "ana" });
+  const quiet = await opened(ana);
+  assert.equal(quiet.tab, "Mural");
+  assert.match(quiet.$(".empty").textContent, /Tudo quieto/);
+  await caio("friend", { action: "request", login: "ana" });
+  assert.equal((await opened(ana)).tab, "Amigos (1)");
+});

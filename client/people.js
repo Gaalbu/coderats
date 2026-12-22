@@ -9,19 +9,24 @@ import {
 } from "../extras.js";
 import { explain } from "../help.js";
 import { closeInvite, inviteKey, inviteLink } from "../invite.js";
-import { community, esc, person, publicProfile } from "../views.js";
+import { classHead, community, esc, person, publicProfile } from "../views.js";
+import { crowd, wall } from "../wall.js";
 import { tip } from "./coach.js";
 import { $, afterClose, copyField, dialog, modal, toast } from "./dom.js";
 import { changePage, render } from "./navigation.js";
 import { readPicture } from "./photos.js";
 import { api, excuse, reload, track } from "./server.js";
 import { goTo, today, u, update } from "./state.js";
-// 1 shows friends and 2 shows the team, inside "Turma".
-let section = 1,
+import { visited } from "./wall.js";
+// Inside "Turma", 1 shows friends, 2 the team and 3 the wall. It opens on the
+// wall, unless somebody waits for an answer or there is nobody yet.
+let section,
   search = "",
   teamPhoto = "";
+const opening = () =>
+  crowd(u) && !u.board.some((a) => a.relation === "received") ? 3 : 1;
 export function reset() {
-  section = 1;
+  section = null;
   search = "";
   teamPhoto = "";
   Object.assign(filter, { mode: "Mês", team: false, anchor: "", end: "" });
@@ -41,9 +46,14 @@ export const ranking = {
   },
 };
 export const friends = {
-  draw: () =>
-    (u.group ? "" : tip("trio", "Monte seu trio! Te mostro como", "team")) +
-    list(section),
+  draw() {
+    section ??= opening();
+    return (
+      (u.group ? "" : tip("trio", "Monte seu trio! Te mostro como", "team")) +
+      (section === 3 && crowd(u) ? classHead(u, 3) + wall(u) : list(section))
+    );
+  },
+  ready: () => section === 3 && visited(),
 };
 // Hides who does not match what was typed.
 function narrow() {
@@ -104,7 +114,7 @@ async function show(next) {
     return;
   }
   changePage(4);
-  track("view", ["Ranking", "Amigos", "Equipe"][section]);
+  track("view", ["Ranking", "Amigos", "Equipe", "Mural"][section]);
   window.scrollTo(0, 0);
   await reload();
 }
@@ -158,6 +168,7 @@ export async function answerInvite() {
 }
 export const actions = {
   section: (b) => show(Number(b.dataset.i)),
+  wall: () => show(3),
   async refresh() {
     await reload();
     toast("Ranking atualizado");

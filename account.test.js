@@ -165,6 +165,10 @@ test("a conta excluída não deixa nada para trás, e os outros seguem iguais", 
   await dona("friend", { action: "request", login: "ana" });
   await ana("log", { title: "cses 1068", photo: await picture(10) });
   await bia("log", { title: "cses 1068", photo: await picture(20) });
+  const { today } = (await ana("me")).data;
+  await ana("cheer", { login: "bia", date: today, on: true });
+  const liked = await bia("cheer", { login: "ana", date: today, on: true });
+  assert.equal(liked.status, 200, liked.data.error);
   await ana("practice", { title: "4A" });
   await ana("track", { kind: "view", detail: "Hoje" });
   await ana("feedback", { kind: "Bug", message: "Travou" });

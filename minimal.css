@@ -108,7 +108,8 @@
   grid-template-columns: 2fr 3fr;
   gap: 12px;
 }
-.beeIds label, #beeForm input {
+.beeIds label,
+#beeForm input {
   min-width: 0;
 }
 #beeRows {
@@ -121,7 +122,9 @@
   text-align: left;
   color: var(--accent);
 }
-#beeError:empty, #beeName:empty, #beeRows:empty {
+#beeError:empty,
+#beeName:empty,
+#beeRows:empty {
   display: none;
 }
 #log .captures {
@@ -172,6 +175,7 @@ summary {
   border-top: 1px solid var(--border);
 }
 .pageHead {
+  min-height: 44px;
   margin: 12px 0 22px;
 }
 .pageHead button,

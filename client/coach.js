@@ -16,10 +16,21 @@ export const screen = {
 };
 // One-line tips, shown once per account on this device. A tap opens a guide or
 // does something else.
+const learned = () =>
+  (localStorage.getItem("tips:" + u.login) || "").split(",");
+export function learn(key) {
+  try {
+    const known = learned();
+    if (!known.includes(key))
+      localStorage.setItem(
+        "tips:" + u.login,
+        [...known, key].filter(Boolean).join(),
+      );
+  } catch {}
+}
 export function tip(key, text, guide = "", next = "") {
   try {
-    const seen = localStorage.getItem("tips:" + u.login) || "";
-    if (seen.split(",").includes(key)) return "";
+    if (learned().includes(key)) return "";
   } catch {
     return "";
   }
@@ -31,13 +42,7 @@ const guide = (name) => () => {
 };
 export const actions = {
   tip(b, act) {
-    try {
-      const key = "tips:" + u.login;
-      localStorage.setItem(
-        key,
-        [localStorage.getItem(key), b.dataset.key].filter(Boolean).join(),
-      );
-    } catch {}
+    learn(b.dataset.key);
     b.remove();
     if (b.dataset.guide) startGuide(b.dataset.guide);
     if (b.dataset.next) return act(b.dataset.next, b);

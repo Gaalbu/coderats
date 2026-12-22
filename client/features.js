@@ -17,6 +17,7 @@ import * as reminders from "./reminders.js";
 import * as session from "./session.js";
 import * as todayScreen from "./today.js";
 import * as updates from "./updates.js";
+import * as wall from "./wall.js";
 export const features = [
   navigation,
   todayScreen,
@@ -25,6 +26,7 @@ export const features = [
   queue,
   calendar,
   people,
+  wall,
   profile,
   reminders,
   coach,

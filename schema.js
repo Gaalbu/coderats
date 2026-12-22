@@ -10,6 +10,8 @@ const columns = {
     reminder: "TEXT",
     login: "TEXT",
     joined: "TEXT",
+    // The day of entering the team, told on the wall.
+    roomOn: "TEXT",
     verified: "TEXT",
     atHandle: "TEXT",
     atVerified: "TEXT",
@@ -73,6 +75,7 @@ CREATE TABLE IF NOT EXISTS logs(id TEXT,date TEXT,title TEXT,photo BLOB,hash TEX
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,id TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS practice(id TEXT,title TEXT,category TEXT,url TEXT,last TEXT,tries INTEGER,PRIMARY KEY(id,title));
 CREATE TABLE IF NOT EXISTS friends(sender TEXT,recipient TEXT,accepted INTEGER DEFAULT 0,PRIMARY KEY(sender,recipient));
+CREATE TABLE IF NOT EXISTS cheers(target TEXT,date TEXT,id TEXT,PRIMARY KEY(target,date,id));
 CREATE TABLE IF NOT EXISTS invites(key TEXT PRIMARY KEY,sender TEXT,room TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS teams(code TEXT PRIMARY KEY,owner TEXT,name TEXT,badge BLOB);
 CREATE TABLE IF NOT EXISTS events(id TEXT,date TEXT,time TEXT,kind TEXT,detail TEXT,device TEXT);
@@ -134,6 +137,7 @@ const personal = {
   admin_sessions: ["id"],
   rescue: ["id"],
   friends: ["sender", "recipient"],
+  cheers: ["id", "target"],
   invites: ["sender"],
 };
 // For after somebody left: the lead passes on, and a team without people ends.
@@ -180,6 +184,7 @@ const copied = {
   teams: 8,
   practice: 400,
   friends: 400,
+  cheers: 400,
   events: 400,
   feedback: 400,
   questions: 400,

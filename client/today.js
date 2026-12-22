@@ -8,6 +8,7 @@ import { feelings } from "../rating.js";
 import { nextStep, shortcut } from "../trail.js";
 import { DAILY, EXTRA_XP } from "../training.js";
 import { burning, doorway, esc } from "../views.js";
+import { crowd } from "../wall.js";
 import { tip } from "./coach.js";
 import { guess, mode, more, ofTheDay, opened, pool, steps } from "./daily.js";
 import { modal } from "./dom.js";
@@ -26,6 +27,7 @@ import {
   u,
   update,
 } from "./state.js";
+import { news } from "./wall.js";
 export const weekNames = ["S", "T", "Q", "Q", "S", "S", "D"];
 // Lines seen every day rotate so the joke does not wear out.
 const daily = (list) => list[Number(today.slice(-2)) % list.length];
@@ -126,6 +128,24 @@ function accountTip() {
     connector(site),
   );
 }
+// Pingo says one thing at a time, the most recent news first.
+const talk = () =>
+  news() ||
+  (crowd(u)
+    ? tip(
+        "wall",
+        "Chegou o mural! A turma vê o que você resolve, menos a foto",
+        "",
+        "wall",
+      )
+    : "") ||
+  (u.habit.active && u.habit.balance
+    ? tip(
+        "twoShields",
+        "Agora são 2 escudos por semana! Cada um segura um dia de folga",
+      )
+    : "") ||
+  accountTip();
 // Only shows up when something waits in it.
 function notebook() {
   const tries = u.practice.length,
@@ -148,7 +168,7 @@ export function draw() {
   const started = p && opened?.title === p.title;
   const extra = turn() >= DAILY;
   const closed = extra && !more && !opened;
-  return `${(u.habit.active && u.habit.balance ? tip("twoShields", "Agora são 2 escudos por semana! Cada um segura um dia de folga") : "") || accountTip()}<section class="hero">${scene()}
+  return `${talk()}<section class="hero">${scene()}
  <button aria-label="Abrir calendário" class="week" data-do="1">${weekNames
    .map((w, i) => {
      const d = shift(start, i);

@@ -86,17 +86,21 @@ function teamList(groups) {
       .join("") || "<p>Nenhum trio ainda, bora criar o primeiro?</p>"
   );
 }
+// The title of "Turma" and its tabs, by the number of each one.
+export function classHead(u, section) {
+  const pending = u.board.filter((a) => a.relation === "received").length;
+  const tabs = [
+    [3, "Mural"],
+    [1, "Amigos" + (pending ? ` (${pending})` : "")],
+    [2, "Equipe"],
+  ];
+  return `<div class="pageHead"><h1>Turma</h1>${section === 3 ? ask("wall") : ""}</div><div class="switch">${tabs.map(([i, name]) => `<button data-do="section" data-i="${i}" class="${i === section ? "active" : ""}">${name}</button>`).join("")}</div>`;
+}
 // With fewer people than this, all of them are already on the screen.
 const CROWD = 12;
 export function community(u, section, filter) {
   const people = u.board,
     me = people.find((a) => a.me);
-  const pending = people.filter((a) => a.relation === "received");
-  const tabs = [
-    "Geral",
-    "Amigos" + (pending.length ? " (" + pending.length + ")" : ""),
-    "Equipe",
-  ];
   const rows = filter.team ? groupsOf(people) : people;
   const at = places(rows),
     index = rows.findIndex((r) =>
@@ -111,13 +115,17 @@ export function community(u, section, filter) {
  <div class="periodBar">${filter.mode === "Tudo" ? "<span>Todo o histórico</span>" : `<button data-do="dates">${icon("calendar-days")}${filter.label}</button>`}<button aria-label="Atualizar" data-do="refresh">${icon("refresh-cw")}</button></div>
  ${index < 0 ? "" : `<div class="place"><b>${at[index]}º</b><span>${chase()}</span></div>`}
  ${rows.length > CROWD ? '<input id="search" type="search" placeholder="Buscar pessoa ou equipe" aria-label="Buscar no ranking">' : ""}${filter.team ? teamList(rows) : rows.map((a, i) => person(a, at[i])).join("")}<p hidden id="empty">Ninguém por aqui com esse nome</p>`;
-  if (section === 1) {
+  // With nobody yet, the wall has the same to say as the list of friends.
+  if (section === 1 || section === 3) {
     const list = (title, data) =>
       data.length
         ? `<h2>${title}</h2>${data.map((a) => person(a)).join("")}`
         : "";
     body =
-      list("Querem treinar com você", pending) +
+      list(
+        "Querem treinar com você",
+        people.filter((a) => a.relation === "received"),
+      ) +
       list(
         "Sua galera",
         people.filter((a) => a.relation === "friends"),
@@ -138,7 +146,7 @@ export function community(u, section, filter) {
   }
   if (!section)
     return `<div class="pageHead"><h1>Ranking</h1><button aria-label="Como funciona" data-do="rankingInfo">${icon("info")}</button></div>${body}`;
-  return `<h1>Turma</h1><div class="switch">${tabs.map((t, i) => (i === 0 ? "" : `<button data-do="section" data-i="${i}" class="${i === section ? "active" : ""}">${t}</button>`)).join("")}</div>${body}`;
+  return classHead(u, section) + body;
 }
 const slots = (members, invite) =>
   `<div class="slots">${[0, 1, 2]

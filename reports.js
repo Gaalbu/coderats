@@ -13,6 +13,7 @@ const screens = [
   "Solução",
   "Equipe",
   "Amigos",
+  "Mural",
   "Feedback",
 ];
 const time = () =>

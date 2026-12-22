@@ -824,6 +824,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
       else if (route === "profile") await saveProfile(user, b);
       else if (route === "room") await network.team(user, b);
       else if (route === "friend") await network.friend(user, b);
+      else if (route === "cheer") await network.cheer(user, b);
       else if (route === "log") await saveLog(user, b);
       else if (route === "category") {
         check(categories.includes(b.category), "Categoria inválida");
@@ -870,6 +871,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
           "me",
           "room",
           "friend",
+          "cheer",
           "feedback",
         ].includes(route)
       ) {
