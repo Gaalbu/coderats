@@ -849,6 +849,12 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
       json(summary);
     } catch (e) {
       res.statusCode = e.status || 500;
+      // There is nowhere to write it down, and trying would only take longer.
+      if (e.unreachable) {
+        console.error(route, "sem conexão com o banco:", e.message);
+        res.statusCode = 503;
+        return json({ error: "Deu ruim aqui no servidor, tente de novo" });
+      }
       const note = (task) =>
         task.catch((e) => console.error("Falha ao anotar erro:", e.message));
       if (res.statusCode >= 500) {

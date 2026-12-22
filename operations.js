@@ -29,6 +29,19 @@ export function operations(db, { backupDir, appUrl } = {}) {
     target,
     device,
   ];
+  // Without internet the same error would come every few seconds, so only the
+  // moment it falls and the moment it is back are told.
+  let away = false;
+  function reached(yes) {
+    if (away === !yes) return;
+    away = !yes;
+    console.log(
+      new Date().toLocaleTimeString("pt-BR") +
+        (yes
+          ? " · O banco voltou a responder"
+          : " · Sem conexão com o banco. Confira a internet, o painel volta sozinho"),
+    );
+  }
   const audit = (...details) => db.batch([entry(...details)]);
   async function denied(device) {
     await mark(db, "denied");
@@ -87,9 +100,12 @@ export function operations(db, { backupDir, appUrl } = {}) {
       copies.failed = false;
       await audit("Backup verificado", actor || "sistema");
     } catch (e) {
-      console.error("Falha no backup do ACaí:", e.message);
       copies.failed = true;
-      await audit("Falha no backup", actor || "sistema").catch(() => {});
+      if (e.unreachable) reached(false);
+      else {
+        console.error("Falha no backup do ACaí:", e.message);
+        await audit("Falha no backup", actor || "sistema").catch(() => {});
+      }
       throw Object.assign(
         Error(
           "Falha no backup. Confira a conexão, o espaço e as permissões da pasta.",
@@ -102,7 +118,14 @@ export function operations(db, { backupDir, appUrl } = {}) {
     }
   }
   async function maintain() {
-    await clean().catch((e) => console.error("Falha na limpeza:", e.message));
+    try {
+      await clean();
+      reached(true);
+    } catch (e) {
+      // The next round, in ten minutes, takes care of the backup as well.
+      if (e.unreachable) return reached(false);
+      console.error("Falha na limpeza:", e.message);
+    }
     if (
       backupDir &&
       !copies.busy &&
@@ -282,6 +305,7 @@ export function operations(db, { backupDir, appUrl } = {}) {
   }
   return {
     start,
+    reached,
     snapshot,
     overview,
     audit,

@@ -28,7 +28,7 @@ const groups={"Acompanhar":["home","training","retention","accounts"],"Cuidar":[
 const icons=()=>createIcons({icons:{LayoutDashboard,Users,ChartNoAxesCombined,CodeXml,Inbox,History,MonitorSmartphone,HardDrive,CircleAlert,LogOut,RefreshCw,ShieldCheck,ShieldAlert,TriangleAlert,CircleCheck,ListPlus,Flame,Snowflake,Info,Lightbulb,OctagonAlert,TrendingUp,TrendingDown,ChevronRight}});
 const $=s=>document.querySelector(s), root=$("#root");
 const brand='<div class="brand">'+logo+'ACaí</div>';
-let session, page, tab="new", report, ops, days, login, revision=0, timeout, note;
+let session, page, tab="new", report, ops, days, login, revision=0, timeout, note, stale;
 function notify(message){
   const out=$("output");
   clearTimeout(note);
@@ -58,7 +58,7 @@ async function api(route,data) {
   if(active!==session)throw Error("A sessão mudou.");
   if(active && [401,403].includes(res.status))lock("Entre novamente no painel.");
   const info=await res.json();
-  if(!res.ok)throw Error(info.error||"Verifique o acesso.");
+  if(!res.ok)throw Object.assign(Error(info.error||"Verifique o acesso."),{status:res.status});
   return info;
 }
 function shell(){
@@ -81,6 +81,10 @@ function health(s){
   $("#health").className="ok";
   $("#alerts").textContent=s.alerts.join(" · ");
 }
+function offline(){
+  $("#health").textContent="Sem conexão";
+  $("#health").className="";
+}
 async function refresh(){
   const ticket=++revision;
   const view=page;
@@ -102,8 +106,14 @@ async function refresh(){
     health(ops);
     content.innerHTML=view==="beeReviews"?beePage(next):extra?questionsPage(next):system?systemPage(view,ops):dashboard(report,view,ops,tab);
     icons();
+    stale=false;
   }catch(e){
-    if(ticket===revision)content.textContent="Não foi possível atualizar. Tente novamente.";
+    if(ticket===revision && session){
+      const lost=e instanceof TypeError||e.status===503;
+      content.textContent=lost?"Sem conexão com o banco. Assim que voltar, esta tela atualiza sozinha":"Não foi possível atualizar. Tente novamente.";
+      stale=true;
+      if(lost)offline();
+    }
     throw e;
   }finally{content.removeAttribute("aria-busy")}
 }
@@ -238,10 +248,9 @@ setInterval(async()=>{
     const fresh=await api("status");
     if(!session)return;
     health(fresh);
+    if(stale)await refresh();
   }catch{
-    if(!session)return;
-    $("#health").textContent="Sem conexão";
-    $("#health").className="";
+    if(session)offline();
   }
 },30000);
 window.addEventListener("pagehide",()=>lock());

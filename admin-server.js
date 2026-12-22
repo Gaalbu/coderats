@@ -75,6 +75,7 @@ export function adminServer(db, access, ops, stats) {
       const b=read?null:await body(req);
       if(action==="login")return json(await login(b,device,network(req.socket.remoteAddress)));
       const session=await authorize(req);
+      ops.reached(true);
       if(action==="logout"){
         await sql("DELETE FROM admin_sessions WHERE sid=?").run(session.sid);
         await ops.audit("Saída do painel",session.login,"",device);
@@ -111,6 +112,12 @@ export function adminServer(db, access, ops, stats) {
       }else check(false,"Não encontrado",404);
       json({});
     }catch(error){
+      // There is nowhere to write it down while the database is out of reach.
+      if(error.unreachable){
+        ops.reached(false);
+        res.statusCode=503;
+        return json({error:"Sem conexão com o banco. Confira a internet deste computador"});
+      }
       res.statusCode=error.status||500;
       const note=task=>task.catch(e=>console.error("Falha ao anotar erro:",e.message));
       if([401,403,429].includes(res.statusCode))await note(ops.denied(device));

@@ -33,6 +33,36 @@ async function local(path) {
     close: () => db.close(),
   };
 }
+// The errors of a connection, which may come one inside the other.
+const failures = (e) =>
+  e ? [e.code, ...[e.cause, ...(e.errors || [])].flatMap(failures)] : [];
+// Nobody was found on the other side, so the request never left.
+const unsent = [
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+];
+// The connection fell in the middle, and the request may have arrived.
+const cut = ["ECONNRESET", "ETIMEDOUT", "EPIPE", "UND_ERR_SOCKET"];
+// Short drops pass unnoticed. A write is only sent again when it surely did not
+// arrive, or it could count twice. What fails in the end is `unreachable`.
+const pauses = [300, 1200];
+async function insist(read, send) {
+  for (let i = 0; ; i++)
+    try {
+      return await send();
+    } catch (e) {
+      const codes = failures(e),
+        left = codes.some((code) => cut.includes(code));
+      if (!left && !codes.some((code) => unsent.includes(code))) throw e;
+      if (i === pauses.length || (left && !read))
+        throw Object.assign(e, { unreachable: true });
+      await new Promise((next) => setTimeout(next, pauses[i]));
+    }
+}
 async function remote(url, authToken) {
   // This client is plain JavaScript over HTTPS, with no native binary.
   const { createClient } = await import("@libsql/client/http");
@@ -43,9 +73,18 @@ async function remote(url, authToken) {
   });
   const statement = ([sql, ...args]) => ({ sql, args });
   return {
-    execute: async (q) => result(await client.execute(statement(q))),
+    execute: async (q) =>
+      result(
+        await insist(/^\s*SELECT\b/i.test(q[0]), () =>
+          client.execute(statement(q)),
+        ),
+      ),
     batch: async (list, mode) =>
-      (await client.batch(list.map(statement), mode)).map(result),
+      (
+        await insist(mode === "read", () =>
+          client.batch(list.map(statement), mode),
+        )
+      ).map(result),
     close: () => client.close(),
   };
 }

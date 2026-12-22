@@ -55,6 +55,83 @@ test("a equipe nunca passa de três nem fica sem liderança", async () => {
   assert.equal(await db.sql("SELECT 1 FROM teams").get(), undefined);
   db.close();
 });
+// What the computer of the owner went through when its internet fell.
+test("a queda de conexão com o banco é tentada de novo e contada uma vez só", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "acai-queda-")),
+    turso = fakeTurso(join(dir, "nuvem.sqlite"), "segredo");
+  await listen(turso, 0);
+  const real = globalThis.fetch;
+  // The codes the next requests to the database fail with. One that stays is
+  // an internet that did not come back.
+  let falls = [],
+    down = null,
+    asked = 0;
+  t.mock.method(globalThis, "fetch", async (request, options) => {
+    if (!String(request.url || request).includes(turso.address().port))
+      return real(request, options);
+    asked++;
+    const code = down || falls.shift();
+    if (code)
+      throw new TypeError("fetch failed", {
+        cause: Object.assign(Error(code), { code }),
+      });
+    return real(request, options);
+  });
+  const db = await cloud({
+    TURSO_DATABASE_URL: "http://127.0.0.1:" + turso.address().port,
+    TURSO_AUTH_TOKEN: "segredo",
+  });
+  const access = privateAccess(testEnv("0", "48745")),
+    ops = operations(db),
+    panel = adminServer(db, access, ops, reports(db));
+  await listen(panel, access.port);
+  t.after(async () => {
+    for (const s of [panel, turso]) {
+      s.closeAllConnections();
+      await new Promise((done) => s.close(done));
+    }
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
+  });
+  await migrate(db);
+  const count = () => db.sql("SELECT count(*) AS n FROM users").get();
+  const add = (id) => db.sql("INSERT INTO users(id) VALUES(?)").run(id);
+  falls = ["ENOTFOUND", "ECONNRESET"];
+  assert.equal((await count()).n, 0);
+  falls = ["ENOTFOUND"];
+  await add("a");
+  // This one may have arrived, so it is not sent again.
+  falls = ["ECONNRESET"];
+  asked = 0;
+  await assert.rejects(add("b"), (e) => e.unreachable);
+  assert.equal(asked, 1);
+  assert.equal((await count()).n, 1);
+  // A refusal of the database is not a fall.
+  asked = 0;
+  await assert.rejects(add("a"), (e) => !e.unreachable);
+  assert.equal(asked, 1);
+
+  const said = [];
+  for (const kind of ["log", "error"])
+    t.mock.method(console, kind, (...text) => said.push(text.join(" ")));
+  const status = () =>
+    fetch("http://127.0.0.1:" + access.port + "/api/status", {
+      headers: { Authorization: "Bearer " + "a".repeat(48) },
+    });
+  down = "ENOTFOUND";
+  for (let i = 0; i < 2; i++) {
+    const r = await status();
+    assert.equal(r.status, 503);
+    assert.match((await r.json()).error, /Sem conexão com o banco/);
+  }
+  assert.equal(said.length, 1);
+  assert.match(said[0], /Sem conexão com o banco/);
+  down = null;
+  ops.start();
+  for (let i = 0; i < 100 && said.length < 2; i++)
+    await new Promise((next) => setTimeout(next, 20));
+  ops.stop();
+  assert.match(said[1], /voltou/);
+});
 test("nuvem: importa o banco local, atende pela função e abre o painel à parte", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "acai-nuvem-")),
     secret = "token-de-teste";
