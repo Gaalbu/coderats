@@ -16,11 +16,15 @@ const site = (version) => ({
   "/assets/sans-1.woff2": "fonte",
   "/privacidade": "politica",
 });
+const chrome = "Mozilla/5.0 (Linux; Android 16; K) Chrome/143.0 Safari/537.36",
+  inside = "Mozilla/5.0 (Linux; Android 16; K; wv) Chrome/143.0 Safari/537.36";
 // `net.answer` is the network: it gives a Response, takes long or throws.
-function browser(first = site("a")) {
+function browser(first = site("a"), agent = chrome) {
   const stores = new Map(),
     handlers = {},
-    net = { asked: [], site: first, date: "hoje" };
+    net = { asked: [], site: first, date: "hoje", covered: false };
+  // The browser may ask for the page by itself, before waking the worker up.
+  let ahead = false;
   net.answer = (path) =>
     path in net.site
       ? new Response(net.site[path], { headers: { date: net.date } })
@@ -67,7 +71,10 @@ function browser(first = site("a")) {
       addEventListener: (kind, f) => (handlers[kind] = f),
       skipWaiting() {},
       clients: { claim() {} },
-      registration: {},
+      navigator: { userAgent: agent },
+      registration: {
+        navigationPreload: { enable: async () => void (ahead = true) },
+      },
     },
   });
   async function send(kind, more) {
@@ -85,8 +92,13 @@ function browser(first = site("a")) {
   // what still happens after it.
   async function begin(path, { mode = "cors", method = "GET" } = {}) {
     const url = path.startsWith("http") ? path : origin + path;
+    const preloadResponse =
+      ahead && mode === "navigate" ? fetch(url) : Promise.resolve();
+    // The Android app hears about this failure, and only about this one.
+    preloadResponse.catch(() => (net.covered = agent === inside));
     const { response, rest } = await send("fetch", {
       request: { url, mode, method },
+      preloadResponse,
     });
     return { text: response ? await response.text() : "sem passar", rest };
   }
@@ -101,7 +113,10 @@ function browser(first = site("a")) {
     begin,
     ask,
     visit: (path) => ask(path, { mode: "navigate" }),
-    install: async () => (await send("install")).rest(),
+    async install() {
+      await (await send("install")).rest();
+      await (await send("activate")).rest();
+    },
     kept: () => [...stores.keys()].filter((n) => n.startsWith("app-")).length,
   };
 }
@@ -123,6 +138,17 @@ test("depois da primeira visita, o app abre sem internet", async () => {
   // The others are not the app, and say that the internet is missing.
   for (const path of ["/privacidade", "/instalar", "/excluir-conta"])
     assert.match(await visit(path), /Cadê a internet/);
+});
+
+test("no app Android, a tela de erro dele não cobre o que ficou salvo", async () => {
+  const { net, visit, install } = browser(site("a"), inside);
+  await install();
+  net.asked = [];
+  assert.match(await visit("/"), /index-a\.js/);
+  assert.deepEqual(net.asked, ["/"]);
+  net.answer = down;
+  assert.match(await visit("/"), /index-a\.js/);
+  assert.equal(net.covered, false);
 });
 
 test("sem nada salvo, avisa que falta a internet", async () => {

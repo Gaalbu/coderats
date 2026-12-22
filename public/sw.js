@@ -2,6 +2,9 @@
 // this device saw. The network comes first, so nobody is ever stuck on an old
 // version: what was saved only answers while it is away, broken or too slow.
 const PATIENCE = 3000;
+// The Android app covers the page with an error of its own (shell/index.html)
+// when a request that the browser made by itself fails.
+const inApp = /; wv\)/.test(self.navigator.userAgent);
 const LISTS = "listas";
 const lists = [
   "/api/catalog",
@@ -95,7 +98,7 @@ self.addEventListener("activate", (e) =>
     Promise.all([
       self.clients.claim(),
       // The page is asked for while this file is still waking up.
-      self.registration.navigationPreload?.enable(),
+      !inApp && self.registration.navigationPreload?.enable(),
     ]),
   ),
 );
