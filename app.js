@@ -1,7 +1,7 @@
 // The app API. The local server and the cloud function both run this handler.
 import { readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
-import { methods } from "./training.js";
+import { methods, nowCalled } from "./training.js";
 import { civil, day, dayOf, isOpen, playerDay, shift } from "./dates.js";
 import { codeforces, credit } from "./codeforces.js";
 import { atcoder, atcoderHandle } from "./atcoder.js";
@@ -808,6 +808,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         ).run(b.done ? null : shift(await todayOf(id), 3), id, Number(b.n));
         check(saved.changes, "Treino não encontrado");
       } else if (route === "title") {
+        b.title = nowCalled(b.title);
         check(
           !b.title ||
             (await network.summary(user, params)).titles.includes(b.title),

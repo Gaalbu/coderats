@@ -3,6 +3,13 @@
   --text: "Instrument Sans", sans-serif;
   --display: "Martian Mono", ui-monospace, monospace;
   --tight: -0.04em;
+  /* The titles look the same in every theme, so everyone knows a rare one. */
+  --rare: #1d5fc4;
+  --epic: #7a3bd1;
+  --on-title: #fff;
+  --legend: #ffd257;
+  --legend-2: #ff9f2e;
+  --on-legend: #3a2000;
 }
 :root[data-font="serif"] {
   --text: "Source Serif 4", Georgia, serif;
@@ -1504,5 +1511,214 @@ dialog.help::backdrop {
   }
   50% {
     transform: scale(1.15);
+  }
+}
+
+/* Titles, from the common ones to the legendary. The shine is a stripe that
+   crosses from time to time, and only moves what is already drawn. */
+em.honor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  /* Keeps the shine above the color and below the letters. */
+  isolation: isolate;
+  overflow: hidden;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  font: 700 12px/1.3 var(--text);
+  letter-spacing: 0;
+  color: var(--soft);
+}
+.honor svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.6;
+}
+.honor.t1,
+.honor.t2 {
+  border-color: transparent;
+  background: var(--rare);
+  color: var(--on-title);
+}
+.honor.t2 {
+  background: var(--epic);
+}
+.honor.t3 {
+  border-color: transparent;
+  background: linear-gradient(100deg, var(--legend), var(--legend-2));
+  color: var(--on-legend);
+}
+.honor.t2::after,
+.honor.t3::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    #ffffff80 50%,
+    transparent 62%
+  );
+  transform: translateX(-100%);
+  animation: shine 6s ease-in-out 1s infinite;
+}
+.honor.t3::after {
+  background: linear-gradient(
+    105deg,
+    transparent 34%,
+    #ffffffd9 50%,
+    transparent 66%
+  );
+  animation-duration: 3s;
+}
+.honor.t3 svg {
+  animation: crowned 3s ease-in-out infinite;
+}
+@keyframes shine {
+  40%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+@keyframes crowned {
+  50% {
+    transform: rotate(-12deg) scale(1.15);
+  }
+}
+
+/* The shelf of achievements */
+.worn {
+  margin: 14px 0 0;
+  color: var(--soft);
+}
+.worn .honor {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 15px;
+}
+#shelf h3 small {
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--soft);
+  font-family: var(--text);
+}
+.trophies .won {
+  width: 100%;
+  font-weight: 400;
+}
+.trophies .won[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.trophies > div > svg {
+  margin: 0 7px;
+}
+.trophies .won svg {
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--soft);
+}
+.t1 .won svg {
+  background: var(--rare);
+  color: var(--on-title);
+}
+.t2 .won svg {
+  background: var(--epic);
+  color: var(--on-title);
+}
+.t3 .won svg {
+  background: linear-gradient(135deg, var(--legend), var(--legend-2));
+  color: var(--on-legend);
+}
+
+/* A new achievement in the celebration. The legendary one has rays behind. */
+.unlocked {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.unlocked,
+.reward > .medal {
+  animation: arrive 0.4s 0.9s both;
+}
+/* The light stays behind what is written around it. */
+.reward {
+  isolation: isolate;
+}
+.unlocked,
+.medal {
+  position: relative;
+  z-index: -1;
+}
+/* Room for it, so that the celebration still fits without scrolling. */
+.party .reward:has(.unlocked) {
+  gap: 4px;
+}
+.party .reward:has(.unlocked) :is(.lift, .stage) {
+  zoom: 0.7;
+}
+.reward:has(.unlocked) h2 b {
+  font-size: 64px;
+}
+@media (max-height: 700px) {
+  .reward:has(.unlocked) .stage {
+    display: none;
+  }
+}
+.reward em {
+  font-size: 13px;
+  font-style: normal;
+}
+.medal .honor {
+  margin: 0;
+  padding: 9px 20px;
+  border-radius: 30px;
+  font-size: 18px;
+}
+.medal .honor svg {
+  width: 20px;
+  height: 20px;
+}
+.medal.t2::before,
+.medal.t3::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: calc(50% - 130px);
+  top: calc(50% - 130px);
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(var(--epic), transparent 68%);
+  opacity: 0.4;
+  animation: glow 1.6s ease-in-out infinite alternate;
+}
+.medal.t3::before {
+  background: repeating-conic-gradient(
+    var(--legend) 0 12deg,
+    transparent 12deg 30deg
+  );
+  mask: radial-gradient(#000 25%, transparent 68%);
+  opacity: 0.75;
+  animation: turn 14s linear infinite;
+}
+@keyframes glow {
+  to {
+    transform: scale(1.15);
+    opacity: 0.6;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
   }
 }

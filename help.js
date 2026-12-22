@@ -56,6 +56,10 @@ const texts = {
     "Eles também veem o que você resolveu, mas a foto continua só sua",
     "O queijo é um parabéns! Outro toque tira",
   ],
+  titles: [
+    "Toque em uma conquista sua e ela vira seu título, no ranking, no perfil e no mural. Outro toque tira",
+    "Quanto mais rara, mais o título brilha",
+  ],
   privacy: [
     "Seu nome e seus treinos aparecem no ranking",
     "Amigos e equipe veem no mural quais problemas você resolveu, sem a foto",
@@ -85,6 +89,7 @@ const titles = {
   recover: "Cadê meu código?",
   queue: "Registrar sem internet",
   wall: "Como funciona o mural",
+  titles: "Como usar um título",
   privacy: "O que fica visível",
 };
 export const helps = Object.keys(titles);

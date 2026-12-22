@@ -798,3 +798,62 @@ test("a Turma abre no mural, a não ser que alguém espere resposta ou falte gen
   await caio("friend", { action: "request", login: "ana" });
   assert.equal((await opened(ana)).tab, "Amigos (1)");
 });
+
+test("a conquista nova aparece na hora e vira título com um toque", async (t) => {
+  const { db, player } = await setup(t);
+  const ana = await player("ana");
+  const { today } = (await ana("me")).data;
+  await ana("log", { title: "cses 1068", photo: await picture(10) });
+  // Eight older ones, far apart, so that the tenth comes with the second here.
+  await db
+    .sql("UPDATE logs SET date=?,recordedOn=?")
+    .run(shift(today, -300), shift(today, -300));
+  for (let i = 1; i < 8; i++)
+    await db
+      .sql(
+        "INSERT INTO logs(id,date,recordedOn,title,source,xp,credited) SELECT id,?,?,?,'CSES',5,1 FROM users",
+      )
+      .run(shift(today, -300 + i * 9), shift(today, -300 + i * 9), "P" + i);
+  const { $, tap, fill, attach } = phone(t, ana);
+  const send = async (title, x) => {
+    fill("#problem", title);
+    await attach(await picture(x));
+    tap("#log .primary");
+    await until(() => $("dialog.party .reward"));
+  };
+  await until(() => $("#log"));
+  await send("cses 1083", 50);
+  assert.equal($(".unlocked"), null);
+  tap("dialog [data-do=close]");
+  tap('nav [data-do="quick"]');
+  await send("cses 1069", 30);
+  assert.equal($(".reward h2").textContent, "Conquista nova!");
+  assert.equal($(".medal .honor").textContent, "Dez na Conta");
+  const title = () => db.sql("SELECT titleBadge AS t FROM users").get();
+  tap("[data-do=wear]");
+  await until(() => !$("[data-do=wear]"));
+  assert.equal((await title()).t, "Dez na Conta");
+  tap("dialog .primary");
+  tap('nav [data-do="2"]');
+  assert.equal($(".player .honor.t0").textContent, "Dez na Conta");
+  // On the shelf, a second tap takes it off.
+  tap('nav [data-do="3"]');
+  tap("[data-do=titles]");
+  const worn = '#shelf [aria-pressed="true"]';
+  assert.equal($(worn).dataset.title, "Dez na Conta");
+  tap(worn);
+  await until(() => !$(worn));
+  assert.equal((await title()).t, null);
+});
+
+test("a primeira do dia mostra a conquista junto da festa", async (t) => {
+  const { player } = await setup(t);
+  const ana = await player("ana");
+  const { $, tap, fill, attach } = phone(t, ana);
+  await until(() => $("#log"));
+  fill("#problem", "cses 1068");
+  await attach(await picture(10));
+  tap("#log .primary");
+  await until(() => $(".unlocked"));
+  assert.match($(".unlocked").textContent, /Conquista nova!\s*Primeiro passo/);
+});

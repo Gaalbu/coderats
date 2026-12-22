@@ -28,38 +28,69 @@ export const methods = [
 const on = (category) => (a) =>
   a.categories.find(([k]) => k === category)?.[1] || 0;
 const field = (name) => (a) => a[name] || 0;
-// Name, goal, what it counts and how to read it from a person.
-export const achievements = [
-  ["Primeiro passo", 1, "solução", field("all")],
-  ["Colecionador de Balões", 25, "soluções", field("all")],
-  ["Centenário", 100, "soluções", field("all")],
-  ["Esquentou", 7, "dias seguidos", field("best")],
-  ["Imparável", 30, "dias seguidos", field("best")],
-  ["Fogo Eterno", 100, "dias seguidos", field("best")],
-  ["Maratonista", 30, "dias ativos", field("daysActive")],
-  ["Só Mais Uma", 5, "soluções no mesmo dia", field("busiest")],
-  ["AC na Veia", 20, "ACs confirmados", field("confirmed")],
-  ["Casca Grossa", 1600, "de rating em um problema", field("hardest")],
-  ["Lenda", 2000, "de rating em um problema", field("hardest")],
-  ["Poliglota", 4, "sites diferentes", field("sites")],
-  ["Eclético", 10, "assuntos diferentes", (a) => a.categories.length],
-  ["Explorador de Grafos", 20, "de grafos", on("Grafos")],
-  ["Domador de Árvores", 15, "de árvores", on("Árvores")],
-  ["Mestre das Strings", 30, "de strings", on("Strings")],
+export const tiers = ["Comuns", "Raras", "Épicas", "Lendárias"];
+// One list for each tier, from what a beginner gets in the first days to what
+// takes a year. Each line has the name, the goal, what it counts and how to
+// read it from a person. The name is saved as the title of whoever chose it, so
+// one that changes also goes in `renamed`.
+const byTier = [
   [
-    "Especialista em DP",
-    25,
-    "de programação dinâmica",
-    on("Programação dinâmica"),
+    ["Primeiro passo", 1, "solução", field("all")],
+    ["Prova Real", 1, "AC confirmado", field("confirmed")],
+    ["Pegou no Tranco", 3, "dias seguidos", field("best")],
+    ["Esquentou", 7, "dias seguidos", field("best")],
+    ["Só Mais Uma", 5, "soluções no mesmo dia", field("busiest")],
+    ["Turista", 2, "sites diferentes", field("sites")],
+    ["Dez na Conta", 10, "soluções", field("all")],
   ],
-  ["Rato de Matemática", 25, "de matemática", on("Matemática")],
-  ["Guloso Assumido", 20, "de guloso", on("Guloso")],
-  ["Geômetra", 10, "de geometria", on("Geometria")],
+  [
+    ["Colecionador de Balões", 25, "soluções", field("all")],
+    ["Maratonista", 30, "dias ativos", field("daysActive")],
+    ["AC na Veia", 20, "ACs confirmados", field("confirmed")],
+    ["Casca Grossa", 1600, "de rating em um problema", field("hardest")],
+    ["Poliglota", 4, "sites diferentes", field("sites")],
+    ["Eclético", 10, "assuntos diferentes", (a) => a.categories.length],
+    ["Geômetra", 10, "de geometria", on("Geometria")],
+    ["Domador de Árvores", 15, "de árvores", on("Árvores")],
+    ["Dividiu, Achou", 15, "de busca binária", on("Busca binária")],
+    ["Explorador de Grafos", 20, "de grafos", on("Grafos")],
+    ["Guloso de Carteirinha", 20, "de guloso", on("Guloso")],
+  ],
+  [
+    ["Centenário", 100, "soluções", field("all")],
+    ["Imparável", 30, "dias seguidos", field("best")],
+    ["Selo de Qualidade", 100, "ACs confirmados", field("confirmed")],
+    ["Enciclopédia", 20, "assuntos diferentes", (a) => a.categories.length],
+    ["Rato de Matemática", 25, "de matemática", on("Matemática")],
+    [
+      "Memória de Elefante",
+      25,
+      "de programação dinâmica",
+      on("Programação dinâmica"),
+    ],
+    ["Mestre das Strings", 30, "de strings", on("Strings")],
+  ],
+  [
+    ["Chama Eterna", 100, "dias seguidos", field("best")],
+    ["Lenda", 2000, "de rating em um problema", field("hardest")],
+    ["Boss Final", 2400, "de rating em um problema", field("hardest")],
+    ["Meio Milhar", 500, "soluções", field("all")],
+    ["Patrimônio da Casa", 365, "dias ativos", field("daysActive")],
+  ],
 ];
+const renamed = {
+  "Especialista em DP": "Memória de Elefante",
+  "Guloso Assumido": "Guloso de Carteirinha",
+  "Fogo Eterno": "Chama Eterna",
+};
+export const nowCalled = (title) => renamed[title] || title;
+export const achievements = byTier.flatMap((list, tier) =>
+  list.map(([name, goal, unit, read]) => ({ name, goal, unit, read, tier })),
+);
+export const tierOf = (name) =>
+  achievements.find((a) => a.name === name)?.tier || 0;
 export const titles = (a) =>
-  achievements
-    .filter(([, goal, , read]) => read(a) >= goal)
-    .map(([name]) => name);
+  achievements.filter((t) => t.read(a) >= t.goal).map((t) => t.name);
 // What the achievements need besides the public numbers.
 export function feats(logs, best) {
   const valid = logs.filter((l) => l.credited),

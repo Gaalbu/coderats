@@ -5,7 +5,7 @@ import { shift } from "./dates.js";
 import { milestones } from "./extras.js";
 import { icon } from "./icons.js";
 import { plural } from "./text.js";
-import { avatar, burning, esc } from "./views.js";
+import { avatar, burning, esc, honor } from "./views.js";
 const week = [
   "Domingo",
   "Segunda",
@@ -51,7 +51,7 @@ export const cheerText = (n) => n || "Boa!";
 const cheer = (c, a) =>
   `<button class="cheer" data-do="cheer" data-login="${a.login}" data-date="${c.date}" aria-pressed="${c.cheered}" aria-label="Mandar queijo pra ${esc(a.name)}">${cheese}<b>${cheerText(c.cheers)}</b></button>`;
 const card = (c, a) =>
-  `<section class="post"><button class="author" data-do="person" data-login="${a.login}">${avatar(a)}<span><b>${esc(a.name)}${a.me ? " · você" : ""}</b>${effort(c)}</span></button>${a.me ? "" : cheer(c, a)}<ul>${c.team ? `<li>${icon("users")}<span>Entrou na equipe<em>${esc(c.team)}</em></span></li>` : ""}${c.done.map(solution).join("")}${c.more ? `<li><em>e mais ${c.more}</em></li>` : ""}${c.by?.length ? `<li>${cheese}<span>${esc(crew(c.by))}</span></li>` : ""}</ul></section>`;
+  `<section class="post"><button class="author" data-do="person" data-login="${a.login}">${avatar(a)}<span><b>${esc(a.name)}${a.me ? " · você" : ""}</b>${honor(a.titleBadge)}${effort(c)}</span></button>${a.me ? "" : cheer(c, a)}<ul>${c.team ? `<li>${icon("users")}<span>Entrou na equipe<em>${esc(c.team)}</em></span></li>` : ""}${c.done.map(solution).join("")}${c.more ? `<li><em>e mais ${c.more}</em></li>` : ""}${c.by?.length ? `<li>${cheese}<span>${esc(crew(c.by))}</span></li>` : ""}</ul></section>`;
 export function wall(u) {
   const people = new Map(u.board.map((a) => [a.login, a]));
   // The copy kept on the device may be older than some of these people.

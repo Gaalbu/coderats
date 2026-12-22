@@ -1,4 +1,4 @@
-import { titles, feats, places, weekly } from "./training.js";
+import { titles, feats, nowCalled, places, weekly } from "./training.js";
 import { checkName, decent, picture } from "./moderation.js";
 import { check, token } from "./accounts.js";
 import { day, flame, habit, playerDay, shift } from "./dates.js";
@@ -247,6 +247,7 @@ export function social(db) {
           );
         return {
           ...info,
+          titleBadge: nowCalled(info.titleBadge),
           flame: flame(
             h,
             logs.some((l) => l.date === theirs),

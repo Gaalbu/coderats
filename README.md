@@ -116,6 +116,16 @@ O texto colado é lido no aparelho. Só os dados da submissão escolhida e a fot
 </details>
 
 <details>
+<summary><b>Conquistas e títulos</b></summary>
+
+- São quatro níveis: comum, rara, épica e lendária. A lista e as metas ficam em `byTier`, no `training.js`.
+- Em **Perfil → Conquistas**, tocar em uma já ganha faz dela o título, que aparece no ranking, no perfil e no mural. Outro toque tira.
+- O épico e o lendário têm brilho em movimento, que some para quem pede menos animação no aparelho.
+- O título é guardado pelo nome. Ao trocar o nome de uma conquista, coloque o antigo em `renamed`, e quem já o usa passa a mostrar o novo.
+
+</details>
+
+<details>
 <summary><b>Sem internet</b></summary>
 
 - Depois da primeira visita, o app abre com a última versão e os últimos dados que o aparelho viu. Se a rede demora mais de três segundos, acontece o mesmo.

@@ -5,7 +5,7 @@ import { beeDate, beeDetails, beeForm } from "../bee-form.js";
 import { beeClipboard, beeProblemId, beeRunLink } from "../beecrowd.js";
 import { family } from "../classify.js";
 import { flame, isOpen } from "../dates.js";
-import { party } from "../extras.js";
+import { party, prize } from "../extras.js";
 import { icon } from "../icons.js";
 import { atcoderTask, submissionOf } from "../links.js";
 import { br } from "../study.js";
@@ -550,6 +550,7 @@ function land(updated, sent) {
       tour: u.tour,
       rating: u.rating,
       xp: mine().xp,
+      titles: u.titles,
     },
     ladder = steps(),
     news = [];
@@ -558,15 +559,22 @@ function land(updated, sent) {
   if (opened?.title === log?.title) remember(null);
   const { xp } = mine();
   const points = u.rating - before.rating;
+  const won = u.titles.filter((name) => !before.titles.includes(name));
   if (!log?.credited) news.push("Guardado no histórico · sem XP");
   // One that waited for the network may arrive with something open.
-  else if (before.done || dialog.open)
+  else if (before.done || dialog.open) {
     news.push(
       "Mais um balão!" +
         (log.xp ? " +" + log.xp + " XP" : "") +
         (points > 0 ? " · Rating +" + points : ""),
     );
-  else {
+    if (won.length && dialog.open)
+      news.push("Conquista nova: " + won.join(", ") + "!");
+    else if (won.length) {
+      modal("", prize(won));
+      dialog.classList.add("party");
+    }
+  } else {
     modal(
       "",
       party({
@@ -577,6 +585,7 @@ function land(updated, sent) {
         debut: before.tour,
         points: Math.max(0, points),
         ask: feelRow(log),
+        won,
       }),
     );
     dialog.classList.add("party");

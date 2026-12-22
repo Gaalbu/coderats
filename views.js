@@ -1,4 +1,4 @@
-import { methods, distance, places, PHOTO_XP } from "./training.js";
+import { methods, distance, places, tierOf, PHOTO_XP } from "./training.js";
 import { rat, portrait, balloon, logo } from "./art.js";
 import { categories, family, parents } from "./classify.js";
 import { ask } from "./help.js";
@@ -53,13 +53,19 @@ export const badge = (a) =>
   a.badge
     ? `<img class="badge" src="/api/badge/${a.teamId}?v=${a.badge}" alt="">`
     : `<span class="art badge">${icon("users")}</span>`;
+// The title somebody chose. The rarer it is, the more it shines.
+export function honor(name) {
+  if (!name) return "";
+  const tier = tierOf(name);
+  return `<em class="honor t${tier}">${tier === 3 ? icon("crown") : ""}${esc(name)}</em>`;
+}
 // What the ranking counts, for a person or a team.
 const effort = ({ days, total }) =>
   `<b class="points">${plural(days, "dia", "dias")}<em>${plural(total, "feito", "feitos")}</em></b>`;
 // With a rank the row shows the period. Without it, the person as a whole.
 export function person(a, rank) {
   const sub = esc(a.team || "@" + a.login);
-  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}" data-search="${esc("@" + a.login + " " + a.name + " " + (a.team || ""))}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>${rank && a.streak ? `${burning(a.flame)}${a.streak} · ` : ""}${sub}</em></span>${rank ? effort(a) : `<b class="points">${xp(a.xp)}${fire(a)}</b>`}</button>`;
+  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}" data-search="${esc("@" + a.login + " " + a.name + " " + (a.team || ""))}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>${rank && a.streak ? `${burning(a.flame)}${a.streak} · ` : ""}${sub}</em>${honor(a.titleBadge)}</span>${rank ? effort(a) : `<b class="points">${xp(a.xp)}${fire(a)}</b>`}</button>`;
 }
 function groupsOf(people) {
   const groups = new Map();
@@ -180,7 +186,7 @@ export const cfUrl = (a) =>
   "https://codeforces.com/profile/" + encodeURIComponent(a.handle);
 export function identity(a, editable) {
   const top = a.categories[0];
-  return `<section class="who">${editable ? `<button class="editPic" aria-label="Trocar foto" data-do="editProfile">${avatar(a)}${icon("camera")}</button>` : avatar(a)}<div><h2>${esc(a.name)}</h2><em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${a.titleBadge ? `<em class="badgeText">${esc(a.titleBadge)}</em>` : ""}
+  return `<section class="who">${editable ? `<button class="editPic" aria-label="Trocar foto" data-do="editProfile">${avatar(a)}${icon("camera")}</button>` : avatar(a)}<div><h2>${esc(a.name)}</h2><em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${honor(a.titleBadge)}
  ${a.handle ? `<a class="cf" href="${cfUrl(a)}" target="_blank" rel="noopener noreferrer">CF · ${esc(a.handle)} ${icon("arrow-up-right")}</a>` : ""}
  ${a.atHandle ? `<a class="cf" href="https://atcoder.jp/users/${encodeURIComponent(a.atHandle)}" target="_blank" rel="noopener noreferrer">AtCoder · ${esc(a.atHandle)} ${icon("arrow-up-right")}</a>` : ""}</div></section>
  <section class="stats compactStats"><div><b>${burning(a.flame)}${a.streak}</b>${a.streak === 1 ? "Dia seguido" : "Dias seguidos"}</div><div><b>${a.xp.toLocaleString("pt-BR")}</b>XP</div><div><b>${a.rating}</b>Rating</div></section>

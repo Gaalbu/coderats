@@ -7,8 +7,8 @@ import { icon } from "../icons.js";
 import { native } from "../native.js";
 import { sampleWeek, shareWeek } from "../study.js";
 import { plural } from "../text.js";
-import { achievements, feats } from "../training.js";
-import { esc, identity, menuItem } from "../views.js";
+import { achievements, feats, tiers } from "../training.js";
+import { esc, honor, identity, menuItem } from "../views.js";
 import { tip } from "./coach.js";
 import { forgetPast, startOver } from "./daily.js";
 import { $, dialog, modal, toast } from "./dom.js";
@@ -98,22 +98,27 @@ function pickPicture(v) {
     .querySelectorAll(".pic")
     .forEach((p) => p.classList.toggle("active", p.dataset.v === v));
 }
-// Unlocked first, then the ones closest to the goal.
+// In each tier, unlocked first and then the ones closest to the goal.
 function trophies() {
-  const me = {
-    ...u.board.find((a) => a.me),
-    ...feats(u.logs, u.habit.best),
-  };
+  const mine = u.board.find((a) => a.me),
+    me = { ...mine, ...feats(u.logs, u.habit.best) };
   const list = achievements
-    .map(([name, goal, unit, read]) => ({ name, goal, unit, n: read(me) }))
+    .map((t) => ({ ...t, n: t.read(me) }))
     .sort((a, b) => Math.min(1, b.n / b.goal) - Math.min(1, a.n / a.goal));
-  const won = list.filter((t) => t.n >= t.goal).length;
-  return `<h3>${won} de ${list.length} conquistas</h3><div class="trophies">${list
-    .map(
-      (t) =>
-        `<div class="${t.n >= t.goal ? "won" : ""}">${icon(t.n >= t.goal ? "trophy" : "lock")}<span><b>${t.name}</b><em>${t.goal} ${t.unit}</em>${t.n >= t.goal ? "" : `<progress max="${t.goal}" value="${t.n}" aria-label="${t.n} de ${t.goal}"></progress>`}</span>${t.n >= t.goal ? "" : `<small>${t.n}/${t.goal}</small>`}</div>`,
-    )
-    .join("")}</div>`;
+  const won = (t) => t.n >= t.goal;
+  const about = (t) => `<b>${t.name}</b><em>${t.goal} ${t.unit}</em>`;
+  const row = (t) => {
+    const on = mine.titleBadge === t.name;
+    return won(t)
+      ? `<button class="won" data-do="wear" data-title="${t.name}" aria-pressed="${on}">${icon(t.tier === 3 ? "crown" : "trophy")}<span>${about(t)}</span>${on ? "<small>Em uso</small>" : ""}</button>`
+      : `<div>${icon("lock")}<span>${about(t)}<progress max="${t.goal}" value="${t.n}" aria-label="${t.n} de ${t.goal}"></progress></span><small>${t.n}/${t.goal}</small></div>`;
+  };
+  return `<p class="worn">${honor(mine.titleBadge) || (list.some(won) ? "Toque em uma conquista sua pra usar como título" : "A primeira vem com o primeiro balão!")}</p>${tiers
+    .map((name, tier) => {
+      const group = list.filter((t) => t.tier === tier);
+      return `<h3>${name}<small>${group.filter(won).length} de ${group.length}</small></h3><div class="trophies t${tier}">${group.map(row).join("")}</div>`;
+    })
+    .join("")}`;
 }
 document.addEventListener("input", ({ target: t }) => {
   // Someone who just typed a Codeforces account most likely wants its rating.
@@ -219,16 +224,27 @@ export const actions = {
   saveWeek: week(false),
   titles: () =>
     modal(
-      "Títulos e conquistas",
-      `<p>Recorde de ${plural(u.habit.best, "dia", "dias")} · ${plural(days.size, "dia ativo", "dias ativos")}</p><form id="titles"><label>Título público<select name="title"><option value="">Sem título</option>${u.titles.map((t) => `<option ${u.board.find((a) => a.me).titleBadge === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><button class="primary">Exibir no ranking</button></form>${trophies()}`,
+      "Conquistas",
+      `<p>Recorde de ${plural(u.habit.best, "dia", "dias")} · ${plural(days.size, "dia ativo", "dias ativos")}</p><div id="shelf">${trophies()}</div>`,
+      "titles",
     ),
+  // The one already in use goes back to the shelf.
+  async wear(b) {
+    const { title } = b.dataset,
+      on = u.board.find((a) => a.me).titleBadge !== title;
+    update(await api("title", { title: on ? title : "" }));
+    const shelf = $("#shelf");
+    if (shelf) {
+      shelf.innerHTML = trophies();
+      shelf.querySelector(`[data-title="${title}"]`).focus();
+    } else if (b.isConnected) {
+      b.remove();
+      $("dialog .primary").focus();
+    }
+    toast(on ? "Título no ranking!" : "Título guardado");
+  },
 };
 export const forms = {
-  async titles(data) {
-    update(await api("title", data));
-    dialog.close();
-    toast("Título atualizado!");
-  },
   async feedback(data) {
     await api("feedback", data);
     endGuide();

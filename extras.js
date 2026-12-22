@@ -1,8 +1,9 @@
 import { shift } from "./dates.js";
-import { esc, avatar, badge } from "./views.js";
+import { esc, avatar, badge, honor } from "./views.js";
 import { rat, balloon, cheese } from "./art.js";
 import { family } from "./classify.js";
 import { icon } from "./icons.js";
+import { tierOf, tiers } from "./training.js";
 export const filter = { mode: "Mês", team: false, anchor: "", end: "" };
 export function bounds(today) {
   const { mode, anchor, end } = filter;
@@ -105,8 +106,28 @@ export const milestones = {
   200: "O juiz já te conhece pelo nome",
   365: "Um ano! Pode emoldurar o teclado",
 };
+// The rarest of the achievements that came together, and what to call it.
+function rarest(names) {
+  const [best] = names.toSorted((a, b) => tierOf(b) - tierOf(a)),
+    tier = tierOf(best);
+  return {
+    best,
+    tier,
+    label: tier
+      ? `Conquista ${tiers[tier].slice(0, -1).toLowerCase()}!`
+      : "Conquista nova!",
+  };
+}
+function medal(names, offer) {
+  const { best, tier } = rarest(names),
+    others = names.filter((name) => name !== best);
+  return `<div class="medal t${tier}">${honor(best)}</div>${others.length ? `<em>e também ${others.join(", ")}</em>` : ""}${offer ? `<button class="center" data-do="wear" data-title="${best}">Usar como título</button>` : ""}`;
+}
+// For an achievement that came after the first solution of the day.
+export const prize = (names) =>
+  `<div class="reward"><div class="stage">${rat}${cheese}</div><h2>${rarest(names).label}</h2>${medal(names, true)}</div><button class="primary" data-do="close">Continuar</button>`;
 // First solution of the day gets the full scene. Extra ones only get a toast.
-export function party({ category, count, xp, rank, debut, points, ask }) {
+export function party({ category, count, xp, rank, debut, points, ask, won }) {
   const big = !debut && milestones[count];
   return `<div class="reward ${big ? "milestone" : ""}"><div class="lift">${(big
     ? ["graph", "text", family(category), "dp", "code"]
@@ -115,7 +136,7 @@ export function party({ category, count, xp, rank, debut, points, ask }) {
     .map(balloon)
     .join("")}</div>
  ${debut ? "<h2>Primeiro balão!</h2>" : `<h2><b>${count}</b>${count === 1 ? "dia" : "dias seguidos"}</h2>${big ? `<p>${big}</p>` : ""}`}
- <div class="stage">${rat}${cheese}</div><p><b class="xpCount">${xp}</b> XP · ${rank}º no ranking${points ? `<br>Rating +${points}` : ""}</p></div>${ask}
+ <div class="stage">${rat}${cheese}</div><p><b class="xpCount">${xp}</b> XP · ${rank}º no ranking${points ? `<br>Rating +${points}` : ""}</p>${won.length ? `<div class="unlocked"><b>${rarest(won).label}</b>${medal(won, !debut)}</div>` : ""}</div>${ask}
  <button class="primary" data-do="close">${debut ? "Até amanhã!" : "Continuar"}</button>`;
 }
 export function invitation(sender, team) {
