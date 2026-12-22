@@ -99,7 +99,8 @@ export const guideList = (item) =>
   item("tourAgain", "Treino guiado", "party-popper") +
   item("guideTeam", "Montar equipe e convidar", "users") +
   item("guideProfile", "Personalizar o perfil", "user-round") +
-  item("guideFeedback", "Mandar feedback", "message-circle");
+  item("guideFeedback", "Mandar feedback", "message-circle") +
+  item("shortcuts", "Atalhos", "smartphone");
 let stages, passed, timer, bubble, target, shown;
 const find = (selector) => {
   const dialog = document.querySelector("dialog"),

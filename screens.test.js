@@ -932,3 +932,51 @@ test("toda linha de “O que dá pra fazer” leva a algum lugar", async (t) => 
     if ($("#guide")) tap("[data-do=guideEnd]");
   }
 });
+
+test("atalhos: teclas, link colado em qualquer tela e link que veio de fora", async (t) => {
+  const { player } = await setup(t);
+  const ana = await player("ana");
+  const { $, w, tap } = phone(t, ana);
+  await until(() => $("#log"));
+  const press = (key, from = w.document.body) =>
+    from.dispatchEvent(new w.KeyboardEvent("keydown", { key, bubbles: true }));
+  press("2");
+  assert.equal($("h1").textContent, "Ranking");
+  press("/");
+  assert.ok($("#picker"));
+  assert.equal(w.document.activeElement.id, "pickText");
+  // While something is open or being typed, a letter is only a letter.
+  press("n", $("#pickText"));
+  press("n");
+  assert.ok($("#picker"));
+  tap("dialog [data-do=close]");
+  press("n");
+  assert.ok($("#log"));
+  press("4", $("#problem"));
+  assert.ok($("#log"));
+
+  press("4");
+  const paste = (text) => {
+    const e = new w.Event("paste", { bubbles: true });
+    e.clipboardData = { getData: () => text };
+    w.document.body.dispatchEvent(e);
+  };
+  paste("um texto qualquer");
+  assert.equal($("#log"), null);
+  paste("https://cses.fi/problemset/task/1068");
+  assert.equal($("#problem").value, "https://cses.fi/problemset/task/1068");
+  assert.match($("#found").textContent, /Weird Algorithm/);
+
+  const from = async (search) => {
+    const other = phone(t, ana, { search });
+    await until(() => other.$("nav"));
+    return other;
+  };
+  const shared = await from(
+    "?texto=" + encodeURIComponent("Olha https://cses.fi/problemset/task/1083"),
+  );
+  await until(() => /1083/.test(shared.$("#problem")?.value));
+  assert.equal(shared.w.location.search, "");
+  const ranking = await from("?ir=ranking");
+  await until(() => ranking.$("h1").textContent === "Ranking");
+});

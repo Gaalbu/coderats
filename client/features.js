@@ -16,6 +16,7 @@ import * as queue from "./queue.js";
 import * as register from "./register.js";
 import * as reminders from "./reminders.js";
 import * as session from "./session.js";
+import * as shortcuts from "./shortcuts.js";
 import * as todayScreen from "./today.js";
 import * as updates from "./updates.js";
 import * as wall from "./wall.js";
@@ -32,6 +33,7 @@ export const features = [
   reminders,
   coach,
   firsts,
+  shortcuts,
   session,
   account,
   updates,

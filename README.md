@@ -116,12 +116,14 @@ O texto colado é lido no aparelho. Só os dados da submissão escolhida e a fot
 </details>
 
 <details>
-<summary><b>Quem chega agora</b></summary>
+<summary><b>Quem chega agora e os atalhos</b></summary>
 
 - A conta nova vê como o app funciona, escolhe o nível e registra uma solução de verdade. O lembrete só é oferecido depois do primeiro balão.
 - Quem já compete toca em **Já uso Codeforces ou AtCoder** e pula direto para desafios no seu rating.
 - **Primeiros passos**, em Hoje, mostra a próxima coisa a fazer até a pessoa ter 10 soluções. Dá para esconder.
 - **Perfil → O que dá pra fazer** lista tudo, e cada linha leva até a função. Função nova entra nessa lista, em `client/firsts.js`.
+- No computador, `?` mostra as teclas, e um link colado em qualquer tela abre o registro preenchido.
+- No app instalado pelo Chrome no Android, segurar o ícone mostra atalhos e dá para compartilhar um link com o ACaí. O APK ainda não tem isso.
 
 </details>
 

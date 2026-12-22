@@ -17,7 +17,7 @@ export const fresh = () => ({
   shown: step,
 });
 // What the search reads, kept in the problem after the first time.
-const text = (q) => (q.words ??= plain(q.title + " " + q.s));
+const text = (q) => (q.words ??= plain([q.title, q.s, ...q.tags].join(" ")));
 // Closest to the target first. Problems of the same level take turns between
 // the sites, so no site hides the others.
 export function matching(items, { site, level, tag, text: typed }, target) {
@@ -32,7 +32,10 @@ export function matching(items, { site, level, tag, text: typed }, target) {
         (site === "Todos" || q.s === site) &&
         (!level || q.r === Number(level)) &&
         (!tag || q.tags.includes(tag)) &&
-        words.every((w) => text(q).includes(w)),
+        // "grafos 1400" is a subject and a rating. Alone, a number is a code.
+        words.every(
+          (w) => text(q).includes(w) || (words.length > 1 && w === String(q.r)),
+        ),
     )
     .map((q) => {
       const key = q.s + q.r,
@@ -83,8 +86,10 @@ export function picker(items, state, target) {
       (s) =>
         `<button data-do="pickSite" data-site="${s}" aria-pressed="${s === state.site}" class="${s === state.site ? "active" : ""}">${s}</button>`,
     )
-    .join("")}</div>${state.site === "CSES" ? `<div class="measure"><progress max="${cses.length}" value="${done}" aria-hidden="true"></progress><span>${done} de ${cses.length} feitas</span></div>` : ""}
- <input id="pickText" type="search" aria-label="Buscar problema" placeholder="Nome ou código" autocomplete="off" value="${esc(state.text)}">
+    .join(
+      "",
+    )}</div>${state.site === "CSES" ? `<div class="measure"><progress max="${cses.length}" value="${done}" aria-hidden="true"></progress><span>${done} de ${cses.length} feitas</span></div>` : ""}
+ <input id="pickText" type="search" aria-label="Buscar problema" placeholder="Nome, código ou “grafos 1400”" autocomplete="off" value="${esc(state.text)}">
  <div class="pickFilters"><label>Rating<select id="pickLevel">${choice("", "≈ " + target, state.level)}${levels.map((r) => choice(r, r, state.level)).join("")}</select></label>
  <label>Assunto<select id="pickTag">${choice("", "Todos", state.tag)}${tags.map((t) => choice(t, t, state.tag)).join("")}</select></label></div>
  <button class="external" data-do="pickAny">${icon("shuffle")} Me surpreenda</button>

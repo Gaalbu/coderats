@@ -12,6 +12,7 @@ import { answerInvite } from "./people.js";
 import { dropAll, send, waiting } from "./queue.js";
 import { followReminder, loadContests, offer, undecided } from "./reminders.js";
 import { api, excuse, onExpired, reload, track } from "./server.js";
+import { arrive } from "./shortcuts.js";
 import { forget, page, tabs, u, update } from "./state.js";
 let clean;
 // main.js says what each feature forgets when somebody leaves.
@@ -38,6 +39,7 @@ export function leave(create = false) {
 onExpired(() => leave());
 function welcome() {
   track("view", tabs[page]);
+  arrive();
   return answerInvite();
 }
 function loadLists() {
@@ -75,6 +77,7 @@ async function connect() {
     if (e.status === 401) return known || showAuth(true);
     if (!refused && (known || show(memory.recall(true)))) {
       if (!known) loadLists();
+      arrive();
       return offline(true);
     }
     if (u) signOut();

@@ -1770,3 +1770,25 @@ em.honor {
 .heading:has(h2 + .why) .why {
   margin-right: auto;
 }
+.keys {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 14px;
+  align-items: baseline;
+  margin: 14px 0 24px;
+}
+.keys dt,
+.keys dd {
+  margin: 0;
+}
+.keys kbd {
+  display: inline-block;
+  min-width: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--edge);
+  border-bottom-width: 3px;
+  border-radius: 8px;
+  background: var(--tint);
+  font: 700 13px/1.3 var(--text);
+  text-align: center;
+}

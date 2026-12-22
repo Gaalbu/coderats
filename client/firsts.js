@@ -166,6 +166,7 @@ const everything = () => [
       "Cinco temas, letra com serifa, senha e contas",
       "settings",
     ],
+    ["smartphone", "Atalhos", "Pra quem já pegou o jeito", "shortcuts"],
   ],
 ];
 export const actions = {

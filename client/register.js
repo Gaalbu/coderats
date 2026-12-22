@@ -55,6 +55,7 @@ let draft = null,
   beeReceipt;
 const part = (s) => draft?.querySelector(s);
 
+export const hasPhoto = () => !!photo;
 function draw() {
   if (u.tour)
     return `${say(opened ? "Agora mande um print do Accepted!" : "Diga o problema e mande o print!")}<div id="formSlot"></div>`;
