@@ -20,6 +20,7 @@ O ACaí é um treino diário de programação competitiva. Resolva um problema, 
 - **Sequência** com dois escudos por semana, e cada um segura um dia de folga
 - **Ranking** por dia, semana, mês ou ano, de pessoas e equipes
 - **Equipes** de até três, como na maratona
+- **Mural** com o que a turma resolveu na semana, e queijo para comemorar
 - **Caderno** com tentativas e revisões agendadas
 - **Codeforces e AtCoder** vinculados, para registrar um aceite sem precisar de foto
 - **beecrowd** com busca por número, importação de aceites e conferência da captura a pedido
@@ -27,6 +28,7 @@ O ACaí é um treino diário de programação competitiva. Resolva um problema, 
 - **Contests** do Codeforces e do AtCoder que vêm aí, com aviso de 15 minutos a 1 dia antes
 - **Tutoriais** rápidos para montar equipe, personalizar o perfil e mandar feedback
 - **Lembrete** diário no app Android ou na agenda do celular
+- **Sem internet**, o app abre e guarda a solução para enviar depois
 
 ## Instalar no celular
 
@@ -104,6 +106,26 @@ O texto colado é lido no aparelho. Só os dados da submissão escolhida e a fot
 </details>
 
 <details>
+<summary><b>Mural da turma</b></summary>
+
+- A aba **Turma** abre no Mural, com o que amigos e equipe resolveram nos últimos sete dias: título, assunto e sequência. A foto da solução não aparece para eles.
+- O primeiro balão, os marcos da sequência e a entrada em uma equipe ganham destaque.
+- O queijo é um parabéns, um por pessoa em cada dia de treino. Todos veem quantos foram, e só quem recebeu vê de quem.
+- Um título digitado à mão com link ou termo obsceno aparece como "Um problema".
+
+</details>
+
+<details>
+<summary><b>Sem internet</b></summary>
+
+- Depois da primeira visita, o app abre com a última versão e os últimos dados que o aparelho viu. Se a rede demora mais de três segundos, acontece o mesmo.
+- A solução registrada sem internet espera no aparelho, com a foto. Ela vai sozinha quando o app está aberto e a internet volta. Dá para ver, enviar ou descartar em **Hoje**.
+- A foto conta no dia em que chega. Um AC confirmado conta no dia em que foi enviado ao site e, se esse dia já acabou, fica no calendário sem XP, como qualquer aceite antigo.
+- Queijo, equipe, amizades e mudanças no perfil precisam de internet.
+
+</details>
+
+<details>
 <summary><b>Codeforces e rating</b></summary>
 
 - Informe seu usuário no Perfil para trazer rating e foto. O rating acompanha o do Codeforces, consultado a cada três horas de uso.
@@ -120,9 +142,12 @@ O texto colado é lido no aparelho. Só os dados da submissão escolhida e a fot
 <details>
 <summary><b>Privacidade e segurança</b></summary>
 
-- As senhas são guardadas com scrypt e salt individual. Contas novas usam 6 ou mais caracteres, com uma maiúscula e um símbolo. Dá para trocar a senha nas Configurações, o que desconecta os outros aparelhos. Ainda não há recuperação de senha.
+- As senhas são guardadas com scrypt e salt individual. Contas novas usam 6 ou mais caracteres, com uma maiúscula e um símbolo. Dá para trocar a senha nas Configurações, o que desconecta os outros aparelhos.
+- Quem esquece a senha cria outra com um código de recuperação. A pessoa gera o dela em **Perfil → Configurações**, e ele vale uma vez. Sem esse código, o administrador cria um no painel, que vale por 24 horas.
+- **Excluir conta** fica em **Perfil → Configurações** e em `/excluir-conta`. Apaga na hora perfil, treinos, fotos, amizades, reações e mensagens. Só ficam as questões sugeridas que já foram aprovadas, sem o nome de quem mandou.
+- A política de privacidade fica em `/privacidade` e diz o que é guardado, quem vê e por quanto tempo.
 - A sessão dura 30 dias.
-- O aparelho guarda a última resposta do servidor, para o app abrir na hora e não ficar vazio quando o servidor não responde. Ela é apagada quando você sai da conta.
+- O aparelho guarda a última resposta do servidor e as listas de problemas, para o app abrir na hora e sem internet. Isso é apagado quando você sai da conta.
 - Cinco erros seguidos de login na mesma conta, ou 25 na mesma rede, fazem esperar 30 segundos. A espera dobra a cada novo erro, até 15 minutos. O IP dessas falhas fica visível ao administrador e é apagado após 30 dias sem novas falhas.
 - As fotos passam por um filtro de nudez no próprio servidor, sem ir para terceiros. Nomes passam por uma lista de termos obscenos. Os filtros podem errar.
 - O app registra telas abertas, problemas abertos, tipo de aparelho e erros. Só o administrador vê esses dados, e eles não são apagados automaticamente.
@@ -177,7 +202,7 @@ O app roda na [Vercel](https://vercel.com) e os dados ficam no [Turso](https://t
 
 Cada push na `main` publica uma versão nova e atualiza as tabelas antes de entrar no ar. Por isso, **toda mudança vai primeiro para a `dev`**, inclusive correções, e só passa para a `main` depois de testada e aprovada. As regras estão em [AGENTS.md](AGENTS.md).
 
-Os endereços do app oficial também aparecem em `instalar.html`, `vercel.json` e na configuração do Android. Troque pelos seus.
+Os endereços do app oficial também aparecem em `instalar.html`, `vercel.json` e na configuração do Android. Troque pelos seus. A política em `privacidade.html` descreve o app oficial, então revise o texto antes de publicar o seu.
 
 ### Painel de administração
 
@@ -188,6 +213,8 @@ O painel não vai para a internet. Ele roda no seu computador, só quando você 
 3. Execute `npm run painel` e abra http://127.0.0.1:4174 com a mesma senha. No Windows, dois cliques em `painel.cmd` fazem isso.
 
 A primeira tela resume o dia, lista o que espera você (mensagens, sequências em risco, gente sumida, backup atrasado) e sugere ideias com o número que as motivou. O painel também aprova as questões sugeridas e mostra acessos, retenção, denúncias, mensagens, erros e falhas de login com IP. Enquanto está aberto, avisa se o app sair do ar e salva uma cópia diária do banco em `.private/nuvem-backups`, por sete dias.
+
+Para quem esqueceu a senha, **Contas → Nova senha** cria um código que aparece uma vez. Confirme antes, por fora do app, que foi a própria pessoa que pediu.
 
 ## App Android
 
@@ -221,13 +248,21 @@ DB=teste.sqlite PORT=4180 ADMIN_PORT=4175 npm start
 
 Depois, desfaça a mudança do `AndroidManifest.xml` e rode o `cap sync` com o endereço oficial.
 
-A Play Store não aceita apps que se atualizam sozinhos. Para publicar lá, retire `AppUpdate`, `UpdateWorker` e as duas permissões indicadas no `AndroidManifest.xml`.
-
 - **Guarde uma cópia de `.private/android`.** Essa pasta tem a assinatura e não vai para o GitHub. Sem ela, não dá para atualizar o app já instalado.
 - Ao testar com `http://`, o `cap sync` libera tráfego sem HTTPS. Não envie essa mudança ao repositório.
 - O horário do lembrete fica salvo na conta. Ao entrar em outro celular, o app usa o mesmo horário sem perguntar.
 - O lembrete é agendado no aparelho para os próximos 30 dias e renovado quando o app abre. O Android pode atrasar o aviso em até uma hora.
 - O identificador continua `io.github.gaalbu.coderats`, do nome antigo, para não quebrar atualizações.
+
+### Play Store
+
+O app já tem a política de privacidade, a exclusão da conta por dentro e pela web e a versão do Android que a loja pede. Antes de publicar lá, falta:
+
+1. Retirar `AppUpdate`, `UpdateWorker` e as duas permissões indicadas no `AndroidManifest.xml`. A loja [não aceita apps que se atualizam sozinhos](https://support.google.com/googleplay/android-developer/answer/9888379).
+2. Pedir o aceite dos termos de uso no cadastro e deixar bloquear uma pessoa, como manda a [regra de conteúdo de usuários](https://support.google.com/googleplay/android-developer/answer/9876937). Hoje só existe a denúncia.
+3. Gerar o arquivo `.aab` com `./gradlew bundleRelease` e enviar ao Play Console [a mesma chave](https://support.google.com/googleplay/android-developer/answer/9842756) de `.private/android`, antes do teste aberto ou da produção. Com outra chave, quem tem o APK precisa desinstalar antes de usar a versão da loja, e a chave nova também entra em `public/.well-known/assetlinks.json`, para os convites abrirem no app.
+4. Fazer as [imagens da página](https://support.google.com/googleplay/android-developer/answer/9866151): ícone de 512 px, faixa de 1024 × 500 e pelo menos duas capturas de tela.
+5. Preencher a [segurança dos dados](https://support.google.com/googleplay/android-developer/answer/10787469) no Play Console, com o que está em `privacidade.html`.
 
 ## Feito com
 
