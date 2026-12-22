@@ -1,4 +1,4 @@
-﻿import { JSDOM } from "jsdom";
+import { JSDOM } from "jsdom";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import QRCode from "qrcode";
 

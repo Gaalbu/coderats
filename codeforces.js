@@ -1,4 +1,4 @@
-﻿import { randomInt } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { day } from "./dates.js";
 import { check } from "./accounts.js";
 export function codeforces(db, cf) {

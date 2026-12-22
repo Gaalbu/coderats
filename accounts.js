@@ -1,4 +1,4 @@
-﻿import { day } from "./dates.js";
+import { day } from "./dates.js";
 import { checkName } from "./moderation.js";
 import { guard, network } from "./guard.js";
 import { scrypt, randomBytes, createHash, timingSafeEqual } from "node:crypto";

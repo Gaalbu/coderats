@@ -1,4 +1,4 @@
-﻿import { problemIndex, handleOf, categories, family } from "./classify.js";
+import { problemIndex, handleOf, categories, family } from "./classify.js";
 import { decent, indecent } from "./moderation.js";
 import { plan } from "./native.js";
 import { share } from "./extras.js";

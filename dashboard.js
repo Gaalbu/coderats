@@ -1,4 +1,4 @@
-﻿import { esc, options } from "./views.js";
+import { esc, options } from "./views.js";
 import { ratings } from "./picker.js";
 import { rat } from "./art.js";
 import { blocks, insights, weekdays } from "./insights.js";
