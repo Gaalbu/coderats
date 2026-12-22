@@ -53,17 +53,21 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
   async function cf(path, limit = 9000) {
     const r = await fetch("https://codeforces.com/api/" + path, {
       signal: AbortSignal.timeout(limit),
-    });
-    check(
-      r.ok || r.status === 400,
-      "O Codeforces caiu, tente de novo daqui a pouco",
+    }).catch(() => null);
+    // Under maintenance the answer is a page, not data.
+    const data = await r?.json().catch(() => null);
+    if (data?.status === "OK") return data.result;
+    // It refuses a name that does not exist and too many calls the same way.
+    const unknown =
+      data?.status === "FAILED" && !/limit/i.test(data.comment || "");
+    throw Object.assign(
+      Error(
+        unknown
+          ? "Não achei esse perfil no Codeforces, confira e tente de novo"
+          : "O Codeforces não respondeu, tente de novo daqui a pouco",
+      ),
+      { status: 400, unknown },
     );
-    const data = await r.json();
-    check(
-      data.status === "OK",
-      "Não achei esse perfil no Codeforces, confira e tente de novo",
-    );
-    return data.result;
   }
   const upcoming = contests(cf);
   const extra = questions(db);
@@ -108,6 +112,11 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
           lookup = problemIndex(all, added);
           catalog = all;
           expires = Date.now() + 3600000;
+        })
+        .catch((e) => {
+          // An old list is better than none, so it stays and asks again later.
+          if (!catalog.length) throw e;
+          expires = Date.now() + 300000;
         })
         .finally(() => {
           loading = null;
@@ -239,7 +248,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
     const provider = site === "beecrowd" ? official : judges[site];
     const found = await provider.submission(handle, link, user.id).catch((e) => {
       // Codeforces answers the same way for a contest it does not share.
-      if (/^Não achei esse perfil/.test(e.message)) return null;
+      if (e.unknown) return null;
       throw e;
     });
     check(
@@ -306,7 +315,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         ? [accepted]
         : await judges[site].recent(handle, q?.id, id).catch((e) => {
             // With a photo the day still counts while the site is down.
-            if (site !== "Codeforces" && photo && !b.submission) return [];
+            if (photo && !b.submission) return [];
             throw e;
           });
       accepted = b.submission
@@ -615,7 +624,12 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
           );
           parts.push(p);
         }
-        b = JSON.parse(Buffer.concat(parts).toString());
+        try {
+          b = JSON.parse(Buffer.concat(parts).toString());
+        } catch {
+          b = null;
+        }
+        check(b && typeof b === "object", "Requisição inválida");
       }
       let user = await authenticate(req, res, route, b);
       if (route === "logout") return json({});
@@ -651,6 +665,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         );
         check(row?.badge, "Imagem não encontrada", 404);
         res.setHeader("Content-Type", "image/jpeg");
+        res.setHeader("Cache-Control", "private, max-age=86400");
         res.end(row.badge);
         return;
       }
@@ -826,7 +841,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         summary.bee = { id: fresh.beeUser, authorize: official.authorize };
       json(summary);
     } catch (e) {
-      res.statusCode = e.status || (e instanceof SyntaxError ? 400 : 500);
+      res.statusCode = e.status || 500;
       const note = (task) =>
         task.catch((e) => console.error("Falha ao anotar erro:", e.message));
       if (res.statusCode >= 500) {
@@ -861,10 +876,9 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         );
       }
       json({
-        error:
-          e.status || e.message.startsWith("Use um nome")
-            ? e.message
-            : "Deu ruim aqui no servidor, tente de novo",
+        error: e.status
+          ? e.message
+          : "Deu ruim aqui no servidor, tente de novo",
       });
     }
   };
