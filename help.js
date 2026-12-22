@@ -39,12 +39,30 @@ const texts = {
     "Mostre número, problema, Accepted e horário. O ACaí confere na hora!",
     "Recorte o e-mail e o código-fonte",
   ],
+  rescue: [
+    "Ele vale uma vez só. Depois de usar, gere outro",
+    "Trocar a senha também cancela o código",
+  ],
+  recover: [
+    "É o código que você gerou em Perfil → Configurações",
+    "Não tem? O admin pode criar um pra você, que vale por 24 horas",
+  ],
+  queue: [
+    "Sem internet, a solução fica guardada neste aparelho e vai sozinha quando você abrir o app com internet",
+    "A foto conta no dia em que chegar",
+  ],
+  wall: [
+    "Amigos e equipe aparecem aqui com o que resolveram nos últimos 7 dias",
+    "Eles também veem o que você resolveu, mas a foto continua só sua",
+    "O queijo é um parabéns! Outro toque tira",
+  ],
   privacy: [
     "Seu nome e seus treinos aparecem no ranking",
+    "Amigos e equipe veem no mural quais problemas você resolveu, sem a foto",
     "O admin vê acessos, problemas abertos, erros e o IP de logins que falham",
   ],
   ranking: [
-    "Sobe quem treina em mais dias, e as soluções desempatam",
+    "Sobe quem treina em mais dias, e as soluções desempatam. Empatou em tudo? Mesma posição!",
     "A equipe soma os treinos de quem está nela, até os de antes de entrar",
     `AC confirmado vale ${XP} XP, ou ${HARD_XP} se for bem acima do seu rating. Com foto vale ${PHOTO_XP}`,
     `Depois de ${DAILY} no dia, cada um a mais vale ${EXTRA_XP.slice(0, -1).join(", ")} e então ${EXTRA_XP.at(-1)}`,
@@ -63,8 +81,13 @@ const titles = {
   alarm: "Como o lembrete chega",
   bee: "Importar do beecrowd",
   beePhoto: "Como deve ser a foto",
+  rescue: "Como funciona o código",
+  recover: "Cadê meu código?",
+  queue: "Registrar sem internet",
+  wall: "Como funciona o mural",
   privacy: "O que fica visível",
 };
+export const helps = Object.keys(titles);
 // Its own dialog, so it opens above the page and above any other dialog.
 let box;
 export function showHelp(name) {

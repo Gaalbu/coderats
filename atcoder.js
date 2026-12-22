@@ -48,7 +48,8 @@ async function accepts(handle) {
       "https://kenkoooo.com/atcoder/atcoder-api/v3/user/submissions?" +
         new URLSearchParams({ user: handle, from_second: since }),
     );
-    const next = r ? await r.json() : [];
+    const next = r ? await r.json().catch(() => null) : [];
+    check(Array.isArray(next), down);
     rows.push(...next);
     if (next.length < 500) break;
     since = Math.max(...next.map((s) => s.epoch_second)) + 1;

@@ -1,4 +1,5 @@
-﻿import { shift, monday } from "./dates.js";
+import { shift, monday } from "./dates.js";
+import { plural } from "./text.js";
 // Anyone can send a photo, so only a confirmed solution is worth everything.
 export const XP = 10;
 export const PHOTO_XP = 5;
@@ -45,13 +46,20 @@ export const achievements = [
   ["Explorador de Grafos", 20, "de grafos", on("Grafos")],
   ["Domador de Árvores", 15, "de árvores", on("Árvores")],
   ["Mestre das Strings", 30, "de strings", on("Strings")],
-  ["Especialista em DP", 25, "de programação dinâmica", on("Programação dinâmica")],
+  [
+    "Especialista em DP",
+    25,
+    "de programação dinâmica",
+    on("Programação dinâmica"),
+  ],
   ["Rato de Matemática", 25, "de matemática", on("Matemática")],
   ["Guloso Assumido", 20, "de guloso", on("Guloso")],
   ["Geômetra", 10, "de geometria", on("Geometria")],
 ];
 export const titles = (a) =>
-  achievements.filter(([, goal, , read]) => read(a) >= goal).map(([name]) => name);
+  achievements
+    .filter(([, goal, , read]) => read(a) >= goal)
+    .map(([name]) => name);
 // What the achievements need besides the public numbers.
 export function feats(logs, best) {
   const valid = logs.filter((l) => l.credited),
@@ -60,7 +68,9 @@ export function feats(logs, best) {
   return {
     best,
     busiest: Math.max(0, ...perDay.values()),
-    confirmed: valid.filter((l) => l.verifiedBy || ["approved", "auto"].includes(l.beeReview)).length,
+    confirmed: valid.filter(
+      (l) => l.verifiedBy || ["approved", "auto"].includes(l.beeReview),
+    ).length,
     hardest: Math.max(0, ...valid.map((l) => l.level || 0)),
     sites: new Set(
       valid.map((l) => l.source).filter((s) => s && s !== "Manual"),
@@ -135,14 +145,29 @@ export function weekly(logs, today) {
     favorite: [...domains].sort((a, b) => b[1] - a[1])[0]?.[0] || "—",
   };
 }
+// Who trained as much shares the position: 1, 1 and then 3.
+const even = (a, b) => a.days === b.days && a.total === b.total;
+export function places(rows) {
+  const at = [];
+  for (const [i, r] of rows.entries())
+    at.push(i && even(r, rows[i - 1]) ? at[i - 1] : i + 1);
+  return at;
+}
 export function distance(rows, index) {
-  if (index < 0) return "";
-  if (!index) return "No topo! Agora segura";
-  const prev = rows[index - 1],
-    me = rows[index],
+  const me = rows[index];
+  if (!me) return "";
+  const place = places(rows)[index];
+  if (place === 1) {
+    if (!me.total) return "Ninguém treinou ainda, larga na frente!";
+    return rows[1] && even(rows[1], me)
+      ? "Empate no topo! Mais uma desempata"
+      : "No topo! Agora segura";
+  }
+  const prev = rows[place - 2],
     diff = prev.days - me.days;
   if (diff > 0)
-    return diff + (diff === 1 ? " dia ativo" : " dias ativos") + " pra empatar";
-  const n = prev.total - me.total + 1;
-  return n + (n === 1 ? " solução" : " soluções") + " pra passar";
+    return plural(diff, "dia ativo", "dias ativos") + " pra empatar";
+  return (
+    plural(prev.total - me.total + 1, "solução", "soluções") + " pra passar"
+  );
 }

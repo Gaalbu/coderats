@@ -1,4 +1,4 @@
-﻿import { problemIndex, handleOf, categories, family } from "./classify.js";
+import { problemIndex, handleOf, categories, family } from "./classify.js";
 import { decent, indecent } from "./moderation.js";
 import { plan } from "./native.js";
 import { share } from "./extras.js";
@@ -500,10 +500,12 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   const restored=await client("carol","login");
   assert.equal((await panel("revokeAll",{login:"carol"})).status,200);
   assert.equal((await restored("me")).status,401);
+  assert.equal((await panel("rescue",{login:"alice"})).status,400);
+  assert.equal((await panel("rescue",{login:"carol"})).status,200);
   assert.equal((await panel("backup",{})).status,200);
   const archived=new DatabaseSync(join(env.BACKUP_DIR,readdirSync(env.BACKUP_DIR).find(s=>s.startsWith("acai-"))),{readOnly:true});
   assert.equal(archived.prepare("SELECT COUNT(*) AS n FROM users").get().n,4);
-  for(const table of ["sessions","admin_sessions","invites"])
+  for(const table of ["sessions","admin_sessions","invites","rescue"])
     assert.equal(archived.prepare("SELECT COUNT(*) AS n FROM "+table).get().n,0);
   archived.close();
   assert.equal((await panel("logout",{})).status,200);
@@ -535,7 +537,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
     w.eval(
       readFileSync(
         "dist/assets/" +
-          readdirSync("dist/assets").find((s) => s.endsWith(".js")),
+          readdirSync("dist/assets").find((s) => /^index-.*\.js$/.test(s)),
         "utf8",
       ),
     );
@@ -768,13 +770,17 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   };
   form.querySelector(".primary").click();
   await new Promise((r) => setTimeout(r, 20));
-  assert.match(doc.querySelector("#logError").textContent, /Sem conexão/);
-  assert.equal(doc.querySelector("#log img").src, photo);
-  form.querySelector(".primary").click();
+  // Without a network it waits on the phone, and goes the same as it was.
+  assert.match(doc.querySelector("output").textContent, /^Sem internet/);
+  assert.equal(doc.querySelector("[data-do=queue] b").textContent, "1 solução guardada");
+  doc.querySelector("[data-do=queue]").click();
+  doc.querySelector("[data-do=sendNow]").click();
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(tries.length, 2);
   assert.deepEqual(tries[0], tries[1]);
+  assert.equal(tries[0].photo, photo);
   assert.ok(doc.querySelector(".reward"));
+  assert.equal(doc.querySelector("[data-do=queue]"), null);
   w.fetch = previousFetch;
   doc.querySelector("dialog").close();
   doc.querySelector(".week").click();

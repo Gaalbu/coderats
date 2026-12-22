@@ -1,5 +1,6 @@
-import sharp from "sharp";
 import { check } from "./accounts.js";
+// Loaded with the first photo, so opening the app does not wait for it.
+const editor = async () => (await import("sharp")).default;
 
 // Blocked anywhere inside the text.
 const parts =
@@ -69,6 +70,7 @@ async function classify(buffer) {
   });
   const net = await model;
   const { tensor3d } = await import("@tensorflow/tfjs-core");
+  const sharp = await editor();
   const { data, info } = await sharp(buffer)
     .resize(320, 320, { fit: "inside" })
     .toColourspace("srgb")
@@ -92,6 +94,7 @@ export async function picture(source, size) {
     typeof source === "string" && source.startsWith("data:image/jpeg;base64,"),
     "Essa foto não serve, use JPG ou PNG",
   );
+  const sharp = await editor();
   let image = sharp(Buffer.from(source.split(",")[1], "base64"), {
     limitInputPixels: 5000000,
   });

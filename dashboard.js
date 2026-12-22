@@ -1,4 +1,4 @@
-﻿import { esc, options } from "./views.js";
+import { esc, options } from "./views.js";
 import { ratings } from "./picker.js";
 import { rat } from "./art.js";
 import { blocks, insights, weekdays } from "./insights.js";
@@ -265,6 +265,7 @@ export function dashboard(d, page, ops, tab) {
           `<button data-do="filterUser" data-login="${esc(a.login)}">${esc(a.name)}</button><small>@${esc(a.login)}</small>`,
           burning(a)+`<small>Recorde ${a.best}</small>`,presence(a),when(a.last,d.today),a.period,a.total,a.xp.toLocaleString("pt-BR"),a.rating,proof(a),esc(a.category||"—"),
           (u?.admin ? '<strong>Administrador</strong>' : u ? `<button data-do="suspend" data-login="${esc(a.login)}" data-flag="${u.suspended}" class="${u.suspended?"":"danger"}">${u.suspended?"Reativar":"Suspender"}</button>`:"")+
+          (u?.admin||u?.suspended ? "" : `<button data-do="rescue" data-login="${esc(a.login)}">Nova senha</button>`)+
           `<button data-do="revokeAll" data-login="${esc(a.login)}">Desconectar</button>`
         ]
       })))+"</div>";

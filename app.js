@@ -14,6 +14,7 @@ import { beeProblemId, uncataloguedBee } from "./beecrowd.js";
 import { gain, trust } from "./rating.js";
 import { reports } from "./reports.js";
 import { accounts, check, digest, profile } from "./accounts.js";
+import { goodbye } from "./schema.js";
 import { social } from "./social.js";
 import { checkName, picture } from "./moderation.js";
 import { reminder, contestEvent } from "./reminder.js";
@@ -32,7 +33,11 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
   const secure = !!appOrigin;
   const appHost = secure ? httpsOrigin(appOrigin, "APP_ORIGIN").host : null;
   const { sql } = db,
-    authenticate = accounts(db, secure),
+    authenticate = accounts(db, secure, async (user) => {
+      // The authorization given on CSES also ends on their side.
+      await judges.CSES.leave(user);
+      await db.batch(goodbye(user));
+    }),
     network = social(db),
     stats = reports(db);
   const judges = { Codeforces: codeforces(db, cf), AtCoder: atcoder(db), CSES: cses(db) };
@@ -53,17 +58,21 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
   async function cf(path, limit = 9000) {
     const r = await fetch("https://codeforces.com/api/" + path, {
       signal: AbortSignal.timeout(limit),
-    });
-    check(
-      r.ok || r.status === 400,
-      "O Codeforces caiu, tente de novo daqui a pouco",
+    }).catch(() => null);
+    // Under maintenance the answer is a page, not data.
+    const data = await r?.json().catch(() => null);
+    if (data?.status === "OK") return data.result;
+    // It refuses a name that does not exist and too many calls the same way.
+    const unknown =
+      data?.status === "FAILED" && !/limit/i.test(data.comment || "");
+    throw Object.assign(
+      Error(
+        unknown
+          ? "Não achei esse perfil no Codeforces, confira e tente de novo"
+          : "O Codeforces não respondeu, tente de novo daqui a pouco",
+      ),
+      { status: 400, unknown },
     );
-    const data = await r.json();
-    check(
-      data.status === "OK",
-      "Não achei esse perfil no Codeforces, confira e tente de novo",
-    );
-    return data.result;
   }
   const upcoming = contests(cf);
   const extra = questions(db);
@@ -108,6 +117,11 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
           lookup = problemIndex(all, added);
           catalog = all;
           expires = Date.now() + 3600000;
+        })
+        .catch((e) => {
+          // An old list is better than none, so it stays and asks again later.
+          if (!catalog.length) throw e;
+          expires = Date.now() + 300000;
         })
         .finally(() => {
           loading = null;
@@ -239,7 +253,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
     const provider = site === "beecrowd" ? official : judges[site];
     const found = await provider.submission(handle, link, user.id).catch((e) => {
       // Codeforces answers the same way for a contest it does not share.
-      if (/^Não achei esse perfil/.test(e.message)) return null;
+      if (e.unknown) return null;
       throw e;
     });
     check(
@@ -306,7 +320,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         ? [accepted]
         : await judges[site].recent(handle, q?.id, id).catch((e) => {
             // With a photo the day still counts while the site is down.
-            if (site !== "Codeforces" && photo && !b.submission) return [];
+            if (photo && !b.submission) return [];
             throw e;
           });
       accepted = b.submission
@@ -615,13 +629,19 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
           );
           parts.push(p);
         }
-        b = JSON.parse(Buffer.concat(parts).toString());
+        try {
+          b = JSON.parse(Buffer.concat(parts).toString());
+        } catch {
+          b = null;
+        }
+        check(b && typeof b === "object", "Requisição inválida");
       }
       let user = await authenticate(req, res, route, b);
-      if (route === "logout") return json({});
+      if (["logout", "erase"].includes(route)) return json({});
       check(user, "Entre na sua conta", 401);
       const { id } = user;
       actor = id;
+      if (route === "rescue") return json({ code: user.code });
       if (route === "invite") {
         const result = await network.invite(user, b);
         if (result.key && local) {
@@ -651,6 +671,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         );
         check(row?.badge, "Imagem não encontrada", 404);
         res.setHeader("Content-Type", "image/jpeg");
+        res.setHeader("Cache-Control", "private, max-age=86400");
         res.end(row.badge);
         return;
       }
@@ -803,6 +824,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
       else if (route === "profile") await saveProfile(user, b);
       else if (route === "room") await network.team(user, b);
       else if (route === "friend") await network.friend(user, b);
+      else if (route === "cheer") await network.cheer(user, b);
       else if (route === "log") await saveLog(user, b);
       else if (route === "category") {
         check(categories.includes(b.category), "Categoria inválida");
@@ -812,13 +834,13 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         check(saved.changes, "Registro não encontrado");
       } else
         check(
-          ["me", "register", "login", "password"].includes(route),
+          ["me", "register", "login", "recover", "password"].includes(route),
           "Opção inválida",
         );
       const reload = () => sql(`SELECT ${profile} FROM users WHERE id=?`).get(id);
       // Settling may find out that the CSES account is no longer connected.
       if (route === "me" && (await settle(user))) user = await reload();
-      const fresh = ["me", "register", "login"].includes(route)
+      const fresh = ["me", "register", "login", "recover"].includes(route)
         ? await follow(user)
         : await reload();
       const summary = await network.summary(fresh, params);
@@ -826,14 +848,17 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         summary.bee = { id: fresh.beeUser, authorize: official.authorize };
       json(summary);
     } catch (e) {
-      res.statusCode = e.status || (e instanceof SyntaxError ? 400 : 500);
+      res.statusCode = e.status || 500;
       const note = (task) =>
         task.catch((e) => console.error("Falha ao anotar erro:", e.message));
       if (res.statusCode >= 500) {
         console.error(route, e);
         await note(mark(db, "failures"));
       }
-      if (route === "login" && [401, 403, 429].includes(res.statusCode))
+      if (
+        ["login", "recover", "erase"].includes(route) &&
+        [401, 403, 429].includes(res.statusCode)
+      )
         await note(mark(db, "loginFailures"));
       if (
         actor &&
@@ -846,6 +871,7 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
           "me",
           "room",
           "friend",
+          "cheer",
           "feedback",
         ].includes(route)
       ) {
@@ -861,10 +887,9 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         );
       }
       json({
-        error:
-          e.status || e.message.startsWith("Use um nome")
-            ? e.message
-            : "Deu ruim aqui no servidor, tente de novo",
+        error: e.status
+          ? e.message
+          : "Deu ruim aqui no servidor, tente de novo",
       });
     }
   };

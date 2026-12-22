@@ -80,7 +80,6 @@ h1,
 h2,
 h3 {
   font: 700 22px/1.2 var(--display);
-  letter-spacing: -1.1px;
   margin: 0;
 }
 header button:first-child svg {
@@ -96,21 +95,13 @@ header button:last-child:not(:first-child) {
   border-radius: 50%;
 }
 h1 {
-  font-size: 36px;
   margin: 12px 0 20px;
 }
-h2 {
-  font-size: 25px;
-  letter-spacing: -0.8px;
-}
 h3 {
-  font-size: 24px;
-  letter-spacing: -0.65px;
   overflow-wrap: anywhere;
 }
 .hero {
   background: var(--sky-bg);
-  border: 1px solid var(--edge);
   border-radius: 23px;
   padding: 8px 17px 16px;
 }
@@ -135,9 +126,7 @@ small svg {
   fill: var(--sky);
 }
 .scene h1 {
-  font-size: clamp(40px, 11vw, 53px);
   letter-spacing: -2px;
-  margin: 5px 0;
 }
 .scene span {
   font-size: 14px;
@@ -176,7 +165,6 @@ small svg {
   font-size: 13px;
   border-radius: 50%;
   color: var(--ink);
-  background: var(--surface);
 }
 .week .now,
 .heading button,
@@ -199,7 +187,13 @@ small svg {
 }
 .heading button {
   font-size: 14px;
-  min-height: 32px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px 0;
+}
+/* The ones with only a drawing line up with the edge by it. */
+.heading button[aria-label]:not(.why) {
+  margin-inline: -13px;
 }
 .heading svg,
 .tags svg {
@@ -424,6 +418,8 @@ dialog .rat {
   object-fit: contain;
 }
 output {
+  white-space: pre-line;
+  text-align: center;
   position: fixed;
   z-index: 4;
   bottom: 100px;
@@ -441,9 +437,6 @@ dialog output {
   display: block;
   transform: none;
   margin: 12px auto 0;
-}
-[hidden] {
-  display: none;
 }
 @media (max-width: 370px), (max-height: 750px) {
   #app {
@@ -487,7 +480,6 @@ dialog output {
   overflow: hidden;
 }
 .welcome h1 {
-  font-size: clamp(21px, 6.4vw, 31px);
   margin: 12px 0 0;
 }
 .welcome small {
@@ -587,7 +579,8 @@ select {
   justify-content: flex-start;
   color: var(--accent);
   overflow-wrap: anywhere;
-  margin: 15px 0;
+  min-height: 44px;
+  margin: 1px 0;
 }
 .stats {
   display: grid;
@@ -667,7 +660,8 @@ dialog .avatar .rat {
 #app:has(.welcome) header button:disabled {
   opacity: 1;
 }
-#update {
+/* Strips over the bar: a new version, no connection */
+.strip {
   position: fixed;
   z-index: 3;
   left: 12px;
@@ -684,18 +678,22 @@ dialog .avatar .rat {
   background: var(--surface);
   box-shadow: 0 8px 32px #0005;
 }
-#update b {
+/* The end of the page can still be scrolled out from under it. */
+body:has(.strip) #app {
+  padding-bottom: calc(184px + env(safe-area-inset-bottom));
+}
+.strip b {
   flex: 1;
   font-size: 15px;
 }
-#update small {
+.strip small {
   display: block;
   text-transform: none;
   letter-spacing: 0;
   font-weight: 400;
   color: var(--soft);
 }
-#update .primary {
+.strip .primary {
   width: auto;
   margin: 0;
   padding: 11px 15px;

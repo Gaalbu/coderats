@@ -217,6 +217,12 @@ test("nuvem: importa o banco local, atende pela função e abre o painel à part
   const report = await manage("admin?days=7", null, key);
   assert.equal(report.feedback[0].target, "ana");
   assert.equal(report.accounts, 2);
+  // Someone lost the password and asked for help.
+  const { code } = await manage("rescue", { login: "ana" }, key);
+  const lost = { login: "ana", code, password: "Outra#9" };
+  const recover = () => call("api/recover", lost, "", "192.0.2.7");
+  assert.equal((await recover()).status, 200);
+  assert.equal((await recover()).status, 401);
   await manage("suspend", { login: "ana", suspended: true }, key);
   await manage("backup", {}, key);
   const status = await manage("operations", null, key);

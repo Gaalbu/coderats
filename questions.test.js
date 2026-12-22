@@ -87,6 +87,7 @@ test("painel novo abre com o banco ainda sem a atualização", async () => {
   await migrate(db);
   await db.batch([
     ["DROP TABLE questions"],
+    ["DROP INDEX credited_logs"],
     ["ALTER TABLE logs DROP COLUMN xp"],
     ["INSERT INTO users(id,login,name,room,rating,handle) VALUES('1','ana','Ana',NULL,800,'')"],
     ["INSERT INTO logs(id,date,title) VALUES('1','2026-01-01','A')"],

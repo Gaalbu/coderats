@@ -468,7 +468,7 @@ function screen(t, dir, fetcher) {
   w.fetch = fetcher;
   w.eval(
     readFileSync(
-      dir + w.document.querySelector("script").getAttribute("src"),
+      dir + w.document.querySelector("script[type=module]").getAttribute("src"),
       "utf8",
     ),
   );

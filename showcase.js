@@ -1,4 +1,4 @@
-﻿import { JSDOM } from "jsdom";
+import { JSDOM } from "jsdom";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import QRCode from "qrcode";
 
@@ -12,7 +12,10 @@ const qr = await QRCode.toDataURL(url, {
 writeFileSync("qr.png", Buffer.from(qr.split(",")[1], "base64"));
 const file = (ext) =>
   readFileSync(
-    "dist/assets/" + readdirSync("dist/assets").find((s) => s.endsWith(ext)),
+    "dist/assets/" +
+      readdirSync("dist/assets").find(
+        (s) => s.startsWith("index-") && s.endsWith(ext),
+      ),
     "utf8",
   );
 const w = new JSDOM(readFileSync("dist/index.html", "utf8"), {

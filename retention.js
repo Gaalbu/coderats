@@ -1,4 +1,4 @@
-﻿import { habit, monday, shift } from "./dates.js";
+import { habit, monday, shift } from "./dates.js";
 // Use complete observation windows. Accounts predating joined have no reliable cohort.
 export function retention(users, logs, events, start, today) {
   const cohorts = new Map(),

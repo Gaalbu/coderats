@@ -1,5 +1,6 @@
 // The complete app on this computer, with its own database file. Used for
 // development and for playing on a private network.
+import { once } from "node:events";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
@@ -41,10 +42,13 @@ const mime = {
 // The same headers Vercel sends with these files, set in vercel.json.
 const { headers } = JSON.parse(await readFile("vercel.json", "utf8"));
 async function files(path, res) {
+  // Pages are asked for without ".html", as cleanUrls does on Vercel.
   const file =
-    { "/": "index.html", "/instalar": "instalar.html" }[path] || path.slice(1);
+    path === "/"
+      ? "index.html"
+      : path.slice(1) + (/^\/[\w-]+$/.test(path) ? ".html" : "");
   const content =
-    /^((index|instalar)\.html|sw\.js|versao\.json|assets\/[\w.-]+)$/.test(file) &&
+    /^([\w-]+\.(html|js|json)|assets\/[\w.-]+)$/.test(file) &&
     (await readFile("dist/" + file).catch(() => null));
   if (!content) return res.writeHead(404).end();
   for (const { key, value } of headers[0].headers) res.setHeader(key, value);
@@ -55,11 +59,16 @@ async function files(path, res) {
   );
   res.end(content);
 }
-adminServer(db, access, ops, reports(db)).listen(access.port, "127.0.0.1");
+const panel = adminServer(db, access, ops, reports(db)).listen(
+  access.port,
+  "127.0.0.1",
+);
 ops.start();
-createServer((req, res) => {
+const server = createServer((req, res) => {
   const path = req.url.split("?")[0];
   return path.startsWith("/api/") || path === "/healthz"
     ? app(req, res)
     : files(path, res);
 }).listen(port, origin ? "127.0.0.1" : process.env.HOST || "0.0.0.0");
+// Whoever imports this file may call both as soon as it is done.
+await Promise.all([panel, server].map((s) => once(s, "listening")));

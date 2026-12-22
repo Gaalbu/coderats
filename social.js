@@ -1,10 +1,72 @@
-﻿import { titles, feats, weekly } from "./training.js";
-import { checkName, picture } from "./moderation.js";
+import { titles, feats, places, weekly } from "./training.js";
+import { checkName, decent, picture } from "./moderation.js";
 import { check, token } from "./accounts.js";
-import { flame, habit, playerDay } from "./dates.js";
+import { day, flame, habit, playerDay, shift } from "./dates.js";
+import { settleTeam } from "./schema.js";
 // Own photo first, then the Codeforces one. Empty means the rat.
 const avatarUrl =
   "CASE WHEN photoKey IS NOT NULL THEN '/api/avatar/'||login||'?v='||photoKey ELSE avatar END";
+// The ranking reads everyone's solutions on every request. The photos sit in the
+// middle of each row, so this only runs on the columns and the order of the
+// index credited_logs, which has no photos.
+export const everyone =
+  "SELECT id,date,category,xp FROM logs WHERE credited=1 ORDER BY id,date";
+// The wall of "Turma" shows the last seven days. The person ?1, who is in the
+// team ?2, sees there the own solutions and the ones of friends and teammates.
+const wallStart = () => shift(day(), -6);
+const near =
+  "SELECT ?1 UNION SELECT CASE sender WHEN ?1 THEN recipient ELSE sender END FROM friends WHERE accepted=1 AND ?1 IN (sender,recipient) UNION SELECT id FROM users WHERE room=?2 AND login IS NOT NULL";
+// The title comes before the photo in each row and the category is in the
+// index, so this does not go through the photos either.
+export const recently = `SELECT id,date,title,category FROM logs WHERE credited=1 AND date>=?3 AND id IN (${near}) ORDER BY rowid DESC`;
+const entered = `SELECT id,roomOn AS date,(SELECT name FROM teams WHERE code=room) AS team FROM users WHERE roomOn>=?3 AND room IS NOT NULL AND id IN (${near})`;
+const reactions = `SELECT target,date,id FROM cheers WHERE date>=?3 AND target IN (${near}) ORDER BY rowid`;
+// What was typed by hand may say anything, and here others read it.
+const readable = (title) =>
+  decent(title) && !title.includes("//") ? title : "";
+const MOST_CARDS = 40,
+  MOST_TITLES = 3;
+// One card for each person and day, the newest first.
+function wall(user, people, solved, [recent, arrivals, cheers]) {
+  const known = new Map(people.map((a) => [a.id, a]));
+  const cards = new Map();
+  const card = (id, date) => {
+    const key = date + id;
+    if (!cards.has(key)) cards.set(key, { id, date, done: [] });
+    return cards.get(key);
+  };
+  for (const { id, date, title, category } of recent)
+    card(id, date).done.push([title, category]);
+  for (const { id, date, team } of arrivals) card(id, date).team = team;
+  const given = Map.groupBy(cheers, (c) => c.date + c.target);
+  return [...cards.values()]
+    .filter(({ id }) => known.has(id))
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .slice(0, MOST_CARDS)
+    .map(({ id, date, done, team }) => {
+      const dates = (solved.get(id) || []).map((l) => l.date),
+        fans = (given.get(date + id) || []).map((c) => c.id);
+      return {
+        login: known.get(id).login,
+        date,
+        done: done
+          .slice(0, MOST_TITLES)
+          .map(([title, category]) => [readable(title), category]),
+        more: Math.max(0, done.length - MOST_TITLES),
+        // How the streak was on that day, and if it was the very first one.
+        streak: done.length ? habit(dates, date).count : 0,
+        first: dates[0] === date,
+        team,
+        cheers: fans.length,
+        cheered: fans.includes(user.id),
+        // Who they are goes only to whoever got them.
+        by:
+          id === user.id
+            ? fans.map((f) => known.get(f)?.name).filter(Boolean)
+            : undefined,
+      };
+    });
+}
 export function social(db) {
   const { sql } = db;
   async function team(user, b) {
@@ -36,7 +98,11 @@ export function social(db) {
       // A new code keeps the removed person from walking back in.
       const fresh = token().slice(0, 8).toUpperCase();
       await db.batch([
-        ["UPDATE users SET room=NULL WHERE id=? AND room=?", other.id, room],
+        [
+          "UPDATE users SET room=NULL,roomOn=NULL WHERE id=? AND room=?",
+          other.id,
+          room,
+        ],
         ["UPDATE users SET room=? WHERE room=?", fresh, room],
         ["UPDATE teams SET code=? WHERE code=?", fresh, room],
         ["DELETE FROM invites WHERE room=?", room],
@@ -52,17 +118,9 @@ export function social(db) {
     }
     if (b.leave) {
       await db.batch([
-        ["UPDATE users SET room=NULL WHERE id=?", id],
+        ["UPDATE users SET room=NULL,roomOn=NULL WHERE id=?", id],
         ["DELETE FROM invites WHERE sender=? AND room=?", id, room],
-        [
-          "DELETE FROM teams WHERE code=? AND NOT EXISTS(SELECT 1 FROM users WHERE room=teams.code AND login IS NOT NULL)",
-          room,
-        ],
-        [
-          "UPDATE teams SET owner=(SELECT id FROM users WHERE room=teams.code AND login IS NOT NULL ORDER BY rowid LIMIT 1) WHERE code=? AND owner=?",
-          room,
-          id,
-        ],
+        ...settleTeam(room),
       ]);
       return;
     }
@@ -71,7 +129,7 @@ export function social(db) {
       const code = token().slice(0, 8).toUpperCase();
       await db.batch([
         ["INSERT INTO teams VALUES(?,?,?,?)", code, id, name, badge || null],
-        ["UPDATE users SET room=? WHERE id=?", code, id],
+        ["UPDATE users SET room=?,roomOn=? WHERE id=?", code, day(), id],
       ]);
       return;
     }
@@ -84,8 +142,8 @@ export function social(db) {
     check(n > 0, "Não achei essa equipe, confira o código");
     // Counted again while saving, in case two people take the last seat.
     const joined = await sql(
-      "UPDATE users SET room=?1 WHERE id=?2 AND room IS NULL AND (SELECT count(*) FROM users WHERE room=?1 AND login IS NOT NULL) BETWEEN 1 AND 2",
-    ).run(code, id);
+      "UPDATE users SET room=?1,roomOn=?3 WHERE id=?2 AND room IS NULL AND (SELECT count(*) FROM users WHERE room=?1 AND login IS NOT NULL) BETWEEN 1 AND 2",
+    ).run(code, id, day());
     check(joined.changes, "Essa equipe já tem 3 pessoas");
   }
   const relation =
@@ -114,25 +172,46 @@ export function social(db) {
       );
     else check(false, "Ação inválida");
   }
+  // One tap on a card of the wall. Only who sees the card can react to it.
+  async function cheer(user, b) {
+    const date = String(b.date),
+      login = String(b.login);
+    if (!b.on)
+      return sql(
+        "DELETE FROM cheers WHERE id=? AND date=? AND target=(SELECT id FROM users WHERE login=?)",
+      ).run(user.id, date, login);
+    const sent = await sql(
+      `INSERT OR REPLACE INTO cheers(target,date,id) SELECT id,?3,?1 FROM users AS them WHERE login=?4 AND id<>?1 AND id IN (${near}) AND ?3>=?5
+        AND (roomOn=?3 OR EXISTS(SELECT 1 FROM logs WHERE id=them.id AND credited=1 AND date=?3))`,
+    ).run(user.id, user.room, date, login, wallStart());
+    check(sent.changes, "Esse treino já saiu do mural");
+  }
   async function summary(user, params) {
-    const [people, squads, links, entries, solved, practice] = (
+    const since = wallStart();
+    const [people, squads, links, entries, solved, practice, ...lately] = (
       await db.read([
         [
           `SELECT id,login,name,handle,atHandle,${avatarUrl} AS avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL`,
         ],
         [
-          "SELECT rowid AS num,code,owner,name,badge IS NOT NULL AS image FROM teams",
+          "SELECT rowid AS num,code,owner,name,length(badge) AS image FROM teams",
         ],
         ["SELECT * FROM friends WHERE sender=?1 OR recipient=?1", user.id],
         [
           "SELECT rowid AS n,xp,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,beeRun,beeReview,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn,feel FROM logs WHERE id=? ORDER BY rowid DESC",
           user.id,
         ],
-        ["SELECT id,date,category,xp FROM logs WHERE credited=1 ORDER BY rowid"],
+        [everyone],
         [
           "SELECT title,category,url,last,tries FROM practice WHERE id=? ORDER BY rowid DESC",
           user.id,
         ],
+        ...[recently, entered, reactions].map((q) => [
+          q,
+          user.id,
+          user.room,
+          since,
+        ]),
       ])
     ).map((r) => r.rows);
     const teams = new Map(squads.map((t) => [t.code, t]));
@@ -168,11 +247,16 @@ export function social(db) {
           );
         return {
           ...info,
-          flame: flame(h, logs.some((l) => l.date === theirs), theirs),
+          flame: flame(
+            h,
+            logs.some((l) => l.date === theirs),
+            theirs,
+          ),
           daysActive: new Set(logs.map((l) => l.date)).size,
           team: teams.get(room)?.name,
           teamId: teams.get(room)?.num,
-          badge: !!teams.get(room)?.image,
+          // Goes in the address of the picture, which changes with it.
+          badge: teams.get(room)?.image || 0,
           captain: teams.get(room)?.owner === id,
           me: id === user.id,
           teammate: !!room && room === user.room,
@@ -217,8 +301,10 @@ export function social(db) {
           b.total - a.total ||
           a.name.localeCompare(b.name, "pt"),
       );
-    week.rank = weekBoard.findIndex((a) => a.login === user.login) + 1;
+    week.rank =
+      places(weekBoard)[weekBoard.findIndex((a) => a.login === user.login)];
     return {
+      wall: wall(user, people, byUser, lately),
       week,
       titles: titles({ ...me, ...feats(logs, mine.best) }),
       practice,
@@ -238,6 +324,7 @@ export function social(db) {
       picture: user.photoKey ? "own" : user.avatar ? "cf" : "rat",
       tour: user.tour,
       reminder: user.reminder || "",
+      rescue: !!user.rescue,
       logs,
       board,
       today,
@@ -289,5 +376,5 @@ export function social(db) {
     }
     return { accepted: true };
   }
-  return { team, friend, summary, invite };
+  return { team, friend, cheer, summary, invite };
 }

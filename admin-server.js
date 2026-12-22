@@ -104,6 +104,8 @@ export function adminServer(db, access, ops, stats) {
         await ops.audit(b.done?"Mensagem resolvida":"Mensagem reaberta",session.login,"#"+b.n);
       }else if(["suspend","revoke","revokeAll","release"].includes(action)){
         await ops.moderate(session,action,b);
+      }else if(action==="rescue"){
+        return json(await ops.rescue(session,b));
       }else if(action==="backup"){
         await ops.snapshot(true,session.login);
       }else check(false,"Não encontrado",404);

@@ -1,6 +1,9 @@
-﻿import { esc } from "./views.js";
+import { esc } from "./views.js";
 import { native, shareImage } from "./native.js";
+import { plural } from "./text.js";
 export const br = (d) => d.split("-").reverse().join("/");
+// Before the first solution of the week everybody is in the same place.
+const standing = (w) => (w.total ? w.rank + "º" : "—");
 export function study(u) {
   const reviews = u.logs
     .filter((l) => l.reviewOn)
@@ -9,7 +12,7 @@ export function study(u) {
     l.url
       ? `<a class="cf" target="_blank" rel="noopener" href="${esc(l.url)}">Abrir exercício ↗</a>`
       : "";
-  return `<h3>Ainda na briga</h3>${u.practice.map((l, i) => `<section class="recent"><b>${esc(l.title)}</b><em>${l.tries} ${l.tries === 1 ? "tentativa" : "tentativas"} · ${esc(l.category)} · ${br(l.last)}</em>${link(l)}<button class="external" data-do="resume" data-i="${i}">Continuar</button></section>`).join("") || "<p>Nenhum problema te venceu ainda!</p>"}
+  return `<h3>Ainda na briga</h3>${u.practice.map((l, i) => `<section class="recent"><b>${esc(l.title)}</b><em>${plural(l.tries, "tentativa", "tentativas")} · ${esc(l.category)} · ${br(l.last)}</em>${link(l)}<button class="external" data-do="resume" data-i="${i}">Continuar</button></section>`).join("") || "<p>Nenhum problema te venceu ainda!</p>"}
  <h3>Pra revisar</h3>${reviews.map((l) => `<section class="recent"><b>${esc(l.title)}</b><em>${l.reviewOn <= u.today ? "É hoje!" : br(l.reviewOn)} · ${esc(l.method || l.category)}</em>${link(l)}<button class="external" data-do="reviewDone" data-n="${l.n}">Já revisei</button></section>`).join("") || "<p>Tudo em dia!</p>"}`;
 }
 export function sampleWeek(u, native) {
@@ -19,7 +22,7 @@ export function sampleWeek(u, native) {
       ["Soluções", w.total],
       ["XP na semana", w.xp],
       ["Maior nível", w.highest || "—"],
-      ["Posição semanal", w.rank + "º"],
+      ["Posição semanal", standing(w)],
       ["Maior sequência", u.habit.best + " d"],
     ];
   return `<section class="hero recap"><small>ACaí · ${br(w.start)} – ${br(w.end)}</small><h2>${esc(u.name)}</h2><p>${esc(w.favorite === "—" ? "Bora estrear a semana?" : w.favorite)}</p><div class="stats">${values.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</div></section><button class="primary" data-do="shareWeek">Compartilhar resumo</button>${native ? "" : '<button class="center" data-do="saveWeek">Baixar cartão PNG</button>'}`;
@@ -60,7 +63,7 @@ export async function shareWeek(u, send) {
     ["Soluções", w.total],
     ["XP na semana", w.xp],
     ["Maior nível", w.highest || "—"],
-    ["Posição semanal", w.rank + "º"],
+    ["Posição semanal", standing(w)],
     ["Maior sequência", u.habit.best + " dias"],
   ];
   stats.forEach(([label, value], i) => {

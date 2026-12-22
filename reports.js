@@ -1,4 +1,4 @@
-﻿import { retention } from "./retention.js";
+import { retention } from "./retention.js";
 import { day, flame, habit, playerDay, shift } from "./dates.js";
 import { check, deviceName } from "./accounts.js";
 import { fieldsOf } from "./schema.js";
@@ -13,6 +13,7 @@ const screens = [
   "Solução",
   "Equipe",
   "Amigos",
+  "Mural",
   "Feedback",
 ];
 const time = () =>

@@ -2,7 +2,6 @@
 import "@fontsource/instrument-sans/latin-400.css";
 import "@fontsource/instrument-sans/latin-700.css";
 import "@fontsource/martian-mono/latin-700.css";
-import "./theme.css";
 import "./install.css";
 import { inviteIn, keepInvite } from "./invite.js";
 

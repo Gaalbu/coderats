@@ -10,6 +10,8 @@ const columns = {
     reminder: "TEXT",
     login: "TEXT",
     joined: "TEXT",
+    // The day of entering the team, told on the wall.
+    roomOn: "TEXT",
     verified: "TEXT",
     atHandle: "TEXT",
     atVerified: "TEXT",
@@ -73,6 +75,7 @@ CREATE TABLE IF NOT EXISTS logs(id TEXT,date TEXT,title TEXT,photo BLOB,hash TEX
 CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,id TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS practice(id TEXT,title TEXT,category TEXT,url TEXT,last TEXT,tries INTEGER,PRIMARY KEY(id,title));
 CREATE TABLE IF NOT EXISTS friends(sender TEXT,recipient TEXT,accepted INTEGER DEFAULT 0,PRIMARY KEY(sender,recipient));
+CREATE TABLE IF NOT EXISTS cheers(target TEXT,date TEXT,id TEXT,PRIMARY KEY(target,date,id));
 CREATE TABLE IF NOT EXISTS invites(key TEXT PRIMARY KEY,sender TEXT,room TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS teams(code TEXT PRIMARY KEY,owner TEXT,name TEXT,badge BLOB);
 CREATE TABLE IF NOT EXISTS events(id TEXT,date TEXT,time TEXT,kind TEXT,detail TEXT,device TEXT);
@@ -81,6 +84,7 @@ CREATE TABLE IF NOT EXISTS questions(n INTEGER PRIMARY KEY,name TEXT NOT NULL,ur
 CREATE TABLE IF NOT EXISTS history(id TEXT PRIMARY KEY,handle TEXT,at INTEGER,codes TEXT);
 CREATE TABLE IF NOT EXISTS admin_sessions(sid TEXT PRIMARY KEY,hash TEXT UNIQUE NOT NULL,id TEXT NOT NULL,device TEXT,created INTEGER,seen INTEGER,expires INTEGER);
 CREATE TABLE IF NOT EXISTS audit(at INTEGER,event TEXT,actor TEXT,target TEXT,device TEXT);
+CREATE TABLE IF NOT EXISTS rescue(id TEXT,kind TEXT,hash TEXT NOT NULL,until INTEGER,PRIMARY KEY(id,kind));
 CREATE TABLE IF NOT EXISTS pulse(minute INTEGER PRIMARY KEY,failures INTEGER DEFAULT 0,loginFailures INTEGER DEFAULT 0,denied INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS attempts(who TEXT,at INTEGER);
 CREATE TABLE IF NOT EXISTS bee_requests(at INTEGER);
@@ -98,6 +102,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS bee_runs ON logs(id,beeRun) WHERE beeRun IS NO
 CREATE UNIQUE INDEX IF NOT EXISTS settled_bee_runs ON logs(beeRun) WHERE beeRun IS NOT NULL AND (beeReview IN ('approved','auto') OR verifiedBy IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS settled_bee_photos ON logs(hash) WHERE source='beecrowd' AND hash IS NOT NULL AND (beeReview IN ('approved','auto') OR verifiedBy IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS log_attempts ON logs(id,attempt);
+CREATE INDEX IF NOT EXISTS credited_logs ON logs(id,date,category,xp) WHERE credited=1;
 CREATE UNIQUE INDEX IF NOT EXISTS logins ON users(login);
 CREATE UNIQUE INDEX IF NOT EXISTS owner ON users(admin) WHERE admin=1;
 CREATE UNIQUE INDEX IF NOT EXISTS session_ids ON sessions(sid);
@@ -120,14 +125,66 @@ export async function migrate(db) {
   await db.batch([...missing, ...steps(finish)]);
 }
 
-// Sessions, invites and counters are left out of copies: nobody should be able
-// to sign in with something taken from a backup.
+// Tables where each row is about somebody, with the columns that say who. They
+// are emptied when the account is deleted. A new table with somebody's data
+// enters here too: a test deletes an account and looks for what was left.
+const personal = {
+  logs: ["id"],
+  practice: ["id"],
+  history: ["id"],
+  events: ["id"],
+  sessions: ["id"],
+  admin_sessions: ["id"],
+  rescue: ["id"],
+  friends: ["sender", "recipient"],
+  cheers: ["id", "target"],
+  invites: ["sender"],
+};
+// For after somebody left: the lead passes on, and a team without people ends.
+export const settleTeam = (code) => [
+  [
+    "DELETE FROM teams WHERE code=?1 AND NOT EXISTS(SELECT 1 FROM users WHERE room=?1 AND login IS NOT NULL)",
+    code,
+  ],
+  [
+    "UPDATE teams SET owner=(SELECT id FROM users WHERE room=?1 AND login IS NOT NULL ORDER BY rowid LIMIT 1) WHERE code=?1 AND NOT EXISTS(SELECT 1 FROM users WHERE room=?1 AND id=owner)",
+    code,
+  ],
+];
+// Everything to run, at once, when an account is deleted.
+export const goodbye = ({ id, login, room }) => [
+  ...Object.entries(personal).map(([table, who]) => [
+    `DELETE FROM ${table} WHERE ${who.map((c) => c + "=?1").join(" OR ")}`,
+    id,
+  ]),
+  // What they wrote to the administrator, and what others wrote about them.
+  ["DELETE FROM feedback WHERE id=? OR target=?", id, login],
+  ["DELETE FROM strikes WHERE login=?", login],
+  ["DELETE FROM attempts WHERE who=?", "senha:" + id],
+  // Approved questions stay for everybody, without saying who sent them.
+  ["UPDATE questions SET author=NULL WHERE author=?", id],
+  // The history of the panel keeps what was done, without saying to whom.
+  [
+    "UPDATE audit SET target='conta excluída'||substr(target,length(?1)+1) WHERE target=?1 OR substr(target,1,length(?1)+3)=?1||' · '",
+    login,
+  ],
+  [
+    "INSERT INTO audit VALUES(?,'Conta excluída pela própria pessoa','','','')",
+    Date.now(),
+  ],
+  ["DELETE FROM users WHERE id=?", id],
+  ...settleTeam(room),
+];
+
+// Sessions, invites, recovery codes and counters are left out of copies: nobody
+// should be able to sign in with something taken from a backup.
 const copied = {
   users: 8,
   logs: 8,
   teams: 8,
   practice: 400,
   friends: 400,
+  cheers: 400,
   events: 400,
   feedback: 400,
   questions: 400,

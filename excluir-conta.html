@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Excluir conta do ACaí</title>
+    <meta
+      name="description"
+      content="Apague sua conta do ACaí e tudo o que ela guarda"
+    />
+    <script src="/tema.js"></script>
+    <link rel="icon" type="image/png" href="/assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="/assets/icon-180.png" />
+  </head>
+  <body>
+    <main class="reading">
+      <a class="brand" href="/"
+        ><img src="/assets/icon-192.png" width="36" height="36" alt="" />ACaí</a
+      >
+      <section>
+        <h1>Excluir conta do ACaí</h1>
+        <p>
+          Apaga na hora seu perfil, treinos, fotos, amizades, reações e
+          mensagens. Não dá pra desfazer!
+        </p>
+        <p>
+          Ficam só as questões que você sugeriu e foram aprovadas, sem o seu
+          nome. A <a href="/privacidade">Política de Privacidade</a> conta o
+          resto.
+        </p>
+      </section>
+      <form>
+        <label
+          >Usuário<input
+            required
+            name="login"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            minlength="3"
+            maxlength="24"
+            placeholder="seu_usuario"
+        /></label>
+        <label
+          >Senha<input
+            required
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            maxlength="128"
+        /></label>
+        <p class="wrong" role="alert" hidden></p>
+        <button class="danger">Excluir pra sempre</button>
+      </form>
+      <p>
+        Esqueceu a senha? Entre com o código de recuperação ou peça um código
+        por e-mail para
+        <a href="mailto:gabrielalencarem@gmail.com"
+          >gabrielalencarem@gmail.com</a
+        >, e depois volte aqui.
+      </p>
+      <a class="primary" href="/">Voltar pro ACaí</a>
+    </main>
+    <script type="module" src="/leave.js"></script>
+  </body>
+</html>

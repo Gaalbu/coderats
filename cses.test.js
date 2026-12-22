@@ -368,7 +368,7 @@ test("no app, conectar o CSES e registrar sem foto", async (t) => {
     }
     assert.fail("A interface não chegou ao estado esperado: " + ready);
   };
-  w.eval(readFileSync("dist" + $("script").getAttribute("src"), "utf8"));
+  w.eval(readFileSync("dist" + $("script[type=module]").getAttribute("src"), "utf8"));
   await until(() => $("#log"));
   const type = (value) => {
     $("#problem").value = value;
@@ -437,7 +437,7 @@ test("no app, o AC é achado pelo problema e a conta que falta é oferecida", as
     }
     assert.fail("A interface não chegou ao estado esperado: " + ready);
   };
-  w.eval(readFileSync("dist" + $("script").getAttribute("src"), "utf8"));
+  w.eval(readFileSync("dist" + $("script[type=module]").getAttribute("src"), "utf8"));
   await until(() => $("#log"));
   const type = (value) => {
     $("#problem").value = value;

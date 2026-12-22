@@ -175,6 +175,16 @@ async function perform(button) {
     return;
   }
   if(action==="bar"){$("#point").textContent=button.dataset.tip;return}
+  if(action==="rescue"){
+    if(!await ask("Criar um código pra @"+target+" trocar a senha? Confirme antes que foi essa pessoa que pediu"))return;
+    const {code}=await api("rescue",{login:target});
+    // Hyphens that do not break the line, so it is read whole.
+    if(await ask("Código de @"+target+": "+code.replaceAll("-","\u2011")+". Vale por 24 horas, uma vez só, e não aparece de novo. Copiar?")){
+      await navigator.clipboard.writeText(code);
+      notify("Código copiado");
+    }
+    return refresh();
+  }
   const actions={
     suspend:[(flag==="0"?"Suspender e desconectar":"Reativar")+" @"+target+"?",{login:target,suspended:flag==="0"}],
     revoke:["Encerrar esta sessão de @"+target+"?",{sid,panel:panel==="true"}],

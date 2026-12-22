@@ -179,12 +179,19 @@ i[data-theme="terminal"] {
 [hidden] {
   display: none !important;
 }
+.opening {
+  min-height: 90dvh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  animation: waiting 0.9s 0.6s ease-in-out infinite alternate;
+}
 dialog {
   background: var(--surface);
 }
 ::placeholder {
   color: var(--soft);
-  opacity: 0.8;
+  opacity: 0.9;
 }
 textarea {
   font: 400 16px var(--text);
@@ -192,6 +199,43 @@ textarea {
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: 12px;
+}
+
+/* Waiting for the server, only when it takes long enough to be noticed */
+[aria-busy="true"] {
+  animation: waiting 0.7s 0.25s ease-in-out infinite alternate;
+}
+@keyframes waiting {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Folded parts share one arrow, instead of the one of each browser */
+summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 4px 2px;
+  border: solid var(--soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+[open] > summary::after {
+  transform: translateY(4px) rotate(225deg);
+}
+.logOptions summary {
+  justify-content: center;
 }
 
 /* Display type */
@@ -290,7 +334,8 @@ h3 {
   min-height: 24px;
 }
 .progressLine button {
-  min-height: 32px;
+  min-height: 44px;
+  margin: -6px 0;
 }
 .week {
   align-items: end;
@@ -331,10 +376,52 @@ h3 {
   margin-top: 12px;
 }
 .challenge .center {
+  min-height: 46px;
   padding-bottom: 0;
 }
 
+/* Ranking */
+:is(.player, .post) em .flame {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+:is(.player, .post) em .flame svg {
+  width: 13px;
+  height: 13px;
+}
+:is(.player, .post) em .lit svg {
+  color: var(--flame);
+  fill: var(--flame-fill);
+}
+.player .badge {
+  flex: none;
+}
+/* Too small for the flame and the ice together */
+.player em .ice svg:first-child {
+  display: none;
+}
+.player em .ice svg + svg {
+  position: static;
+}
+.line + h2,
+.post + h2,
+.recent + h3 {
+  margin-top: 28px;
+}
+
+/* A page inside another one starts with the way back */
+.pageHead:has(> button:first-child) {
+  justify-content: flex-start;
+  gap: 2px;
+}
+.pageHead > button:first-child {
+  margin-left: -12px;
+}
+
 /* Calendar */
+.heading button:disabled {
+  opacity: 0.3;
+}
 .grid button {
   border-radius: 12px;
   background: none;
@@ -467,6 +554,84 @@ p.code {
   gap: 10px;
 }
 
+/* The wall: who it was, the reaction by the side and what was solved */
+.post {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0 16px;
+}
+.post + .post {
+  border-top: 1px solid var(--border);
+}
+.author {
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.author .avatar + span {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+.post ul {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0 0 0 57px;
+  list-style: none;
+}
+.post li {
+  display: flex;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.post li em {
+  margin-top: 2px;
+  font-size: 12px;
+}
+.post li > em:only-child {
+  margin: 0 0 0 32px;
+}
+.post li > svg {
+  flex: none;
+  width: 22px;
+}
+.post li > svg:not(.balloon) {
+  height: 20px;
+  color: var(--accent);
+}
+.cheer {
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: var(--soft);
+  border: 1.5px solid var(--edge);
+  border-radius: 22px;
+}
+.cheese {
+  width: 28px;
+  height: 20px;
+}
+.cheer[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+  border-color: var(--accent);
+}
+/* It already answered the tap, so there is no waiting to show. */
+.cheer[aria-busy] {
+  animation: none;
+}
+.pop .cheese {
+  animation: pop 0.3s ease-out;
+}
+
 /* The rat speaks: tutorial and one-time tips */
 .say {
   display: flex;
@@ -539,12 +704,7 @@ p.code {
   flex: 1;
 }
 .steps i {
-  flex: 1;
-  height: 8px;
   background: var(--border);
-}
-.steps .on {
-  background: var(--fill);
 }
 .steps button {
   min-height: 44px;
@@ -793,6 +953,31 @@ dialog .danger {
 .external.danger {
   border-color: var(--danger);
 }
+/* What has to be there but nobody comes looking for */
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+}
+.legal > * {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+}
+/* The code that brings a lost password back. It has to fit whole on a narrow
+   phone, or the person writes down a piece of it: in every theme, the font
+   where all signs have the same width. */
+#rescueCode {
+  padding: 14px 4px;
+  text-align: center;
+  font:
+    700 min(18px, 4.7vw) / 1.3 "Martian Mono",
+    ui-monospace,
+    monospace;
+  letter-spacing: -0.04em;
+}
 .slots span svg {
   width: 15px;
   height: 15px;
@@ -849,6 +1034,27 @@ dialog .danger {
 }
 .switch [data-v="serif"] {
   font-family: "Source Serif 4", Georgia, serif;
+}
+
+/* Small to look at, easy to touch: the finger reaches past the drawing */
+.why,
+.modes button,
+.grid button,
+header button {
+  position: relative;
+}
+.why::after,
+.modes button::after,
+.grid button::after,
+header button::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.why::after,
+.grid button::after,
+header button:last-child::after {
+  inset: -5px;
 }
 
 /* A discreet "?" opens the explanation on the spot */
@@ -1007,6 +1213,11 @@ dialog.help::backdrop {
     transform: translateY(-420px);
   }
 }
+@keyframes pop {
+  40% {
+    transform: scale(1.4) rotate(-10deg);
+  }
+}
 @keyframes pulse {
   from {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--fill) 45%, transparent);
@@ -1018,6 +1229,21 @@ dialog.help::backdrop {
 @media (max-width: 370px) {
   .member button:first-of-type {
     margin-left: 0;
+  }
+}
+/* Small phones, and the ones with everything enlarged */
+@media (max-width: 350px) {
+  .entry h1 {
+    font-size: 23px;
+  }
+  .entry .rat {
+    width: calc(240px / 3 + 24px);
+  }
+  .scene .rat {
+    width: calc(320px / 3 + 24px);
+  }
+  .scene span {
+    max-width: 128px;
   }
 }
 @media (max-width: 370px), (max-height: 700px) {
@@ -1081,8 +1307,8 @@ dialog.help::backdrop {
   font-size: 12px;
 }
 
-/* Contests */
-.nextContest {
+/* Rows on "Hoje" that open something else */
+.doorway {
   width: 100%;
   gap: 12px;
   justify-content: flex-start;
@@ -1092,20 +1318,22 @@ dialog.help::backdrop {
   border: 1px solid var(--border);
   border-radius: 16px;
 }
-.nextContest span {
+.doorway span {
   flex: 1;
   min-width: 0;
 }
-.nextContest em {
+.doorway em {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.nextContest svg {
+.doorway svg {
   flex: none;
   width: 20px;
   color: var(--accent);
 }
+
+/* Contests */
 .leads {
   margin: 12px 0 4px;
 }

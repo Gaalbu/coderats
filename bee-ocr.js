@@ -2,8 +2,6 @@
 // service, and the language file ships with the package.
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import sharp from "sharp";
-import { createWorker } from "tesseract.js";
 import { beeSeen } from "./beecrowd.js";
 
 const langPath = join(
@@ -14,6 +12,11 @@ const langPath = join(
 const layouts = ["6", "3"];
 
 async function read(photo, receipt) {
+  // Heavy, and most people never send a screenshot.
+  const [{ default: sharp }, { createWorker }] = await Promise.all([
+    import("sharp"),
+    import("tesseract.js"),
+  ]);
   const { width, height } = await sharp(photo).metadata();
   const image = await sharp(photo)
     .resize({

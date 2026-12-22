@@ -1,4 +1,3 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
 import { check } from "./accounts.js";
 
 export function httpsOrigin(value, field) {
@@ -34,7 +33,6 @@ export function privateAccess(env, keys) {
   if(mode==="cloudflare"){
     if (!team || !/^[a-z0-9-]+$/.test(team) || !audience?.trim())
       throw Error("Configure CF_ACCESS_TEAM e CF_ACCESS_AUD.");
-    keys ??= createRemoteJWKSet(new URL(issuer+"/cdn-cgi/access/certs"));
   }
   async function verify(req) {
     check(req.socket.remoteAddress==="127.0.0.1" && req.headers.host===host, "Acesso restrito",403);
@@ -47,6 +45,9 @@ export function privateAccess(env, keys) {
       return;
     }
     try {
+      // Only this way in needs the package.
+      const { createRemoteJWKSet, jwtVerify } = await import("jose");
+      keys ??= createRemoteJWKSet(new URL(issuer+"/cdn-cgi/access/certs"));
       const {payload}=await jwtVerify(req.headers["cf-access-jwt-assertion"],keys,{
         algorithms:["RS256"],issuer,audience,requiredClaims:["exp","iat","sub","email"]
       });
