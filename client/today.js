@@ -9,7 +9,9 @@ import { nextStep, shortcut } from "../trail.js";
 import { DAILY, EXTRA_XP } from "../training.js";
 import { burning, doorway, esc } from "../views.js";
 import { crowd } from "../wall.js";
+import { ask } from "../help.js";
 import { tip } from "./coach.js";
+import { card as firstSteps } from "./firsts.js";
 import { guess, mode, more, ofTheDay, opened, pool, steps } from "./daily.js";
 import { modal } from "./dom.js";
 import { card as heldCard } from "./queue.js";
@@ -134,18 +136,20 @@ const talk = () =>
   (crowd(u)
     ? tip(
         "wall",
-        "Chegou o mural! A turma vê o que você resolve, menos a foto",
+        "Já viu o mural? A turma vê o que você resolve, menos a foto",
         "",
         "wall",
       )
     : "") ||
+  // Whoever is starting already has the first steps to follow.
+  (firstSteps() ? "" : advice());
+const advice = () =>
   (u.habit.active && u.habit.balance
     ? tip(
         "twoShields",
-        "Agora são 2 escudos por semana! Cada um segura um dia de folga",
+        "Vai folgar? São 2 escudos por semana, e cada um segura um dia",
       )
-    : "") ||
-  accountTip();
+    : "") || accountTip();
 // Only shows up when something waits in it.
 function notebook() {
   const tries = u.practice.length,
@@ -175,8 +179,8 @@ export function draw() {
      return `<span class="${d === today ? "now" : ""}"><b class="${shielded(d) ? "kept" : days.has(d) ? "hit" : ""}">${weekCell(d)}</b>${w}</span>`;
    })
    .join("")}</button></section>
- ${heldCard()}${feelRow(u.logs.find((l) => l.credited && l.recordedOn === today))}
- <div class="heading"><h2>${extra ? "Mais um?" : done ? "Saideira?" : "Desafio do dia"}</h2>${closed ? "" : `<button data-do="swap">${icon("shuffle")} Trocar</button>`}</div>
+ ${heldCard()}${firstSteps()}${feelRow(u.logs.find((l) => l.credited && l.recordedOn === today))}
+ <div class="heading"><h2>${extra ? "Mais um?" : done ? "Saideira?" : "Desafio do dia"}</h2>${ask("today")}${closed ? "" : `<button data-do="swap">${icon("shuffle")} Trocar</button>`}</div>
  ${closed ? "" : `<div class="switch modes">${["Aquecimento", "Treino", "Desafio"].map((m, i) => `<button data-do="mode" data-i="${i}" class="${i === mode ? "active" : ""}">${m}</button>`).join("")}</div>`}
  ${opened && opened.title !== p?.title ? `<button class="center" data-do="resumeOpened">Retomar · ${esc(opened.name)}</button>` : ""}
  ${

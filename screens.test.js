@@ -66,9 +66,13 @@ async function setup(t) {
   return { db, atcoder, player, visitor };
 }
 // `network` sees each request first: it may throw, wait or answer by itself.
-function phone(t, call, { network, storage = {}, page = "index" } = {}) {
+function phone(
+  t,
+  call,
+  { network, storage = {}, page = "index", search = "" } = {},
+) {
   const w = new JSDOM(readFileSync("dist/" + page + ".html", "utf8"), {
-    url: "http://127.0.0.1:4173/",
+    url: "http://127.0.0.1:4173/" + search,
     runScripts: "outside-only",
   }).window;
   t.after(() => w.close());
@@ -81,6 +85,9 @@ function phone(t, call, { network, storage = {}, page = "index" } = {}) {
     this.open = false;
     this.dispatchEvent(new w.Event("close"));
   };
+  // Nothing has a size here, and the guides only point at what is on screen.
+  w.Element.prototype.getClientRects = () => [{}];
+  w.Element.prototype.scrollIntoView = () => {};
   // Reads any picture as `w.shot`.
   w.createImageBitmap = async () => ({ width: 3, height: 3, close() {} });
   w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
@@ -733,11 +740,11 @@ test("o queijo aparece na hora, volta atrás sem rede e avisa quem recebeu", asy
   await until(() => one.$("#log"));
   one.tap('nav [data-do="0"]');
   // The news of the wall leads there, and only once.
-  assert.match(one.$(".tip").textContent, /Chegou o mural/);
+  assert.match(one.$(".tip").textContent, /Já viu o mural/);
   one.tap(".tip");
   await until(() => one.$(".post"));
   one.tap('nav [data-do="0"]');
-  assert.doesNotMatch(one.$("main").textContent, /Chegou o mural/);
+  assert.doesNotMatch(one.$("main").textContent, /Já viu o mural/);
   one.tap('nav [data-do="4"]');
   const button = () => {
     const b = one.$('[data-do=cheer][data-login="bia"]');
@@ -765,13 +772,17 @@ test("o queijo aparece na hora, volta atrás sem rede e avisa quem recebeu", asy
   assert.match(own.textContent, /Weird Algorithm.*ana$/);
   assert.equal(own.querySelector("[data-do=cheer]"), null);
   two.tap('nav [data-do="0"]');
-  assert.doesNotMatch(two.$("main").textContent, /queijo|Chegou o mural/);
+  assert.doesNotMatch(two.$("main").textContent, /queijo|Já viu o mural/);
+  // Whoever is starting has the first steps instead of loose advice.
+  assert.equal(two.$(".tip"), null);
+  two.tap("[data-do=firsts]");
+  two.tap("[data-do=firstsOff]");
   // Then comes the next thing he has to say, also once.
-  assert.match(two.$(".tip").textContent, /Agora são 2 escudos/);
+  assert.match(two.$(".tip").textContent, /São 2 escudos/i);
   two.tap(".tip");
   two.tap('nav [data-do="3"]');
   two.tap('nav [data-do="0"]');
-  assert.doesNotMatch(two.$("main").textContent, /Agora são 2 escudos/);
+  assert.doesNotMatch(two.$("main").textContent, /São 2 escudos/i);
 });
 
 test("a Turma abre no mural, a não ser que alguém espere resposta ou falte gente", async (t) => {
@@ -856,4 +867,68 @@ test("a primeira do dia mostra a conquista junto da festa", async (t) => {
   tap("#log .primary");
   await until(() => $(".unlocked"));
   assert.match($(".unlocked").textContent, /Conquista nova!\s*Primeiro passo/);
+});
+
+test("a conta nova entende o app, e os primeiros passos dizem o que falta", async (t) => {
+  const { db, player } = await setup(t);
+  const ana = await player("ana");
+  await db.sql("UPDATE users SET tour=1").run();
+  const { $, w, tap, fill, attach } = phone(t, ana);
+  await until(() => $(".idea"));
+  // Nothing is asked before Pingo says how it works.
+  assert.equal($("dialog").open, false);
+  tap("[data-do=tourMeet]");
+  assert.equal(w.document.querySelectorAll(".level").length, 3);
+  tap('.level[data-i="0"]');
+  await until(() => $("[data-do=tourReady]"));
+  tap("[data-do=tourReady]");
+  await until(() => $("#log"));
+  fill("#problem", "cses 1068");
+  await attach(await picture(10));
+  tap("#log .primary");
+  await until(() => $("dialog.party"));
+  tap("dialog .primary");
+  await until(() => $("#alarm"));
+  tap("dialog [data-do=close]");
+  assert.match($("[data-do=firsts]").textContent, /1 de 6.*volta pelo app/);
+  tap("[data-do=firsts]");
+  assert.equal(w.document.querySelectorAll("dialog .done").length, 1);
+  tap("dialog [data-next=guideApp]");
+  assert.equal($("dialog").open, false);
+  assert.match($("#guide").textContent, /Sua sequência/);
+  tap("[data-do=guideEnd]");
+  tap('nav [data-do="0"]');
+  assert.match(
+    $("[data-do=firsts]").textContent,
+    /2 de 6.*confirmar uma conta/,
+  );
+  tap("[data-do=firsts]");
+  tap("[data-do=firstsOff]");
+  assert.equal($("[data-do=firsts]"), null);
+});
+
+test("toda linha de “O que dá pra fazer” leva a algum lugar", async (t) => {
+  const { player } = await setup(t);
+  const { $, w, tap } = phone(t, await player("ana"));
+  await until(() => $("#log"));
+  tap('nav [data-do="3"]');
+  tap("[data-do=everything]");
+  const rows = [...w.document.querySelectorAll("dialog [data-do=jump]")].map(
+    (b) => b.dataset.next,
+  );
+  assert.ok(rows.length > 15);
+  for (const next of rows) {
+    if ($("dialog").open) tap("dialog [data-do=close]");
+    tap('nav [data-do="3"]');
+    tap("[data-do=everything]");
+    const before = $("main").innerHTML;
+    tap(`dialog [data-next="${next}"]`);
+    await until(
+      () =>
+        ($("dialog").open && !$("dialog [data-do=jump]")) ||
+        $("#guide") ||
+        $("main").innerHTML !== before,
+    );
+    if ($("#guide")) tap("[data-do=guideEnd]");
+  }
 });

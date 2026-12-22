@@ -23,7 +23,8 @@ import {
   remember,
   steps,
 } from "./daily.js";
-import { $, dialog, modal, toast } from "./dom.js";
+import { $, afterClose, dialog, modal, toast } from "./dom.js";
+import { offer } from "./reminders.js";
 import { changePage, roam } from "./navigation.js";
 import { readPicture } from "./photos.js";
 import { drop, hold, onArrival, waiting as held } from "./queue.js";
@@ -56,7 +57,7 @@ const part = (s) => draft?.querySelector(s);
 
 function draw() {
   if (u.tour)
-    return `${say("Cole o problema e mande a foto!")}<div id="formSlot"></div>`;
+    return `${say(opened ? "Agora mande um print do Accepted!" : "Diga o problema e mande o print!")}<div id="formSlot"></div>`;
   return `<div class="entry"><div><h1>${days.has(today) ? "Mais um?" : "Resolveu?"}</h1><button data-do="1" class="fire ${flame(u.habit, days.has(today), today)}">${burning(flame(u.habit, days.has(today), today))}${plural(count, "dia", "dias")}</button></div>${rat}</div>
  <div id="formSlot"></div>
  <button class="suggestLink" data-do="0">Ainda não fiz, me sugere um ${icon("chevron-right")}</button>`;
@@ -590,6 +591,8 @@ function land(updated, sent) {
     );
     dialog.classList.add("party");
     countUp(before.xp, xp);
+    // The first one is done, so now a reminder makes sense.
+    if (before.tour && !u.reminder) afterClose(offer);
     if (page === 0 && days.has(today)) $(".now")?.classList.add("earned");
   }
   if (sent.bee && log?.credited)

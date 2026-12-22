@@ -116,6 +116,16 @@ O texto colado é lido no aparelho. Só os dados da submissão escolhida e a fot
 </details>
 
 <details>
+<summary><b>Quem chega agora</b></summary>
+
+- A conta nova vê como o app funciona, escolhe o nível e registra uma solução de verdade. O lembrete só é oferecido depois do primeiro balão.
+- Quem já compete toca em **Já uso Codeforces ou AtCoder** e pula direto para desafios no seu rating.
+- **Primeiros passos**, em Hoje, mostra a próxima coisa a fazer até a pessoa ter 10 soluções. Dá para esconder.
+- **Perfil → O que dá pra fazer** lista tudo, e cada linha leva até a função. Função nova entra nessa lista, em `client/firsts.js`.
+
+</details>
+
+<details>
 <summary><b>Conquistas e títulos</b></summary>
 
 - São quatro níveis: comum, rara, épica e lendária. A lista e as metas ficam em `byTier`, no `training.js`.

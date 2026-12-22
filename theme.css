@@ -1722,3 +1722,51 @@ em.honor {
     transform: rotate(1turn);
   }
 }
+
+/* How the app works, in three lines, and the list of everything it does */
+.idea {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.idea li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 16px;
+  line-height: 1.35;
+}
+.idea svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.menuItem.about {
+  height: auto;
+  min-height: 58px;
+  padding-block: 9px;
+  text-align: left;
+}
+.about em {
+  display: block;
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.about.done {
+  color: var(--soft);
+}
+.menuItem + h3 {
+  margin-top: 24px;
+}
+.heading:has(h2 + .why) .why {
+  margin-right: auto;
+}

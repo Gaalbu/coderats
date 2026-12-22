@@ -573,8 +573,10 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
     await until(ready);
   };
   const says = (text) => () => td.querySelector(".bubble")?.textContent === text;
-  await until(says("Sou o Pingo! Qual seu nível?"));
-  assert.equal(bubble(), "Sou o Pingo! Qual seu nível?");
+  await until(says("Sou o Pingo! Funciona assim:"));
+  assert.equal(td.querySelectorAll(".idea li").length, 3);
+  await press("[data-do=tourMeet]", says("Qual seu nível?"));
+  assert.equal(bubble(), "Qual seu nível?");
   assert.equal(td.querySelector("nav"), null);
   assert.match(
     td.querySelector('.level[data-i="2"]').textContent,

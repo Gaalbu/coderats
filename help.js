@@ -1,6 +1,17 @@
 // Screens only show what helps to act. Anything longer waits behind a "?".
 import { DAILY, EXTRA_XP, HARD_XP, PHOTO_XP, XP } from "./training.js";
 const texts = {
+  today: [
+    "Aquecimento fica abaixo do seu nível, Treino fica nele e Desafio, acima",
+    "Seu nível parte do rating e anda com o que você resolve",
+    "O dia só fecha às 4h da manhã, então a madrugada ainda conta",
+  ],
+  words: [
+    "AC é Accepted: o site aceitou sua solução",
+    "WA é resposta errada. TLE é tempo esgotado",
+    "Rating é a dificuldade do problema, e também o seu nível. Os mais fáceis são 800",
+    "Contest é a competição com hora marcada",
+  ],
   log: [
     "Cole o link do AC ou do problema, ou digite o nome ou o código",
     `AC confirmado vale ${XP} XP, sem foto. Só com foto, ${PHOTO_XP}`,
@@ -76,6 +87,8 @@ export const explain = (name) => texts[name].map((t) => `<p>${t}</p>`).join("");
 export const ask = (name) =>
   `<button type="button" class="why" data-do="ask" data-help="${name}" aria-label="Entenda" aria-haspopup="dialog">?</button>`;
 const titles = {
+  today: "Como o desafio é escolhido",
+  words: "O dicionário da maratona",
   log: "Como registrar",
   accounts: "Por que conectar?",
   code: "Pra que o código?",

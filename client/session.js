@@ -106,8 +106,8 @@ export async function enter(route, data) {
   dropDialog();
   roam(false);
   update(account);
-  if (route === "register" || undecided()) {
-    // Reminder first, then any invitation that brought the person here.
+  // A new account hears about the reminder after the first solution.
+  if (route !== "register" && undecided()) {
     offer();
     afterClose(welcome);
   } else {

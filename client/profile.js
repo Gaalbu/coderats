@@ -35,7 +35,7 @@ export const screen = {
    u.board.find((a) => a.me),
    true,
  )}
- <section class="profileMenu">${menuItem("1", "Calendário", "calendar-days")}${menuItem("trail", "Trilha", "chart-no-axes-column")}${menuItem("study", "Caderno", "code-xml")}${menuItem("week", "Resumo semanal", "calendar-clock")}${menuItem("titles", "Conquistas", "trophy")}</section>`,
+ <section class="profileMenu">${menuItem("1", "Calendário", "calendar-days")}${menuItem("trail", "Trilha", "chart-no-axes-column")}${menuItem("study", "Caderno", "code-xml")}${menuItem("week", "Resumo semanal", "calendar-clock")}${menuItem("titles", "Conquistas", "trophy")}${menuItem("everything", "O que dá pra fazer", "info")}</section>`,
 };
 const installable =
   !native &&

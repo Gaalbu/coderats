@@ -7,6 +7,7 @@ import * as account from "./account.js";
 import * as calendar from "./calendar.js";
 import * as coach from "./coach.js";
 import * as daily from "./daily.js";
+import * as firsts from "./firsts.js";
 import * as memory from "./memory.js";
 import * as navigation from "./navigation.js";
 import * as people from "./people.js";
@@ -30,6 +31,7 @@ export const features = [
   profile,
   reminders,
   coach,
+  firsts,
   session,
   account,
   updates,

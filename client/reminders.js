@@ -15,11 +15,11 @@ import {
 import { $, dialog, modal, toast } from "./dom.js";
 import { render } from "./navigation.js";
 import { api } from "./server.js";
-import { days, page, today, u } from "./state.js";
+import { days, page, today, u, update } from "./state.js";
 export let upcoming = [];
 const plan = (time) => setReminder(u.login, time, today, days.has(today));
 const answer = async (time) =>
-  (u.reminder = (await api("remind", { time })).reminder);
+  update({ ...u, reminder: (await api("remind", { time })).reminder });
 // A day already trained does not ring.
 export const follow = () =>
   syncReminder(u.login, today, days.has(today)).catch(() => {});

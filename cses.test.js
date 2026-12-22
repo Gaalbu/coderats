@@ -447,7 +447,10 @@ test("no app, o AC é achado pelo problema e a conta que falta é oferecida", as
   // Looking at the first screen is not starting a form.
   assert.ok(!tracked.includes("form"));
   $('nav [data-do="0"]').click();
-  // One tip at a time, and the shields come first.
+  // Whoever is starting finds it in the first steps, and later in a tip.
+  $("[data-do=firsts]").click();
+  assert.ok($('dialog [data-next="accounts"]'));
+  $("[data-do=firstsOff]").click();
   $('.tip[data-key="twoShields"]')?.click();
   $('nav [data-do="0"]').click();
   assert.match($(".tip").textContent, /Conecte um site/);
