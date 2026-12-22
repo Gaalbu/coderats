@@ -3,6 +3,7 @@ import { esc } from "./views.js";
 import { balloon } from "./art.js";
 import { family, parents } from "./classify.js";
 import { methods } from "./training.js";
+import { icon } from "./icons.js";
 export const STEPS = 3;
 const groups = [
   [
@@ -132,7 +133,6 @@ export const estimate = (done) => {
 };
 export const climbed = (before, after) =>
   after.find((s) => before.some((b) => b.name === s.name && b.level < s.level));
-const icon = (n) => `<i data-lucide="${n}"></i>`;
 const progress = (s) =>
   `<span class="steps" role="img" aria-label="${s.count} de ${STEPS}">${Array.from({ length: STEPS }, (_, i) => `<i class="${i < s.count ? "on" : ""}"></i>`).join("")}</span>`;
 export const shortcut = (s, guess) =>

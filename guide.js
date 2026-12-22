@@ -1,6 +1,7 @@
 // Short guides over the real screens: Pingo points at a button and moves on
 // when the person gets to the next screen, by whatever way.
 import { rat } from "./art.js";
+import { icon } from "./icons.js";
 // The last stage found on screen is the current one. With more than one stop,
 // "Próximo" walks through them.
 const guides = {
@@ -46,7 +47,6 @@ const guides = {
     ],
   ],
 };
-const icon = (n) => `<i data-lucide="${n}"></i>`;
 export const guideList = (item) =>
   item("tourAgain", "Primeiros passos", "party-popper") +
   item("guideTeam", "Montar equipe e convidar", "users") +
@@ -81,7 +81,7 @@ function place() {
   bubble.style.top =
     Math.max(8, below ? r.bottom + 12 : r.top - h - 12) + "px";
 }
-function tick(draw) {
+function tick() {
   const now = locate(stages, passed);
   const el = now && find(now.selector);
   if (el !== target) target?.classList.remove("guided");
@@ -101,21 +101,20 @@ function tick(draw) {
     bubble.setAttribute("role", "status");
     bubble.innerHTML = `${rat}<p>${now.text}</p>${now.tap ? "" : `<button class="guideNext" data-do="guideNext">${now.last ? "Entendi!" : "Próximo"}</button>`}<button data-do="guideEnd" aria-label="Sair do tutorial">${icon("x")}</button>`;
     home.append(bubble);
-    draw();
     if (key !== shown) el.scrollIntoView({ block: "center" });
     shown = key;
   }
   place();
 }
-export function startGuide(name, draw) {
+export function startGuide(name) {
   endGuide();
   stages = name;
   passed = new Map();
   // Screens are redrawn all the time, so looking again is simpler than
   // following every change.
-  timer = setInterval(() => tick(draw), 200);
+  timer = setInterval(tick, 200);
   window.addEventListener("scroll", place, true);
-  tick(draw);
+  tick();
 }
 export function nextStop() {
   const now = locate(stages, passed);

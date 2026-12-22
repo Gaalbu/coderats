@@ -1,7 +1,8 @@
-﻿import { shift } from "./dates.js";
+import { shift } from "./dates.js";
 import { esc, avatar, badge } from "./views.js";
 import { rat, balloon, cheese } from "./art.js";
 import { family } from "./classify.js";
+import { icon } from "./icons.js";
 export const filter = { mode: "Mês", team: false, anchor: "", end: "" };
 export function bounds(today) {
   const { mode, anchor, end } = filter;
@@ -67,7 +68,7 @@ export function confirmMember(a, kick) {
   );
 }
 export function star() {
-  return `<div class="invite starry">${rat}<p>Uma estrela ajuda a galera a descobrir o ACaí. O Pingo agradece!</p></div><a class="primary" target="_blank" rel="noopener noreferrer" href="https://github.com/Gaalbu/coderats"><i data-lucide="star"></i> Dar uma estrela no GitHub</a><button class="center" data-do="close">Agora não</button>`;
+  return `<div class="invite starry">${rat}<p>Uma estrela ajuda a galera a descobrir o ACaí. O Pingo agradece!</p></div><a class="primary" target="_blank" rel="noopener noreferrer" href="https://github.com/Gaalbu/coderats">${icon("star")} Dar uma estrela no GitHub</a><button class="center" data-do="close">Agora não</button>`;
 }
 const times = [
   ["07:00", "Cedinho"],

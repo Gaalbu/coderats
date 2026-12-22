@@ -1,14 +1,16 @@
-﻿import { methods, distance, PHOTO_XP } from "./training.js";
+import { methods, distance, PHOTO_XP } from "./training.js";
 import { rat, portrait, balloon, logo } from "./art.js";
 import { categories, family, parents } from "./classify.js";
 import { ask } from "./help.js";
+import { icon } from "./icons.js";
 export const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const icon = (n) => '<i data-lucide="' + n + '"></i>';
+export const menuItem = (action, label, svg) =>
+  `<button class="menuItem" data-do="${action}">${icon(svg)}<span>${label}</span>${icon("chevron-right")}</button>`;
 export function passwordField(create, name = "password", label = "Senha") {
   const rule = create
     ? `pattern="(?=.*\\p{Lu})(?=.*[^\\p{L}\\p{N}\\s]).{6,}" title="Use 6 ou mais caracteres, com uma maiúscula e um símbolo" placeholder="6 ou mais, com maiúscula e símbolo"`
@@ -41,7 +43,7 @@ const fire = (a) =>
   `<span class="fire ${a.flame || "lit"}">${burning(a.flame)}${a.streak} ${a.streak === 1 ? "dia" : "dias"}</span>`;
 export const badge = (a) =>
   a.badge
-    ? `<img class="badge" src="/api/badge/${a.teamId}" alt="">`
+    ? `<img class="badge" src="/api/badge/${a.teamId}?v=${a.badge}" alt="">`
     : `<span class="art badge">${icon("users")}</span>`;
 export function person(a, rank = "") {
   const sub = a.team || "@" + a.login;

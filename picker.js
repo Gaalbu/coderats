@@ -5,14 +5,10 @@ import { family } from "./classify.js";
 import { ours } from "./problems.js";
 import { beeProblemId } from "./beecrowd.js";
 import { options } from "./views.js";
+import { plain } from "./text.js";
+import { icon } from "./icons.js";
 const sites = ["Todos", "Codeforces", "AtCoder", "beecrowd", "CSES", ours];
 const step = 20;
-const icon = (n) => '<i data-lucide="' + n + '"></i>';
-const plain = (s) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "");
 export const fresh = () => ({
   site: "Todos",
   level: "",
@@ -20,12 +16,15 @@ export const fresh = () => ({
   text: "",
   shown: step,
 });
+// What the search reads, kept in the problem after the first time.
+const text = (q) => (q.words ??= plain(q.title + " " + q.s));
 // Closest to the target first. Problems of the same level take turns between
 // the sites, so no site hides the others.
-export function matching(items, { site, level, tag, text }, target) {
-  const bee = !/^\s*\d+\s*$/.test(text) && beeProblemId(text);
-  if (bee) text = "beecrowd " + bee;
-  const words = plain(text).split(/\s+/).filter(Boolean);
+export function matching(items, { site, level, tag, text: typed }, target) {
+  const bee = !/^\s*\d+\s*$/.test(typed) && beeProblemId(typed);
+  const words = plain(bee ? "beecrowd " + bee : typed)
+    .split(/\s+/)
+    .filter(Boolean);
   const turns = new Map();
   return items
     .filter(
@@ -33,8 +32,7 @@ export function matching(items, { site, level, tag, text }, target) {
         (site === "Todos" || q.s === site) &&
         (!level || q.r === Number(level)) &&
         (!tag || q.tags.includes(tag)) &&
-        (!words.length ||
-          words.every((w) => plain(q.title + " " + q.s).includes(w))),
+        words.every((w) => text(q).includes(w)),
     )
     .map((q) => {
       const key = q.s + q.r,

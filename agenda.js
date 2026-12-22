@@ -1,6 +1,6 @@
 // Upcoming contests on the phone: the list, the choices and their reminders.
 import { esc } from "./views.js";
-const icon = (n) => '<i data-lucide="' + n + '"></i>';
+import { icon } from "./icons.js";
 export const leads = [
   [15, "15 min"],
   [60, "1 hora"],
