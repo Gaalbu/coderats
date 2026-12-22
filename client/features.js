@@ -11,6 +11,7 @@ import * as memory from "./memory.js";
 import * as navigation from "./navigation.js";
 import * as people from "./people.js";
 import * as profile from "./profile.js";
+import * as queue from "./queue.js";
 import * as register from "./register.js";
 import * as reminders from "./reminders.js";
 import * as session from "./session.js";
@@ -21,6 +22,7 @@ export const features = [
   todayScreen,
   daily,
   register,
+  queue,
   calendar,
   people,
   profile,

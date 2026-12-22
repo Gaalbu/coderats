@@ -20,16 +20,18 @@ export let u,
   page = 5;
 export const goTo = (next) => (page = next);
 let follow;
-// main.js says what happens after each answer. `turned` tells a new day.
+// main.js says what happens after each answer. `turned` tells a new day, and
+// `fresh` that it did not come from here: `update(u)` only draws again.
 export const onUpdate = (next) => (follow = next);
 export function update(user) {
-  const turned = !!today && today !== user.today;
+  const turned = !!today && today !== user.today,
+    fresh = user !== u;
   u = user;
   today = u.today;
   days = new Set(u.logs.filter((l) => l.credited).map((l) => l.date));
   count = u.habit.count;
   skill = training(u.rating, u.logs);
-  follow(turned);
+  follow(turned, fresh);
 }
 export function forget() {
   u = null;

@@ -11,6 +11,7 @@ import { burning, doorway, esc } from "../views.js";
 import { tip } from "./coach.js";
 import { guess, mode, more, ofTheDay, opened, pool, steps } from "./daily.js";
 import { modal } from "./dom.js";
+import { card as heldCard } from "./queue.js";
 import { upcoming } from "./reminders.js";
 import { api } from "./server.js";
 import {
@@ -154,7 +155,7 @@ export function draw() {
      return `<span class="${d === today ? "now" : ""}"><b class="${shielded(d) ? "kept" : days.has(d) ? "hit" : ""}">${weekCell(d)}</b>${w}</span>`;
    })
    .join("")}</button></section>
- ${feelRow(u.logs.find((l) => l.credited && l.recordedOn === today))}
+ ${heldCard()}${feelRow(u.logs.find((l) => l.credited && l.recordedOn === today))}
  <div class="heading"><h2>${extra ? "Mais um?" : done ? "Saideira?" : "Desafio do dia"}</h2>${closed ? "" : `<button data-do="swap">${icon("shuffle")} Trocar</button>`}</div>
  ${closed ? "" : `<div class="switch modes">${["Aquecimento", "Treino", "Desafio"].map((m, i) => `<button data-do="mode" data-i="${i}" class="${i === mode ? "active" : ""}">${m}</button>`).join("")}</div>`}
  ${opened && opened.title !== p?.title ? `<button class="center" data-do="resumeOpened">Retomar · ${esc(opened.name)}</button>` : ""}

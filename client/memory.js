@@ -1,7 +1,7 @@
 // The last answer of the server, kept on this device so the app opens at once
 // and is not empty while the server does not answer.
 import { flame, habit, playerDay } from "../dates.js";
-import { LAST } from "../device.js";
+import { forgetLists, LAST } from "../device.js";
 import { filter } from "../extras.js";
 import { u } from "./state.js";
 // Another version of the app may expect something else in it.
@@ -24,30 +24,30 @@ export function keep() {
   saving.unref?.();
 }
 // What the server would say now with the same solutions. The ranking starts
-// again every month, so then it is better to wait for the new one.
-export function recall() {
+// again every month, so then it is better to wait for the new one. When the
+// server cannot be reached, `any` is better than nothing.
+export function recall(any) {
   try {
     const { version: from, user } = JSON.parse(localStorage.getItem(LAST));
     const dates = user.logs.filter((l) => l.credited).map((l) => l.date),
       trained = new Set(dates);
     const today = playerDay((d) => trained.has(d));
-    if (from !== version || today.slice(0, 7) !== user.today.slice(0, 7))
-      return null;
+    const turned = today.slice(0, 7) !== user.today.slice(0, 7);
+    if (!any && (turned || from !== version)) return null;
     if (today === user.today) return user;
     const mine = habit(dates, today);
     return {
       ...user,
       today,
       habit: mine,
-      board: user.board.map((a) =>
-        a.me
-          ? {
-              ...a,
-              streak: mine.count,
-              flame: flame(mine, trained.has(today), today),
-            }
-          : a,
-      ),
+      board: user.board.map((a) => ({
+        ...a,
+        ...(turned && { days: 0, total: 0 }),
+        ...(a.me && {
+          streak: mine.count,
+          flame: flame(mine, trained.has(today), today),
+        }),
+      })),
     };
   } catch {
     return null;
@@ -59,4 +59,5 @@ export function reset() {
   try {
     localStorage.removeItem(LAST);
   } catch {}
+  forgetLists();
 }

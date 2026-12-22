@@ -26,6 +26,7 @@ import {
 import { $, dialog, modal, toast } from "./dom.js";
 import { changePage, roam } from "./navigation.js";
 import { readPicture } from "./photos.js";
+import { drop, hold, onArrival, waiting as held } from "./queue.js";
 import { api, excuse, track } from "./server.js";
 import {
   canConfirmAC,
@@ -197,6 +198,7 @@ export function readAgain(forget) {
   if (forget) accepted = null;
   part("#matches")?.replaceChildren();
 }
+// Tells whether the form is ready for that problem.
 function proof(other, custom) {
   const q = custom || (other ? null : p);
   if (dialog.open) dialog.close();
@@ -209,10 +211,10 @@ function proof(other, custom) {
   ) {
     changePage(5);
     toast("Termine este registro primeiro");
-    return;
+    return false;
   }
   changePage(5);
-  if (!q) return;
+  if (!q) return true;
   const f = draft;
   f.elements.title.value = q.title;
   touch();
@@ -227,6 +229,7 @@ function proof(other, custom) {
     f.elements.category.value = q.category;
   const known = lookup(q.title);
   if (linked(known?.s)) loadAccepts(known.id);
+  return true;
 }
 // Says what is being looked up, in the place of the answer. When something else
 // takes that place, the answer is not wanted anymore.
@@ -378,20 +381,24 @@ function importBee(log, paste) {
         return;
       }
       if (form !== draft) return;
-      clearTimeout(reading);
-      accepted = null;
-      beeReceipt = receipt;
-      form.elements.title.value = question.title;
-      delete form.elements.category.dataset.manual;
-      form.elements.category.dataset.settled = "1";
-      part("#matches").replaceChildren();
-      part("#beeDetails").innerHTML = beeDetails(receipt, u.bee);
+      useReceipt(receipt, question.title);
       part("#logError").textContent = "";
       dialog.close();
-      infer();
-      evidence();
     },
   });
+}
+function useReceipt(receipt, title) {
+  const { elements } = draft;
+  clearTimeout(reading);
+  accepted = null;
+  beeReceipt = receipt;
+  elements.title.value = title;
+  delete elements.category.dataset.manual;
+  elements.category.dataset.settled = "1";
+  part("#matches").replaceChildren();
+  part("#beeDetails").innerHTML = beeDetails(receipt, u.bee);
+  infer();
+  evidence();
 }
 
 document.addEventListener("paste", (e) => {
@@ -490,6 +497,18 @@ export const actions = {
   other: () => proof(true),
   resumeOpened: () => proof(false, opened),
   resume: (b) => proof(false, u.practice[Number(b.dataset.i)]),
+  // One that waited for the network and was refused goes back to the form.
+  mend(b) {
+    const { title, body } = held()[Number(b.dataset.i)];
+    if (!proof(false, body)) return;
+    attempt = body.attempt;
+    photo = body.photo;
+    Object.assign(part("img"), { src: photo, hidden: !photo });
+    draft.elements.method.value = body.method;
+    if (body.bee) useReceipt(body.bee, title);
+    drop(attempt);
+    evidence();
+  },
   async practice() {
     if (!draft.elements.title.reportValidity()) return;
     const saved = await api(
@@ -523,20 +542,71 @@ function countUp(from, to) {
   };
   requestAnimationFrame(tick);
 }
-export const forms = {
-  async log(data, f, b) {
-    if (!photo && !(accepted && confirmed(accepted.site)))
-      throw Error("Faltou a foto");
-    const before = {
+// Shows a solution that was just saved. Everything there is to tell comes back
+// together, so it goes in one notice and nothing is missed.
+function land(updated, sent) {
+  const before = {
       done: days.has(today),
       tour: u.tour,
       rating: u.rating,
       xp: mine().xp,
-    };
-    b.textContent = "Enchendo o balão…";
-    const ladder = steps();
-    const sentBee = !!beeReceipt;
-    const updated = await api("log", {
+    },
+    ladder = steps(),
+    news = [];
+  const log = updated.logs.find((l) => l.attempt === sent.attempt);
+  update(updated);
+  if (opened?.title === log?.title) remember(null);
+  const { xp } = mine();
+  const points = u.rating - before.rating;
+  if (!log?.credited) news.push("Guardado no histórico · sem XP");
+  // One that waited for the network may arrive with something open.
+  else if (before.done || dialog.open)
+    news.push(
+      "Mais um balão!" +
+        (log.xp ? " +" + log.xp + " XP" : "") +
+        (points > 0 ? " · Rating +" + points : ""),
+    );
+  else {
+    modal(
+      "",
+      party({
+        category: log.category,
+        count,
+        xp,
+        rank: rank(),
+        debut: before.tour,
+        points: Math.max(0, points),
+        ask: feelRow(log),
+      }),
+    );
+    dialog.classList.add("party");
+    countUp(before.xp, xp);
+    if (page === 0 && days.has(today)) $(".now")?.classList.add("earned");
+  }
+  if (sent.bee && log?.credited)
+    news.push(
+      log.beeReview === "auto"
+        ? "AC conferido pela captura! +" + log.xp + " XP"
+        : log.beeReview === "pending"
+          ? "Não li o AC na captura, o admin vai conferir"
+          : "Não li o AC na captura. Dá pra pedir conferência no calendário",
+    );
+  // The rating may have moved too, and that alone climbs nothing.
+  const up = climbed(ladder, steps(before.rating));
+  if (up) news.push("Subiu de nível! " + up.name + " agora é " + up.level);
+  return news;
+}
+onArrival(land);
+function leaveForm() {
+  resetDraft();
+  goTo(0);
+  noMore();
+}
+export const forms = {
+  async log(data, f, b) {
+    if (!photo && !(accepted && confirmed(accepted.site)))
+      throw Error("Faltou a foto");
+    const sent = {
       ...data,
       bee: beeReceipt
         ? { ...beeReceipt, share: part("#shareBee").checked }
@@ -546,57 +616,25 @@ export const forms = {
       submission: accepted?.id,
       site: accepted?.site,
       link: accepted?.link,
-    }).catch((err) => {
+    };
+    b.textContent = "Enchendo o balão…";
+    let updated;
+    try {
+      updated = await api("log", sent);
+    } catch (err) {
       b.textContent = "Tentar de novo";
-      throw err;
-    });
-    const log = updated.logs.find((l) => l.attempt === attempt);
-    resetDraft();
-    goTo(0);
-    noMore();
-    update(updated);
-    window.scrollTo(0, 0);
-    if (opened?.title === log?.title) remember(null);
-    const { xp } = mine();
-    const points = u.rating - before.rating;
-    const first = log?.credited && !before.done;
-    // Everything there is to tell goes in one notice, so nothing is missed.
-    const news = [];
-    if (!log?.credited) news.push("Guardado no histórico · sem XP");
-    else if (!first)
-      news.push(
-        "Mais um balão!" +
-          (log.xp ? " +" + log.xp + " XP" : "") +
-          (points > 0 ? " · Rating +" + points : ""),
-      );
-    else {
-      modal(
-        "",
-        party({
-          category: log.category,
-          count,
-          xp,
-          rank: rank(),
-          debut: before.tour,
-          points: Math.max(0, points),
-          ask: feelRow(log),
-        }),
-      );
-      dialog.classList.add("party");
-      countUp(before.xp, xp);
-      if (page === 0 && days.has(today)) $(".now")?.classList.add("earned");
+      // Without an answer it waits here. Sent twice, the server saves it once.
+      // The tutorial goes on with the answer, so there the form stays open.
+      const name = problem(data.title)?.title || data.title;
+      if (err.status || u.tour || !hold(name, sent)) throw err;
+      if (opened?.title === name) remember(null);
     }
-    if (sentBee && log?.credited)
-      news.push(
-        log.beeReview === "auto"
-          ? "AC conferido pela captura! +" + log.xp + " XP"
-          : log.beeReview === "pending"
-            ? "Não li o AC na captura, o admin vai conferir"
-            : "Não li o AC na captura. Dá pra pedir conferência no calendário",
-      );
-    // The rating may have moved too, and that alone climbs nothing.
-    const up = climbed(ladder, steps(before.rating));
-    if (up) news.push("Subiu de nível! " + up.name + " agora é " + up.level);
+    leaveForm();
+    const news = updated
+      ? land(updated, sent)
+      : ["Sem internet, mas tá guardado! Vai sozinho quando ela voltar"];
+    if (!updated) update(u);
+    window.scrollTo(0, 0);
     toast(...news);
   },
 };

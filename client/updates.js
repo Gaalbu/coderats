@@ -7,6 +7,7 @@ import { esc } from "../views.js";
 import { $, dialog } from "./dom.js";
 import { render } from "./navigation.js";
 import { reload } from "./server.js";
+import { sendQuietly } from "./session.js";
 import { days, page, today, u } from "./state.js";
 // A strip at the bottom of the screen, gone after one tap.
 let release,
@@ -48,6 +49,7 @@ setInterval(() => !document.hidden && look(), 1800000).unref?.();
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   look();
+  sendQuietly();
   if (u && !dialog.open)
     reload((user) => user.today !== today || page === 2 || page === 4).catch(
       () => {},
@@ -59,6 +61,12 @@ setInterval(() => {
   // The scene follows the clock. Nothing is drawn when it did not change.
   else if (page === 0) render();
 }, 60000).unref?.();
+// The network may come back without the browser noticing.
+setInterval(() => !document.hidden && sendQuietly(), 300000).unref?.();
+// Keeps the app on the device, to open without a network. See public/sw.js.
+window.addEventListener("load", () =>
+  navigator.serviceWorker?.register("/sw.js").catch(() => {}),
+);
 // After a while without a touch, the star asks for attention.
 const root = document.documentElement,
   QUIET = 5000;

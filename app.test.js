@@ -770,13 +770,17 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   };
   form.querySelector(".primary").click();
   await new Promise((r) => setTimeout(r, 20));
-  assert.match(doc.querySelector("#logError").textContent, /Sem conexão/);
-  assert.equal(doc.querySelector("#log img").src, photo);
-  form.querySelector(".primary").click();
+  // Without a network it waits on the phone, and goes the same as it was.
+  assert.match(doc.querySelector("output").textContent, /^Sem internet/);
+  assert.equal(doc.querySelector("[data-do=queue] b").textContent, "1 solução guardada");
+  doc.querySelector("[data-do=queue]").click();
+  doc.querySelector("[data-do=sendNow]").click();
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(tries.length, 2);
   assert.deepEqual(tries[0], tries[1]);
+  assert.equal(tries[0].photo, photo);
   assert.ok(doc.querySelector(".reward"));
+  assert.equal(doc.querySelector("[data-do=queue]"), null);
   w.fetch = previousFetch;
   doc.querySelector("dialog").close();
   doc.querySelector(".week").click();

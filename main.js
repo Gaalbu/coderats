@@ -34,8 +34,8 @@ for (const feature of features) {
 }
 Object.assign(navigation.screens, screens);
 // What each answer of the server changes, before drawing the screen again.
-onUpdate((turned) => {
-  session.offline(false);
+onUpdate((turned, fresh) => {
+  if (fresh) session.offline(false);
   if (turned) {
     daily.newDay();
     calendar.reset();

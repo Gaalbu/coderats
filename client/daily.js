@@ -22,6 +22,7 @@ import {
 import { dailyProblems } from "../training.js";
 import { $, dialog, modal, toast } from "./dom.js";
 import { changePage, render } from "./navigation.js";
+import { waiting } from "./queue.js";
 import { api, track } from "./server.js";
 import { page, skill, today, u, update } from "./state.js";
 export let mode = 1,
@@ -47,7 +48,12 @@ let site = "Todos",
 let arrived = () => {};
 export const onCatalog = (next) => (arrived = next);
 
-const available = () => choices({ ...u, past }, "Todos", remote, added);
+function available() {
+  // What waits for the network was already solved.
+  const held = new Set(waiting().map((item) => item.title));
+  const all = choices({ ...u, past }, "Todos", remote, added);
+  return held.size ? all.filter((q) => !held.has(q.title)) : all;
+}
 let known = {};
 function solutions() {
   if (known.logs !== u.logs || known.past !== past || known.remote !== remote)
@@ -202,7 +208,10 @@ document.addEventListener("change", ({ target: t }) => {
 
 export async function loadPast() {
   const { login, handle } = u;
-  const codes = handle ? await api("history").catch(() => null) : [];
+  // The account goes in the address because the answer is kept by it.
+  const codes = handle
+    ? await api("history?of=" + encodeURIComponent(handle)).catch(() => null)
+    : [];
   if (!Array.isArray(codes) || u?.login !== login || u.handle !== handle)
     return;
   past = new Set(codes);

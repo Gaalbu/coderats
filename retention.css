@@ -242,6 +242,25 @@
 .wrong:not(:empty) + .external {
   margin-top: 14px;
 }
+/* A solution that waits on the device for the network */
+.held {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.held > b {
+  flex: 1;
+  min-width: 0;
+}
+.held > b + button {
+  min-height: 44px;
+  color: var(--accent);
+}
+.held > .wrong {
+  width: 100%;
+  margin-top: 0;
+}
 .reward {
   text-align: center;
 }

@@ -81,6 +81,10 @@ function phone(t, call, { network, storage = {}, page = "index" } = {}) {
     this.open = false;
     this.dispatchEvent(new w.Event("close"));
   };
+  // Reads any picture as `w.shot`.
+  w.createImageBitmap = async () => ({ width: 3, height: 3, close() {} });
+  w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+  w.HTMLCanvasElement.prototype.toDataURL = () => w.shot;
   for (const [key, value] of Object.entries(storage))
     w.localStorage.setItem(key, value);
   w.fetch = async (path, options) => {
@@ -109,6 +113,15 @@ function phone(t, call, { network, storage = {}, page = "index" } = {}) {
     fill(s, value) {
       $(s).value = value;
       $(s).dispatchEvent(new w.Event("input", { bubbles: true }));
+    },
+    async attach(shot) {
+      w.shot = shot;
+      Object.defineProperty($("#file"), "files", {
+        value: [new w.File(["x"], "a.jpg")],
+        configurable: true,
+      });
+      $("#file").dispatchEvent(new w.Event("change", { bubbles: true }));
+      await until(() => $("#log img").src === shot);
     },
   };
 }
@@ -495,4 +508,213 @@ test("a conta também sai pela página de fora do app", async (t) => {
   assert.match($("[role=status]").textContent, /^Conta excluída/);
   assert.equal(await db.sql("SELECT 1 FROM users").get(), undefined);
   assert.equal(w.localStorage.length, 0);
+});
+
+const offline = () => {
+  throw new TypeError("Failed to fetch");
+};
+test("registro sem internet fica no celular e vai sozinho quando ela volta", async (t) => {
+  const { db, player } = await setup(t);
+  const ana = await player("ana");
+  let network;
+  const first = phone(t, ana, { network: (route) => network?.(route) });
+  const saved = () => first.w.localStorage;
+  await until(() => first.$("#log") && saved().getItem("last"));
+  network = offline;
+  first.tap('nav [data-do="0"]');
+  const challenge = () => first.$(".challenge h3").textContent,
+    name = challenge();
+  first.tap("[data-do=proof]");
+  await first.attach(await picture(10));
+  first.tap("#log .primary");
+  await until(() => first.$("[data-do=queue]"));
+  assert.match(first.$("output").textContent, /tá guardado/);
+  assert.equal(first.$("[data-do=queue] b").textContent, "1 solução guardada");
+  assert.notEqual(challenge(), name);
+  // The form is ready for the next one.
+  first.tap("nav .register");
+  assert.equal(first.$("#problem").value, "");
+
+  // Closed and opened again, still without a network.
+  const second = phone(t, ana, {
+    network: (route) => network?.(route),
+    storage: { ...saved() },
+  });
+  await until(() => second.$("#offline"));
+  second.tap('nav [data-do="0"]');
+  assert.ok(second.$("[data-do=queue]"));
+  second.tap("[data-do=queue]");
+  assert.ok(second.$("dialog").textContent.includes(name));
+  second.tap("[data-do=sendNow]");
+  await until(() => /Sem conexão/.test(second.$("output").textContent));
+  assert.ok(second.$("[data-do=queue]"));
+
+  network = null;
+  second.w.dispatchEvent(new second.w.Event("online"));
+  await until(() => second.$(".party"));
+  assert.equal(second.$("[data-do=queue]"), null);
+  assert.equal(second.$("#offline"), null);
+  assert.equal(second.w.localStorage.getItem("fila:ana"), null);
+  const { n } = await db.sql("SELECT count(*) AS n FROM logs").get();
+  assert.equal(n, 1);
+});
+
+test("resposta perdida no caminho não registra duas vezes", async (t) => {
+  const { db, player } = await setup(t);
+  const ana = await player("ana");
+  let lost = true;
+  const { $, w, tap, fill, attach } = phone(t, ana, {
+    async network(route, body) {
+      if (!route.startsWith("log") || !lost) return;
+      lost = false;
+      await ana(route, body);
+      offline();
+    },
+  });
+  await until(() => $("#log"));
+  fill("#problem", "cses 1068");
+  await attach(await picture(10));
+  tap("#log .primary");
+  await until(() => $("[data-do=queue]"));
+  assert.ok(await db.sql("SELECT 1 FROM logs").get());
+  w.dispatchEvent(new w.Event("online"));
+  await until(() => !$("[data-do=queue]"));
+  const { n } = await db.sql("SELECT count(*) AS n FROM logs").get();
+  assert.equal(n, 1);
+});
+
+test("a solução recusada diz o motivo e volta pro formulário inteira", async (t) => {
+  const { db, player } = await setup(t);
+  const ana = await player("ana");
+  await ana("log", { title: "cses 1068", photo: await picture(10) });
+  let network = offline,
+    sent = 0;
+  const { $, w, tap, fill, attach } = phone(t, ana, {
+    network(route) {
+      if (!route.startsWith("log")) return;
+      sent++;
+      network?.();
+    },
+  });
+  await until(() => $("#log"));
+  const shot = await picture(50);
+  fill("#problem", "cses 1068");
+  await attach(shot);
+  $("#log [name=method]").selectedIndex = 1;
+  const method = $("#log [name=method]").value;
+  tap("#log .primary");
+  await until(() => $("[data-do=queue]"));
+  network = null;
+  w.dispatchEvent(new w.Event("online"));
+  await until(() => /não entrou/.test($("[data-do=queue]")?.textContent));
+  assert.match($("output").textContent, /não entrou, veja em Hoje/);
+  // It is not sent again by itself.
+  assert.equal(sent, 2);
+  w.dispatchEvent(new w.Event("online"));
+  await wait(40);
+  assert.equal(sent, 2);
+  tap("[data-do=queue]");
+  assert.match($("dialog .wrong").textContent, /já/);
+  assert.equal($("[data-do=sendNow]"), null);
+  tap("[data-do=mend]");
+  assert.equal($("dialog").open, false);
+  assert.equal($("#problem").value, "cses 1068");
+  assert.equal($("#log img").src, shot);
+  assert.equal($("#log [name=method]").value, method);
+  assert.equal(w.localStorage.getItem("fila:ana"), null);
+  fill("#problem", "cses 1083");
+  tap("#log .primary");
+  await until(() => /Mais um balão/.test($("output").textContent));
+  const { n } = await db.sql("SELECT count(*) AS n FROM logs").get();
+  assert.equal(n, 2);
+});
+
+test("descartar pede confirmação, e sair da conta avisa o que se perde", async (t) => {
+  const { player } = await setup(t);
+  const ana = await player("ana");
+  const { $, w, tap, fill, attach } = phone(t, ana, {
+    // The server answers everything, but this kind of request.
+    network: (route) => route.startsWith("log?") && offline(),
+  });
+  await until(() => $("#log"));
+  const register = async (title, x) => {
+    tap("nav .register");
+    fill("#problem", title);
+    await attach(await picture(x));
+    tap("#log .primary");
+    await until(() => /tá guardado/.test($("output").textContent));
+    $("output").textContent = "";
+  };
+  await register("cses 1068", 10);
+  await register("cses 1083", 50);
+  assert.equal($("[data-do=queue] b").textContent, "2 soluções guardadas");
+  tap("[data-do=queue]");
+  tap("[data-do=discard]");
+  assert.equal(JSON.parse(w.localStorage.getItem("fila:ana")).length, 2);
+  tap("[data-do=discard]");
+  const left = JSON.parse(w.localStorage.getItem("fila:ana"));
+  assert.deepEqual(
+    left.map((i) => i.title),
+    ["CSES 1083 · Missing Number"],
+  );
+  tap("dialog [data-do=close]");
+  tap('nav [data-do="3"]');
+  tap("[data-do=settings]");
+  tap("[data-do=logout]");
+  await until(() => $("[data-sure]"));
+  assert.match($("dialog").textContent, /1 solução guardada aqui não foi/);
+  assert.ok($("nav"));
+  tap("[data-do=logout]");
+  await until(() => $("#login"));
+  assert.equal(w.localStorage.getItem("fila:ana"), null);
+});
+
+test("sem internet, abre até com o que é de outra versão ou do mês passado", async (t) => {
+  const { player } = await setup(t);
+  const ana = await player("ana");
+  const bia = await player("bia");
+  await bia("log", { title: "cses 1068", photo: await picture(10) });
+  const first = phone(t, ana);
+  await until(() => first.w.localStorage.getItem("last"));
+  const last = JSON.parse(first.w.localStorage.getItem("last"));
+  last.version = "http://127.0.0.1:4173/assets/index-antiga.js";
+  last.user.today = shift(last.user.today.slice(0, 7) + "-01", -1);
+  const storage = { last: JSON.stringify(last) };
+  const { $, tap } = phone(t, ana, { storage, network: offline });
+  // The server may still answer, so it does not open with that at once.
+  assert.equal($("nav"), null);
+  await until(() => $("#offline"));
+  tap('nav [data-do="2"]');
+  // Nobody has anything yet in the month that has just begun.
+  const points = $('.player[data-login="bia"] .points').textContent;
+  assert.equal(points, "0 dias0 feitos");
+});
+
+test("lista guardada não esconde que falta a conexão", async (t) => {
+  const { player } = await setup(t);
+  const ana = await player("ana");
+  // No problem has this level, so the list always changes the suggestion.
+  await ana("rating", { rating: 1234 });
+  const first = phone(t, ana);
+  await until(() => first.w.localStorage.getItem("last"));
+  const slow = gate();
+  const { $, tap, fill } = phone(t, ana, {
+    storage: { last: first.w.localStorage.getItem("last") },
+    // What sw.js does: the lists come from the device.
+    async network(route) {
+      if (!route.startsWith("catalog")) offline();
+      await slow.opened;
+      return Response.json([
+        ["Sob medida", 800, 9999, "Z", "Grafos", ["Grafos"]],
+      ]);
+    },
+  });
+  tap('nav [data-do="0"]');
+  await until(() => $("#offline"));
+  slow.release();
+  await wait(100);
+  tap("[data-do=swap]");
+  fill("#pickText", "sob medida");
+  assert.match($("#picks").textContent, /Sob medida/);
+  assert.ok($("#offline"));
 });

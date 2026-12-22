@@ -47,6 +47,10 @@ const texts = {
     "É o código que você gerou em Perfil → Configurações",
     "Não tem? O admin pode criar um pra você, que vale por 24 horas",
   ],
+  queue: [
+    "Sem internet, a solução fica guardada neste aparelho e vai sozinha quando você abrir o app com internet",
+    "A foto conta no dia em que chegar",
+  ],
   privacy: [
     "Seu nome e seus treinos aparecem no ranking",
     "O admin vê acessos, problemas abertos, erros e o IP de logins que falham",
@@ -73,6 +77,7 @@ const titles = {
   beePhoto: "Como deve ser a foto",
   rescue: "Como funciona o código",
   recover: "Cadê meu código?",
+  queue: "Registrar sem internet",
   privacy: "O que fica visível",
 };
 export const helps = Object.keys(titles);
