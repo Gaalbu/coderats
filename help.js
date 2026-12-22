@@ -65,6 +65,7 @@ const titles = {
   beePhoto: "Como deve ser a foto",
   privacy: "O que fica visível",
 };
+export const helps = Object.keys(titles);
 // Its own dialog, so it opens above the page and above any other dialog.
 let box;
 export function showHelp(name) {

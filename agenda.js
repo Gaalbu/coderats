@@ -1,5 +1,5 @@
 // Upcoming contests on the phone: the list, the choices and their reminders.
-import { esc } from "./views.js";
+import { doorway, esc } from "./views.js";
 import { icon } from "./icons.js";
 export const leads = [
   [15, "15 min"],
@@ -68,7 +68,13 @@ const length = (m) =>
 export function nextContest(list) {
   const c = list.find((v) => v.start > Date.now());
   return c
-    ? `<button class="nextContest" data-do="contests">${icon("calendar-clock")}<span><b>Próximo contest</b><em>${esc(c.name)}</em><em>${when(c.start)}</em></span>${icon("chevron-right")}</button>`
+    ? doorway(
+        "contests",
+        "calendar-clock",
+        "Próximo contest",
+        esc(c.name),
+        when(c.start),
+      )
     : "";
 }
 export function agenda(list, data, native, late) {

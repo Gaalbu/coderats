@@ -1,4 +1,5 @@
-﻿import { shift, monday } from "./dates.js";
+import { shift, monday } from "./dates.js";
+import { plural } from "./text.js";
 // Anyone can send a photo, so only a confirmed solution is worth everything.
 export const XP = 10;
 export const PHOTO_XP = 5;
@@ -142,7 +143,8 @@ export function distance(rows, index) {
     me = rows[index],
     diff = prev.days - me.days;
   if (diff > 0)
-    return diff + (diff === 1 ? " dia ativo" : " dias ativos") + " pra empatar";
-  const n = prev.total - me.total + 1;
-  return n + (n === 1 ? " solução" : " soluções") + " pra passar";
+    return plural(diff, "dia ativo", "dias ativos") + " pra empatar";
+  return (
+    plural(prev.total - me.total + 1, "solução", "soluções") + " pra passar"
+  );
 }

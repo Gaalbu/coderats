@@ -3,6 +3,7 @@ import { rat, portrait, balloon, logo } from "./art.js";
 import { categories, family, parents } from "./classify.js";
 import { ask } from "./help.js";
 import { icon } from "./icons.js";
+import { plural } from "./text.js";
 export const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -11,6 +12,12 @@ export const esc = (s) =>
     .replaceAll('"', "&quot;");
 export const menuItem = (action, label, svg) =>
   `<button class="menuItem" data-do="${action}">${icon(svg)}<span>${label}</span>${icon("chevron-right")}</button>`;
+// A row on "Hoje" that opens something with news in it.
+export const doorway = (action, svg, title, ...lines) =>
+  `<button class="doorway" data-do="${action}">${icon(svg)}<span><b>${title}</b>${lines
+    .filter(Boolean)
+    .map((line) => `<em>${line}</em>`)
+    .join("")}</span>${icon("chevron-right")}</button>`;
 export function passwordField(create, name = "password", label = "Senha") {
   const rule = create
     ? `pattern="(?=.*\\p{Lu})(?=.*[^\\p{L}\\p{N}\\s]).{6,}" title="Use 6 ou mais caracteres, com uma maiúscula e um símbolo" placeholder="6 ou mais, com maiúscula e símbolo"`
@@ -40,40 +47,45 @@ const moods = {
 export const burning = (mood = "lit") =>
   `<i class="flame ${mood}" ${moods[mood] ? `role="img" aria-label="${moods[mood]}" title="${moods[mood]}"` : ""}>${icon("flame")}${mood === "ice" ? icon("snowflake") : ""}</i>`;
 const fire = (a) =>
-  `<span class="fire ${a.flame || "lit"}">${burning(a.flame)}${a.streak} ${a.streak === 1 ? "dia" : "dias"}</span>`;
+  `<span class="fire ${a.flame || "lit"}">${burning(a.flame)}${plural(a.streak, "dia", "dias")}</span>`;
 export const badge = (a) =>
   a.badge
     ? `<img class="badge" src="/api/badge/${a.teamId}?v=${a.badge}" alt="">`
     : `<span class="art badge">${icon("users")}</span>`;
-export function person(a, rank = "") {
-  const sub = a.team || "@" + a.login;
-  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}" data-search="${esc("@" + a.login + " " + a.name + " " + (a.team || ""))}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>${esc(sub)}</em></span><b class="points">${xp(a.xp)}${fire(a)}</b></button>`;
+// What the ranking counts, for a person or a team.
+const effort = ({ days, total }) =>
+  `<b class="points">${plural(days, "dia", "dias")}<em>${plural(total, "feito", "feitos")}</em></b>`;
+// With a rank the row shows the period. Without it, the person as a whole.
+export function person(a, rank) {
+  const sub = esc(a.team || "@" + a.login);
+  return `<button class="line player ${a.me ? "mine" : ""}" data-do="person" data-login="${a.login}" data-search="${esc("@" + a.login + " " + a.name + " " + (a.team || ""))}">${rank ? `<b>${rank}º</b>` : ""}${avatar(a)}<span>${esc(a.name)}${a.me ? " · você" : ""}<em>${rank && a.streak ? `${burning(a.flame)}${a.streak} · ` : ""}${sub}</em></span>${rank ? effort(a) : `<b class="points">${xp(a.xp)}${fire(a)}</b>`}</button>`;
 }
 function groupsOf(people) {
   const groups = new Map();
   for (const a of people.filter((a) => a.team)) {
     if (!groups.has(a.teamId))
-      groups.set(a.teamId, { a, members: [], total: 0, days: 0, earned: 0 });
+      groups.set(a.teamId, { a, members: [], total: 0, days: 0 });
     const t = groups.get(a.teamId);
     t.members.push(a);
     t.total += a.total;
     t.days += a.days;
-    t.earned += a.xp;
   }
   return [...groups.values()].sort(
     (a, b) => b.days - a.days || b.total - a.total,
   );
 }
-export function teamList(people) {
+function teamList(groups) {
   return (
-    groupsOf(people)
+    groups
       .map(
-        ({ a, members, total, days, earned }, i) =>
-          `<button data-do="roster" data-search="${esc(members.map((m) => m.login + " " + m.name + " " + m.team).join(" "))}" data-id="${a.teamId}" class="line player"><b>${i + 1}º</b>${badge(a)}<span>${esc(a.team)}<em>${members.length} / 3 integrantes</em></span><b class="points">${xp(earned)}<em>${days} d · ${total} feitos</em></b></button>`,
+        ({ a, members, total, days }, i) =>
+          `<button data-do="roster" data-search="${esc(members.map((m) => m.login + " " + m.name + " " + m.team).join(" "))}" data-id="${a.teamId}" class="line player ${members.some((m) => m.me) ? "mine" : ""}"><b>${i + 1}º</b>${badge(a)}<span>${esc(a.team)}<em>${members.length} / 3 integrantes</em></span>${effort({ days, total })}</button>`,
       )
       .join("") || "<p>Nenhum trio ainda, bora criar o primeiro?</p>"
   );
 }
+// With fewer people than this, all of them are already on the screen.
+const CROWD = 12;
 export function community(u, section, filter) {
   const people = u.board,
     me = people.find((a) => a.me);
@@ -92,7 +104,7 @@ export function community(u, section, filter) {
     body = `<div class="rankfilter"><select id="groupBy" aria-label="Agrupar ranking"><option>Pessoas</option><option ${filter.team ? "selected" : ""}>Equipes</option></select><select id="range" aria-label="Período">${["Dia", "Semana", "Mês", "Ano", "Tudo", "Intervalo"].map((t) => `<option ${filter.mode === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
  <div class="periodBar">${filter.mode === "Tudo" ? "<span>Todo o histórico</span>" : `<button data-do="dates">${icon("calendar-days")}${filter.label}</button>`}<button aria-label="Atualizar" data-do="refresh">${icon("refresh-cw")}</button></div>
  ${index < 0 ? "" : `<div class="place"><b>${index + 1}º</b><span>${distance(rows, index)}</span></div>`}
- <input id="search" type="search" placeholder="Buscar pessoa ou equipe" aria-label="Buscar no ranking">${filter.team ? teamList(people) : people.map((a, i) => person(a, i + 1)).join("")}<p hidden id="empty">Ninguém por aqui com esse nome</p>`;
+ ${rows.length > CROWD ? '<input id="search" type="search" placeholder="Buscar pessoa ou equipe" aria-label="Buscar no ranking">' : ""}${filter.team ? teamList(rows) : rows.map((a, i) => person(a, i + 1)).join("")}<p hidden id="empty">Ninguém por aqui com esse nome</p>`;
   if (section === 1) {
     const list = (title, data) =>
       data.length
@@ -157,7 +169,7 @@ export function identity(a, editable) {
   return `<section class="who">${editable ? `<button class="editPic" aria-label="Trocar foto" data-do="editProfile">${avatar(a)}${icon("camera")}</button>` : avatar(a)}<div><h2>${esc(a.name)}</h2><em>@${a.login}${a.team ? " · " + esc(a.team) : ""}</em>${a.titleBadge ? `<em class="badgeText">${esc(a.titleBadge)}</em>` : ""}
  ${a.handle ? `<a class="cf" href="${cfUrl(a)}" target="_blank" rel="noopener noreferrer">CF · ${esc(a.handle)} ${icon("arrow-up-right")}</a>` : ""}
  ${a.atHandle ? `<a class="cf" href="https://atcoder.jp/users/${encodeURIComponent(a.atHandle)}" target="_blank" rel="noopener noreferrer">AtCoder · ${esc(a.atHandle)} ${icon("arrow-up-right")}</a>` : ""}</div></section>
- <section class="stats compactStats"><div><b>${burning(a.flame)}${a.streak}</b>${a.streak === 1 ? "Dia seguido" : "Dias seguidos"}</div><div><b>${a.xp}</b>XP</div><div><b>${a.rating}</b>Rating</div></section>
+ <section class="stats compactStats"><div><b>${burning(a.flame)}${a.streak}</b>${a.streak === 1 ? "Dia seguido" : "Dias seguidos"}</div><div><b>${a.xp.toLocaleString("pt-BR")}</b>XP</div><div><b>${a.rating}</b>Rating</div></section>
  ${top ? `<details class="topics"><summary><span>${balloon(family(top[0]))}${esc(top[0])}</span><em>${top[1]} de ${a.all}</em></summary>${a.categories.map(([k, n]) => `<div class="topic"><span>${balloon(family(k))}${esc(k)}</span><b>${n}</b></div>`).join("")}</details>` : ""}`;
 }
 export function publicProfile(a) {
@@ -165,7 +177,7 @@ export function publicProfile(a) {
     `<button class="${style}" data-do="friend" data-login="${a.login}" data-action="${action}">${label}</button>`;
   return (
     identity(a) +
-    `<p class="hint">No período · ${a.days} d · ${a.total} soluções</p>` +
+    `<p class="hint">No período · ${plural(a.days, "dia", "dias")} · ${plural(a.total, "solução", "soluções")}</p>` +
     (a.me
       ? ""
       : a.relation === "friends"
@@ -195,7 +207,7 @@ export function proofForm(q) {
  <button type="button" id="connect" class="external" hidden></button>
  <div class="captures"><label class="upload"><input id="camera" type="file" accept="image/*" capture="environment"><span>${icon("camera")} Foto</span></label><label class="upload gallery"><input id="file" type="file" accept="image/*" aria-label="Galeria"><span>${icon("image-plus")}</span></label></div>
  <img hidden alt="Comprovante">
- <p class="hint" id="logError" role="alert"></p>
+ <p class="wrong" id="logError" role="alert"></p>
  <button disabled class="primary">Registrar · +${PHOTO_XP} XP</button>
  <details class="logOptions"><summary>Mais opções</summary>
  <label>Como resolveu?<select name="method">${methods.map((m) => "<option>" + m + "</option>").join("")}</select></label>

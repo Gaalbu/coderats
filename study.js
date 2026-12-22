@@ -1,5 +1,6 @@
-﻿import { esc } from "./views.js";
+import { esc } from "./views.js";
 import { native, shareImage } from "./native.js";
+import { plural } from "./text.js";
 export const br = (d) => d.split("-").reverse().join("/");
 export function study(u) {
   const reviews = u.logs
@@ -9,7 +10,7 @@ export function study(u) {
     l.url
       ? `<a class="cf" target="_blank" rel="noopener" href="${esc(l.url)}">Abrir exercício ↗</a>`
       : "";
-  return `<h3>Ainda na briga</h3>${u.practice.map((l, i) => `<section class="recent"><b>${esc(l.title)}</b><em>${l.tries} ${l.tries === 1 ? "tentativa" : "tentativas"} · ${esc(l.category)} · ${br(l.last)}</em>${link(l)}<button class="external" data-do="resume" data-i="${i}">Continuar</button></section>`).join("") || "<p>Nenhum problema te venceu ainda!</p>"}
+  return `<h3>Ainda na briga</h3>${u.practice.map((l, i) => `<section class="recent"><b>${esc(l.title)}</b><em>${plural(l.tries, "tentativa", "tentativas")} · ${esc(l.category)} · ${br(l.last)}</em>${link(l)}<button class="external" data-do="resume" data-i="${i}">Continuar</button></section>`).join("") || "<p>Nenhum problema te venceu ainda!</p>"}
  <h3>Pra revisar</h3>${reviews.map((l) => `<section class="recent"><b>${esc(l.title)}</b><em>${l.reviewOn <= u.today ? "É hoje!" : br(l.reviewOn)} · ${esc(l.method || l.category)}</em>${link(l)}<button class="external" data-do="reviewDone" data-n="${l.n}">Já revisei</button></section>`).join("") || "<p>Tudo em dia!</p>"}`;
 }
 export function sampleWeek(u, native) {

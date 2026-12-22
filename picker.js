@@ -5,7 +5,7 @@ import { family } from "./classify.js";
 import { ours } from "./problems.js";
 import { beeProblemId } from "./beecrowd.js";
 import { options } from "./views.js";
-import { plain } from "./text.js";
+import { plain, plural } from "./text.js";
 import { icon } from "./icons.js";
 const sites = ["Todos", "Codeforces", "AtCoder", "beecrowd", "CSES", ours];
 const step = 20;
@@ -59,7 +59,7 @@ export function results(found, state, current) {
     )
     .join("");
   return (
-    `<p class="hint">${found.length.toLocaleString("pt-BR")} ${found.length === 1 ? "problema" : "problemas"}</p>${rows}` +
+    `<p class="hint">${plural(found.length, "problema", "problemas")}</p>${rows}` +
     (found.length > state.shown
       ? '<button class="external space" data-do="pickMore">Mostrar mais</button>'
       : "")
@@ -85,7 +85,7 @@ export function picker(items, state, target) {
     )
     .join("")}</div>${state.site === "CSES" ? `<div class="measure"><progress max="${cses.length}" value="${done}" aria-hidden="true"></progress><span>${done} de ${cses.length} feitas</span></div>` : ""}
  <input id="pickText" type="search" aria-label="Buscar problema" placeholder="Nome ou código" autocomplete="off" value="${esc(state.text)}">
- <div class="pickFilters"><label>Rating<select id="pickLevel">${choice("", "Perto de " + target, state.level)}${levels.map((r) => choice(r, r, state.level)).join("")}</select></label>
+ <div class="pickFilters"><label>Rating<select id="pickLevel">${choice("", "≈ " + target, state.level)}${levels.map((r) => choice(r, r, state.level)).join("")}</select></label>
  <label>Assunto<select id="pickTag">${choice("", "Todos", state.tag)}${tags.map((t) => choice(t, t, state.tag)).join("")}</select></label></div>
  <button class="external" data-do="pickAny">${icon("shuffle")} Me surpreenda</button>
  <div id="picks"></div>

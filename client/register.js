@@ -9,6 +9,7 @@ import { party } from "../extras.js";
 import { icon } from "../icons.js";
 import { atcoderTask, submissionOf } from "../links.js";
 import { br } from "../study.js";
+import { plural } from "../text.js";
 import { say } from "../tour.js";
 import { climbed } from "../trail.js";
 import { burning, esc, proofForm } from "../views.js";
@@ -24,7 +25,7 @@ import {
 import { $, dialog, modal, toast } from "./dom.js";
 import { changePage, roam } from "./navigation.js";
 import { readPicture } from "./photos.js";
-import { api, track } from "./server.js";
+import { api, excuse, track } from "./server.js";
 import {
   canConfirmAC,
   confirmed,
@@ -40,44 +41,41 @@ import {
   u,
   update,
 } from "./state.js";
-import { feelRow, plural } from "./today.js";
+import { feelRow } from "./today.js";
 
-// The form survives the other screens, with everything already typed.
+// The form survives the other screens, with everything already typed, and what
+// was being looked up for it also arrives while it is away.
 let draft = null,
   attempt,
   accepted,
   photo = "",
   beeReceipt;
+const part = (s) => draft?.querySelector(s);
 
 function draw() {
   if (u.tour)
     return `${say("Cole o problema e mande a foto!")}<div id="formSlot"></div>`;
-  return `<div class="entry"><div><h1>${days.has(today) ? "Mais um?" : "Resolveu?"}</h1><button data-do="1" class="fire ${flame(u.habit, days.has(today), today)}">${burning(flame(u.habit, days.has(today), today))}${count} ${plural(count)}</button></div>${rat}</div>
+  return `<div class="entry"><div><h1>${days.has(today) ? "Mais um?" : "Resolveu?"}</h1><button data-do="1" class="fire ${flame(u.habit, days.has(today), today)}">${burning(flame(u.habit, days.has(today), today))}${plural(count, "dia", "dias")}</button></div>${rat}</div>
  <div id="formSlot"></div>
  <button class="suggestLink" data-do="0">Ainda não fiz, me sugere um ${icon("chevron-right")}</button>`;
 }
 function ready() {
   const slot = $("#formSlot");
   if (draft) {
-    slot.append(draft);
-    const recentButton = draft.querySelector('[data-do="recent"]');
-    if (recentButton) recentButton.hidden = noAccounts();
+    if (draft.parentNode !== slot) slot.append(draft);
+    part('[data-do="recent"]').hidden = noAccounts();
     infer();
     evidence();
     // Connecting an account empties the answers, so the title is read again.
-    if (
-      !accepted &&
-      !beeReceipt &&
-      !draft.querySelector("#matches").hasChildNodes()
-    )
+    if (!accepted && !beeReceipt && !part("#matches").hasChildNodes())
       readTitle(draft);
     return;
   }
   // Only the tutorial fills the problem in. Anyone else may have another one.
   const q = u.tour ? opened : null;
   slot.innerHTML = proofForm(q);
-  slot.querySelector('[data-do="recent"]').hidden = noAccounts();
   draft = $("#log");
+  part('[data-do="recent"]').hidden = noAccounts();
   attempt = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
     b.toString(16).padStart(2, "0"),
   ).join("");
@@ -85,20 +83,20 @@ function ready() {
   photo = "";
   infer();
   evidence();
-  if (linked(q?.s)) loadAccepts(draft, q.id);
+  if (linked(q?.s)) loadAccepts(q.id);
 }
 export const screen = { draw, ready };
 
 // Also knows the AtCoder problems that are not in the catalog.
 const problem = (text) => lookup(text) || atcoderTask(text);
 function infer() {
-  const f = $("#log");
+  const f = draft;
   if (!f) return;
   const value = f.elements.title.value.trim();
   const q = problem(value);
   const beeCode = q?.s === "beecrowd" ? q.id : !q && beeProblemId(value);
   if (beeReceipt && beeReceipt.code !== beeCode) clearBee();
-  const bee = $("#beeBox");
+  const bee = part("#beeBox");
   bee.hidden = !!value && !beeCode && submissionOf(value)?.site !== "beecrowd";
   bee.querySelector("button").textContent = beeReceipt
     ? "Editar submissão do beecrowd"
@@ -107,8 +105,8 @@ function infer() {
       : "Importar do beecrowd";
   // The suggestion taken today is one tap away, never in the way.
   const taken = !value && opened;
-  $("#taken").hidden = !taken;
-  if (taken) $("#taken").textContent = "Fiz o " + opened.name;
+  part("#taken").hidden = !taken;
+  if (taken) part("#taken").textContent = "Fiz o " + opened.name;
   const select = f.elements.category;
   if (!select.dataset.manual) select.value = q?.tag || "";
   // The category list only shows up when the problem is unknown.
@@ -116,14 +114,14 @@ function infer() {
     ? !select.dataset.manual
     : !q && (!value || !select.dataset.settled);
   const tag = select.value || q?.tag;
-  $("#found").hidden = !q;
-  $("#found").innerHTML = q
+  part("#found").hidden = !q;
+  part("#found").innerHTML = q
     ? `${balloon(family(tag))}<div><b>${esc(q.name)}</b><em>${esc([tag || q.s, q.r].filter(Boolean).join(" · "))}</em></div>${select.hidden ? '<button type="button" data-do="recat">Trocar</button>' : ""}`
     : "";
 }
 // What proves the solution so far, and what the button does with it.
 function evidence() {
-  const f = $("#log");
+  const f = draft;
   if (!f) return;
   const canSkip = accepted && confirmed(accepted.site);
   const title = f.elements.title.value.trim(),
@@ -135,10 +133,9 @@ function evidence() {
   const date = beeTime ? beeDate(beeTime, today) : accepted?.date;
   const old = date && !isOpen(date, today);
   const canProve =
-    beeReceipt ||
-    (canConfirmAC(known?.s) && (known.s !== "beecrowd" || u.bee));
-  if (beeReceipt) $("#beeDay").textContent = "Dia de treino · " + br(date);
-  $("#evidence").textContent = old
+    beeReceipt || (canConfirmAC(known?.s) && (known.s !== "beecrowd" || u.bee));
+  if (beeReceipt) part("#beeDay").textContent = "Dia de treino · " + br(date);
+  part("#evidence").textContent = old
     ? "Aceite de " + br(date) + " · Só histórico"
     : canSkip
       ? "✓ AC confirmado"
@@ -151,7 +148,7 @@ function evidence() {
         ? "Não achei, tente o link do problema"
         : "";
   // Offered right when it is worth something.
-  const connect = $("#connect");
+  const connect = part("#connect");
   connect.hidden =
     old ||
     beeReceipt ||
@@ -164,7 +161,7 @@ function evidence() {
       (linked(known.s) ? "Confirmar " : "Conectar ") + known.s;
   }
   if (canSkip && beeTime)
-    $("#evidence").textContent += " · Treino de " + br(date);
+    part("#evidence").textContent += " · Treino de " + br(date);
   const btn = f.querySelector(".primary");
   btn.disabled =
     (!canSkip && !photo) || submissionOf(title)?.site === "beecrowd";
@@ -197,7 +194,7 @@ export const reset = resetDraft;
 // An account that changed may confirm what it could not before.
 export function readAgain(forget) {
   if (forget) accepted = null;
-  draft?.querySelector("#matches")?.replaceChildren();
+  part("#matches")?.replaceChildren();
 }
 function proof(other, custom) {
   const q = custom || (other ? null : p);
@@ -215,9 +212,11 @@ function proof(other, custom) {
   }
   changePage(5);
   if (!q) return;
-  const f = $("#log");
+  const f = draft;
   f.elements.title.value = q.title;
   touch();
+  clearTimeout(reading);
+  part("#matches").replaceChildren();
   accepted = null;
   delete f.elements.category.dataset.manual;
   f.elements.category.dataset.settled = "1";
@@ -226,23 +225,29 @@ function proof(other, custom) {
   if (!f.elements.category.value && q.category)
     f.elements.category.value = q.category;
   const known = lookup(q.title);
-  if (linked(known?.s)) loadAccepts(f, known.id);
+  if (linked(known?.s)) loadAccepts(known.id);
 }
-async function loadAccepts(form, code, includeBee = false) {
-  const target = $("#matches");
-  if (!target) return;
-  target.textContent = "Procurando seus aceites…";
+// Says what is being looked up, in the place of the answer. When something else
+// takes that place, the answer is not wanted anymore.
+function waiting(text) {
+  const target = part("#matches"),
+    note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = text;
+  target.replaceChildren(note);
+  return [
+    target,
+    () => note.parentNode === target && target === part("#matches"),
+  ];
+}
+async function loadAccepts(code, includeBee) {
+  const [target, wanted] = waiting("Procurando seus aceites…");
   try {
-    const task = code && lookup(form.elements.title.value)?.s === "CSES";
+    const task = code && lookup(draft.elements.title.value)?.s === "CSES";
     const list = await api(
       includeBee ? "recent?bee=1" : task ? "recent?cses=" + code : "recent",
     );
-    if (
-      !form.isConnected ||
-      form !== draft ||
-      (code && problem(form.elements.title.value)?.id !== code)
-    )
-      return;
+    if (!wanted()) return;
     const matches = code ? list.filter((a) => a.code === code) : list;
     target.innerHTML =
       matches
@@ -252,13 +257,24 @@ async function loadAccepts(form, code, includeBee = false) {
         )
         .join("") ||
       `<p class="hint">Nenhum AC recente${code ? ", mande a foto" : ""}</p>`;
-    if (code && matches.length) target.querySelector("button").click();
+    if (code && matches.length) accept(matches[0]);
   } catch (e) {
-    if (form.isConnected)
+    if (wanted())
       target.textContent = includeBee
-        ? e.message
+        ? excuse(e)
         : "Não deu pra ver seus aceites, tente de novo";
   }
+}
+// One of the recent ACs, chosen in the list or the only one that fits.
+function accept({ id, date, site, code, submittedAt }) {
+  touch();
+  clearBee();
+  accepted = { id: Number(id), date, site, submittedAt: Number(submittedAt) };
+  draft.elements.title.value = (site === "CSES" ? "CSES " : "") + code;
+  part("#matches").innerHTML = "";
+  draft.elements.category.dataset.settled = "1";
+  infer();
+  evidence();
 }
 // Looks for the AC behind a link or a CSES problem, once the typing stops.
 function readTitle(form) {
@@ -271,30 +287,29 @@ function readTitle(form) {
     if (linked(q?.s))
       reading = setTimeout(() => {
         if (form === draft && form.elements.title.value === address)
-          loadAccepts(form, q.id);
+          loadAccepts(q.id);
       }, 500);
   }
 }
 // A pasted address of an AC fills in the problem and dispenses with the photo.
 async function openLink(form, address) {
-  const current = () =>
-    form.isConnected && form === draft && form.elements.title.value === address;
-  if (!current()) return;
-  const target = $("#matches");
+  if (form !== draft || form.elements.title.value !== address) return;
   const link = submissionOf(address);
   if (link.site === "beecrowd" && !u.bee) {
-    target.textContent = "Essa submissão é privada, use Importar do beecrowd";
+    part("#matches").textContent =
+      "Essa submissão é privada, use Importar do beecrowd";
     return;
   }
   if (link.site === "CSES" && !u.csesUser) {
-    target.innerHTML = `<p class="hint">Conecte o CSES pra usar esse link</p><button type="button" class="external" data-do="verifyCses">Conectar CSES</button>`;
+    part("#matches").innerHTML =
+      `<p class="hint">Conecte o CSES pra usar esse link</p><button type="button" class="external" data-do="verifyCses">Conectar CSES</button>`;
     return;
   }
-  target.innerHTML = `<p class="hint">Conferindo o AC no ${link.site}…</p>`;
+  const [target, wanted] = waiting(`Conferindo o AC no ${link.site}…`);
   try {
     const canonical = link.site === "beecrowd" ? beeRunLink(link.id) : address;
     const found = await api("submission", { link: canonical });
-    if (!current()) return;
+    if (!wanted()) return;
     accepted = { ...found, level: found.rating, link: canonical };
     form.elements.title.value =
       found.title ||
@@ -306,17 +321,17 @@ async function openLink(form, address) {
     infer();
     evidence();
   } catch (e) {
-    if (current())
-      target.innerHTML = `<p class="hint" role="alert">${esc(e.message)}</p>`;
+    if (wanted())
+      target.innerHTML = `<p class="hint" role="alert">${esc(excuse(e))}</p>`;
   }
 }
 
 function clearBee() {
   beeReceipt = null;
-  $("#beeDetails")?.replaceChildren();
+  part("#beeDetails")?.replaceChildren();
 }
 function importBee(log, paste) {
-  const form = $("#log");
+  const form = draft;
   // Pasting into the title can replace a prefilled suggestion. In the
   // importer itself, keep the selected problem or run as a constraint.
   const input = log ? log.url : paste ? "" : form.elements.title.value;
@@ -338,6 +353,7 @@ function importBee(log, paste) {
   beeForm({
     modal,
     lookup,
+    excuse,
     code,
     run,
     log,
@@ -360,16 +376,16 @@ function importBee(log, paste) {
         );
         return;
       }
-      if (form !== draft || !form.isConnected) return;
+      if (form !== draft) return;
       clearTimeout(reading);
       accepted = null;
       beeReceipt = receipt;
       form.elements.title.value = question.title;
       delete form.elements.category.dataset.manual;
       form.elements.category.dataset.settled = "1";
-      $("#matches").replaceChildren();
-      $("#beeDetails").innerHTML = beeDetails(receipt, u.bee);
-      $("#logError").textContent = "";
+      part("#matches").replaceChildren();
+      part("#beeDetails").innerHTML = beeDetails(receipt, u.bee);
+      part("#logError").textContent = "";
       dialog.close();
       infer();
       evidence();
@@ -395,7 +411,7 @@ document.addEventListener("input", (e) => {
   const f = e.target.form;
   accepted = null;
   clearBee();
-  $("#matches").innerHTML = "";
+  part("#matches").innerHTML = "";
   clearTimeout(reading);
   // Some mobile keyboards insert clipboard text without a paste event.
   const inserted = e.data || e.target.value;
@@ -425,7 +441,7 @@ document.addEventListener("change", ({ target: t }) => {
       (src) => {
         if (form !== draft) return;
         // The permission was only for the picture that was there.
-        if (photo && $("#shareBee")) $("#shareBee").checked = false;
+        if (photo && part("#shareBee")) part("#shareBee").checked = false;
         photo = src;
         evidence();
       },
@@ -436,11 +452,11 @@ document.addEventListener("change", ({ target: t }) => {
 
 export const actions = {
   importBee: () => importBee(),
-  async checkBee(b) {
+  async checkBee() {
     const receipt = beeReceipt;
     const link = beeRunLink(receipt.run);
     const found = await api("submission", { link });
-    if (!b.isConnected || receipt !== beeReceipt) return;
+    if (receipt !== beeReceipt) return;
     if (found.site !== "beecrowd" || found.code !== receipt.code)
       throw Error("O problema não confere com o AC do beecrowd");
     clearBee();
@@ -453,27 +469,15 @@ export const actions = {
     infer();
     evidence();
   },
-  requestBee: (b) =>
-    importBee(u.logs.find((l) => l.n === Number(b.dataset.n))),
+  requestBee: (b) => importBee(u.logs.find((l) => l.n === Number(b.dataset.n))),
   recat() {
-    const select = $("#log").elements.category;
+    const select = draft.elements.category;
     select.dataset.manual = "1";
     infer();
     select.focus();
   },
-  recent: () => loadAccepts($("#log"), null, !!u.bee),
-  pick(b) {
-    const f = $("#log");
-    const { id, date, site, code, at } = b.dataset;
-    touch();
-    clearBee();
-    accepted = { id: Number(id), date, site, submittedAt: Number(at) };
-    f.elements.title.value = (site === "CSES" ? "CSES " : "") + code;
-    $("#matches").innerHTML = "";
-    f.elements.category.dataset.settled = "1";
-    infer();
-    evidence();
-  },
+  recent: () => loadAccepts(null, !!u.bee),
+  pick: (b) => accept({ ...b.dataset, submittedAt: b.dataset.at }),
   quick() {
     roam(true);
     proof(
@@ -485,21 +489,18 @@ export const actions = {
   other: () => proof(true),
   resumeOpened: () => proof(false, opened),
   resume: (b) => proof(false, u.practice[Number(b.dataset.i)]),
-  async practice(b) {
-    const f = $("#log");
-    if (!f.elements.title.reportValidity()) return;
-    b.disabled = true;
-    try {
-      const saved = await api("practice", Object.fromEntries(new FormData(f)));
-      resetDraft();
-      goTo(0);
-      update(saved);
-      window.scrollTo(0, 0);
-      dialog.close();
-      toast("Tá no caderno, a revanche vem aí!");
-    } finally {
-      b.disabled = false;
-    }
+  async practice() {
+    if (!draft.elements.title.reportValidity()) return;
+    const saved = await api(
+      "practice",
+      Object.fromEntries(new FormData(draft)),
+    );
+    resetDraft();
+    goTo(0);
+    update(saved);
+    window.scrollTo(0, 0);
+    dialog.close();
+    toast("Tá no caderno, a revanche vem aí!");
   },
 };
 const mine = () => u.board.find((a) => a.me);
@@ -537,13 +538,16 @@ export const forms = {
     const updated = await api("log", {
       ...data,
       bee: beeReceipt
-        ? { ...beeReceipt, share: $("#shareBee").checked }
+        ? { ...beeReceipt, share: part("#shareBee").checked }
         : undefined,
       photo,
       attempt,
       submission: accepted?.id,
       site: accepted?.site,
       link: accepted?.link,
+    }).catch((err) => {
+      b.textContent = "Tentar de novo";
+      throw err;
     });
     const log = updated.logs.find((l) => l.attempt === attempt);
     resetDraft();
@@ -555,9 +559,11 @@ export const forms = {
     const { xp } = mine();
     const points = u.rating - before.rating;
     const first = log?.credited && !before.done;
-    if (!log?.credited) toast("Guardado no histórico · sem XP");
+    // Everything there is to tell goes in one notice, so nothing is missed.
+    const news = [];
+    if (!log?.credited) news.push("Guardado no histórico · sem XP");
     else if (!first)
-      toast(
+      news.push(
         "Mais um balão!" +
           (log.xp ? " +" + log.xp + " XP" : "") +
           (points > 0 ? " · Rating +" + points : ""),
@@ -580,7 +586,7 @@ export const forms = {
       if (page === 0 && days.has(today)) $(".now")?.classList.add("earned");
     }
     if (sentBee && log?.credited)
-      toast(
+      news.push(
         log.beeReview === "auto"
           ? "AC conferido pela captura! +" + log.xp + " XP"
           : log.beeReview === "pending"
@@ -589,6 +595,7 @@ export const forms = {
       );
     // The rating may have moved too, and that alone climbs nothing.
     const up = climbed(ladder, steps(before.rating));
-    if (up) toast("Subiu de nível! " + up.name + " agora é " + up.level);
+    if (up) news.push("Subiu de nível! " + up.name + " agora é " + up.level);
+    toast(...news);
   },
 };

@@ -1,13 +1,6 @@
 // The daily reminder and the ones of the next contests. In the Android app they
 // are notifications; in the browser, events for the phone calendar.
-import {
-  agenda,
-  keep,
-  refresh,
-  relead,
-  saved,
-  toggle,
-} from "../agenda.js";
+import { agenda, keep, refresh, relead, saved, toggle } from "../agenda.js";
 import { alarm } from "../extras.js";
 import {
   allowNotifications,
@@ -41,17 +34,12 @@ export async function followReminder(entering) {
     { reminder } = u;
   if (here && !reminder) await api("remind", { time: here });
   else if (
-    reminder === "off"
-      ? here
-      : here
-        ? here !== reminder
-        : entering && reminder
+    reminder === "off" ? here : here ? here !== reminder : entering && reminder
   )
     await plan(reminder === "off" ? "" : reminder);
 }
 // Neither this phone nor the account has an answer yet.
-export const undecided = () =>
-  native && !reminderTime(u.login) && !u.reminder;
+export const undecided = () => native && !reminderTime(u.login) && !u.reminder;
 export const offer = () =>
   modal("Quer um lembrete?", alarm(true, native), "alarm");
 export async function loadContests() {
@@ -118,13 +106,10 @@ export const actions = {
     const ok = await askOnTheDot(u.login, today, days.has(today));
     await syncContests(saved(u.login).list);
     dialog.close();
-    toast(
-      ok ? "Agora é no minuto certo!" : "Tudo bem, pode atrasar um pouco",
-    );
+    toast(ok ? "Agora é no minuto certo!" : "Tudo bem, pode atrasar um pouco");
   },
   contests: openAgenda,
-  contestLead: (b) =>
-    setContests(relead(saved(u.login), Number(b.dataset.m))),
+  contestLead: (b) => setContests(relead(saved(u.login), Number(b.dataset.m))),
   async contestBell(b) {
     const { id } = b.dataset;
     const contest = upcoming.find((c) => c.id === id);

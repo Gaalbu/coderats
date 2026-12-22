@@ -11,10 +11,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Clock,
   CodeXml,
   Crown,
-  Download,
   Flame,
   House,
   ImagePlus,
@@ -48,10 +46,8 @@ const shapes = {
   check: Check,
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
-  clock: Clock,
   "code-xml": CodeXml,
   crown: Crown,
-  download: Download,
   flame: Flame,
   house: House,
   "image-plus": ImagePlus,
@@ -74,6 +70,7 @@ const shapes = {
   users: Users,
   x: X,
 };
+export const icons = Object.keys(shapes);
 const part = ([tag, attributes]) =>
   `<${tag}${Object.entries(attributes)
     .map(([name, value]) => ` ${name}="${value}"`)

@@ -1,18 +1,15 @@
 // Signing in and out, and what the app loads for whoever is in.
+import { logo, rat } from "../art.js";
 import { inviteIn, inviteKey, takeInvite } from "../invite.js";
 import { onLink } from "../native.js";
-import { auth } from "../views.js";
+import { auth, esc } from "../views.js";
 import { loadCatalog, loadPast } from "./daily.js";
 import { $, afterClose, app, dropDialog, toast } from "./dom.js";
+import * as memory from "./memory.js";
 import { roam } from "./navigation.js";
 import { answerInvite } from "./people.js";
-import {
-  followReminder,
-  loadContests,
-  offer,
-  undecided,
-} from "./reminders.js";
-import { api, onExpired, track } from "./server.js";
+import { followReminder, loadContests, offer, undecided } from "./reminders.js";
+import { api, excuse, onExpired, reload, track } from "./server.js";
 import { forget, page, tabs, u, update } from "./state.js";
 let clean;
 // main.js says what each feature forgets when somebody leaves.
@@ -28,6 +25,7 @@ export function showAuth(create) {
 function signOut() {
   forget();
   clean();
+  offline(false);
   dropDialog();
 }
 onExpired(() => {
@@ -43,19 +41,51 @@ function loadLists() {
   loadPast();
   loadContests();
 }
-export async function start() {
+// Opens with what was on the screen last time, while the news arrive.
+export function start() {
+  const last = memory.recall();
   try {
-    update(await api("me"));
-    welcome();
-    followReminder().catch(() => {});
-    loadLists();
-  } catch (e) {
-    if (e.message === "Entre na sua conta") showAuth(true);
-    else
-      app.innerHTML =
-        '<p>Cadê o servidor? Sem conexão agora · <a href="/">Tentar de novo</a></p>';
+    if (last) update(last);
+  } catch {
+    forget();
+    memory.reset();
   }
+  return connect();
 }
+// Runs again when the person asks or the network comes back.
+async function connect() {
+  const known = u;
+  if (known) loadLists();
+  try {
+    if (known) await reload();
+    else update(await api("me"));
+  } catch (e) {
+    const text = excuse(e),
+      refused = e.status < 500;
+    // An open session that ended already went back to the sign in.
+    if (e.status === 401) return known || showAuth(true);
+    if (known && !refused) return offline(true);
+    if (u) signOut();
+    app.innerHTML = `<header><button disabled>${logo}ACaí</button></header><div class="empty">${rat}<h2>${refused ? "Não deu pra abrir" : "Cadê o servidor?"}</h2><p>${esc(text)}</p><button class="primary" data-do="connect">Tentar de novo</button>${refused ? '<button class="center" data-do="login">Entrar com outra conta</button>' : ""}</div>`;
+    return;
+  }
+  if (!u) return;
+  welcome();
+  followReminder().catch(() => {});
+  if (!known) loadLists();
+  else if (known.handle !== u.handle) loadPast();
+}
+// A strip that stays while the screen only shows what was saved.
+export function offline(on) {
+  const strip = $("#offline");
+  if (!on) strip?.remove();
+  else if (!strip)
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<aside id="offline" class="strip" role="status"><b>Sem conexão<small>Isto é o que ficou salvo aqui</small></b><button class="primary" data-do="connect">Tentar de novo</button></aside>',
+    );
+}
+window.addEventListener("online", () => $("#offline") && connect());
 async function enter(route, data) {
   const account = await api(route, data);
   roam(false);
@@ -66,12 +96,13 @@ async function enter(route, data) {
     afterClose(welcome);
   } else {
     welcome();
-    followReminder(true).catch((err) => toast(err.message));
+    followReminder(true).catch((err) => toast(excuse(err)));
   }
   loadLists();
   window.scrollTo(0, 0);
 }
 export const actions = {
+  connect,
   login: () => showAuth(false),
   register: () => showAuth(true),
   async logout() {

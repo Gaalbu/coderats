@@ -218,9 +218,10 @@ export function forgetPast() {
   loadPast();
 }
 export async function loadCatalog() {
+  let failure;
   try {
     const [all, extra] = await Promise.all([
-      api("catalog").catch(() => null),
+      api("catalog").catch((e) => void (failure = e)),
       api("questions").catch(() => []),
     ]);
     added = Array.isArray(extra) ? extra : [];
@@ -228,12 +229,14 @@ export async function loadCatalog() {
     // The approved questions still work while Codeforces is down.
     if (!all) {
       if (u) pool = available();
-      throw Error();
+      throw failure;
     }
     remote = all.filter(
       ([, r, , , , labels]) => r && !labels.includes("Interativo"),
     );
     catalogReady = true;
+    // Ready before the first letter is typed in the form.
+    window.requestIdleCallback?.(() => lookup("4A"));
     if (!u) return;
     pool = available();
     if (!opened) {
@@ -258,8 +261,9 @@ export async function loadCatalog() {
         update(u);
       } else if (!showing) p = suggest(mode);
     }
-  } catch {
-    if (u) toast("Catálogo fora do ar, usando a lista reserva");
+  } catch (e) {
+    // Without a network there is already a strip about it.
+    if (u && e.status) toast("Catálogo fora do ar, usando a lista reserva");
   }
 }
 

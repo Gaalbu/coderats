@@ -43,7 +43,6 @@ export const actions = {
     if (b.dataset.next) return act(b.dataset.next, b);
   },
   async tourLevel(b) {
-    b.disabled = true;
     const user = await api("tour", { step: 2, level: Number(b.dataset.i) });
     drop();
     update(user);

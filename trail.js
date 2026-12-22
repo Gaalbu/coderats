@@ -1,9 +1,9 @@
 // One ladder for each subject: three problems of a level open the next one.
-import { esc } from "./views.js";
+import { doorway, esc } from "./views.js";
 import { balloon } from "./art.js";
 import { family, parents } from "./classify.js";
+import { plural } from "./text.js";
 import { methods } from "./training.js";
-import { icon } from "./icons.js";
 export const STEPS = 3;
 const groups = [
   [
@@ -137,7 +137,13 @@ const progress = (s) =>
   `<span class="steps" role="img" aria-label="${s.count} de ${STEPS}">${Array.from({ length: STEPS }, (_, i) => `<i class="${i < s.count ? "on" : ""}"></i>`).join("")}</span>`;
 export const shortcut = (s, guess) =>
   s
-    ? `<button class="nextContest" data-do="trail">${icon("chart-no-axes-column")}<span><b>Trilha</b><em>${esc(s.name)} ${s.level} · ${s.count} de ${STEPS}</em>${guess ? "<em>Dá pra ajustar seu rating</em>" : ""}</span>${icon("chevron-right")}</button>`
+    ? doorway(
+        "trail",
+        "chart-no-axes-column",
+        "Trilha",
+        `${esc(s.name)} ${s.level} · ${s.count} de ${STEPS}`,
+        guess && "Dá pra ajustar seu rating",
+      )
     : "";
 export const better = (level, rating) =>
   `<section class="guess"><p>Seu rating parece <b>${level}</b>, e aqui tá ${rating}</p><button class="primary" data-do="useGuess" data-level="${level}">Usar ${level}</button></section>`;
@@ -145,7 +151,7 @@ export function trailPage(steps, next, guess, level) {
   if (!steps.length)
     return "<p>O Codeforces não respondeu, tente de novo daqui a pouco</p>";
   const row = (s) =>
-    `<button class="line pick" data-do="climb" data-name="${esc(s.name)}">${balloon(family(s.name))}<span>${esc(s.name)}<em>${s.total} ${s.total === 1 ? "resolvido" : "resolvidos"}</em></span>${progress(s)}<b>${s.level}</b></button>`;
+    `<button class="line pick" data-do="climb" data-name="${esc(s.name)}">${balloon(family(s.name))}<span>${esc(s.name)}<em>${plural(s.total, "resolvido", "resolvidos")}</em></span>${progress(s)}<b>${s.level}</b></button>`;
   return `<div id="trail"><p class="trainingLevel">Seu nível de treino <b>${level}</b></p>${guess}
  <h3>Próximo passo</h3>${row(next)}
  ${groups.map(([group]) => `<h3>${group}</h3>${steps.filter((s) => s.group === group).map(row).join("")}`).join("")}</div>`;

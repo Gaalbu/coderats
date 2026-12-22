@@ -1,4 +1,4 @@
-﻿dialog.expanded {
+dialog.expanded {
   width: min(1240px, 98vw);
   max-width: 98vw;
   height: 96dvh;
@@ -202,12 +202,8 @@
 textarea {
   width: 100%;
   height: 128px;
-  border-radius: 14px;
   padding: 12px;
-  border: 1px solid var(--border);
   margin-top: 8px;
-  font: 400 16px "DM Sans";
-  color: inherit;
 }
 .rankfilter > *:not(button) {
   flex: 1;

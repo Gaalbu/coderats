@@ -179,12 +179,19 @@ i[data-theme="terminal"] {
 [hidden] {
   display: none !important;
 }
+.opening {
+  min-height: 90dvh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  animation: waiting 0.9s 0.6s ease-in-out infinite alternate;
+}
 dialog {
   background: var(--surface);
 }
 ::placeholder {
   color: var(--soft);
-  opacity: 0.8;
+  opacity: 0.9;
 }
 textarea {
   font: 400 16px var(--text);
@@ -192,6 +199,43 @@ textarea {
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: 12px;
+}
+
+/* Waiting for the server, only when it takes long enough to be noticed */
+[aria-busy="true"] {
+  animation: waiting 0.7s 0.25s ease-in-out infinite alternate;
+}
+@keyframes waiting {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Folded parts share one arrow, instead of the one of each browser */
+summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 4px 2px;
+  border: solid var(--soft);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+[open] > summary::after {
+  transform: translateY(4px) rotate(225deg);
+}
+.logOptions summary {
+  justify-content: center;
 }
 
 /* Display type */
@@ -290,7 +334,8 @@ h3 {
   min-height: 24px;
 }
 .progressLine button {
-  min-height: 32px;
+  min-height: 44px;
+  margin: -6px 0;
 }
 .week {
   align-items: end;
@@ -331,10 +376,48 @@ h3 {
   margin-top: 12px;
 }
 .challenge .center {
+  min-height: 46px;
   padding-bottom: 0;
 }
 
+/* Ranking */
+.player em .flame {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+.player em .flame svg {
+  width: 13px;
+  height: 13px;
+}
+.player em .lit svg {
+  color: var(--flame);
+  fill: var(--flame-fill);
+}
+/* Too small for the flame and the ice together */
+.player em .ice svg:first-child {
+  display: none;
+}
+.player em .ice svg + svg {
+  position: static;
+}
+.line + h2,
+.recent + h3 {
+  margin-top: 28px;
+}
+
+/* A page inside another one starts with the way back */
+.pageHead:has(> button:first-child) {
+  justify-content: flex-start;
+  gap: 2px;
+}
+.pageHead > button:first-child {
+  margin-left: -12px;
+}
+
 /* Calendar */
+.heading button:disabled {
+  opacity: 0.3;
+}
 .grid button {
   border-radius: 12px;
   background: none;
@@ -539,12 +622,7 @@ p.code {
   flex: 1;
 }
 .steps i {
-  flex: 1;
-  height: 8px;
   background: var(--border);
-}
-.steps .on {
-  background: var(--fill);
 }
 .steps button {
   min-height: 44px;
@@ -851,6 +929,27 @@ dialog .danger {
   font-family: "Source Serif 4", Georgia, serif;
 }
 
+/* Small to look at, easy to touch: the finger reaches past the drawing */
+.why,
+.modes button,
+.grid button,
+header button {
+  position: relative;
+}
+.why::after,
+.modes button::after,
+.grid button::after,
+header button::after {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+.why::after,
+.grid button::after,
+header button:last-child::after {
+  inset: -5px;
+}
+
 /* A discreet "?" opens the explanation on the spot */
 .why {
   flex: none;
@@ -1020,6 +1119,21 @@ dialog.help::backdrop {
     margin-left: 0;
   }
 }
+/* Small phones, and the ones with everything enlarged */
+@media (max-width: 350px) {
+  .entry h1 {
+    font-size: 23px;
+  }
+  .entry .rat {
+    width: calc(240px / 3 + 24px);
+  }
+  .scene .rat {
+    width: calc(320px / 3 + 24px);
+  }
+  .scene span {
+    max-width: 128px;
+  }
+}
 @media (max-width: 370px), (max-height: 700px) {
   .scene h1 {
     font-size: 46px;
@@ -1081,8 +1195,8 @@ dialog.help::backdrop {
   font-size: 12px;
 }
 
-/* Contests */
-.nextContest {
+/* Rows on "Hoje" that open something else */
+.doorway {
   width: 100%;
   gap: 12px;
   justify-content: flex-start;
@@ -1092,20 +1206,22 @@ dialog.help::backdrop {
   border: 1px solid var(--border);
   border-radius: 16px;
 }
-.nextContest span {
+.doorway span {
   flex: 1;
   min-width: 0;
 }
-.nextContest em {
+.doorway em {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.nextContest svg {
+.doorway svg {
   flex: none;
   width: 20px;
   color: var(--accent);
 }
+
+/* Contests */
 .leads {
   margin: 12px 0 4px;
 }

@@ -1,4 +1,4 @@
-﻿.entry,
+.entry,
 .pageHead,
 .fieldHead,
 .menuItem,
@@ -21,7 +21,6 @@
 .entry h1,
 .pageHead h1 {
   margin: 0;
-  font-size: 32px;
 }
 .entry .rat {
   width: 144px;
@@ -45,6 +44,13 @@
 .suggestLink {
   font-size: 14px;
   color: var(--accent);
+}
+.periodBar button,
+.fieldHead button:not(.why) {
+  min-height: 44px;
+}
+.fieldHead button:not(.why) {
+  margin: -11px 0;
 }
 .fieldHead svg,
 .suggestLink svg,
@@ -170,8 +176,8 @@ summary {
 }
 .pageHead button,
 .periodBar button:last-child {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   color: var(--accent);
 }
 .who {
@@ -185,7 +191,8 @@ summary {
 }
 .who .cf {
   font-size: 13px;
-  margin: 5px 0 0;
+  min-height: 32px;
+  margin: 0;
   justify-content: flex-start;
 }
 .who .cf svg {
@@ -218,9 +225,6 @@ summary {
 .topics {
   margin-bottom: 14px;
 }
-.topics summary {
-  list-style: none;
-}
 .topics summary span {
   justify-content: flex-start;
   overflow-wrap: anywhere;
@@ -228,18 +232,6 @@ summary {
 .topics summary em {
   white-space: nowrap;
   margin: 0 0 0 auto;
-}
-.topics summary:after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  margin: 0 4px 4px 2px;
-  border: solid var(--soft);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-.topics[open] summary:after {
-  transform: translateY(4px) rotate(225deg);
 }
 .topic {
   font-size: 14px;

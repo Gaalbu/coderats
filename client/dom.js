@@ -6,19 +6,27 @@ export const app = $("#app"),
   dialog = $("dialog");
 const output = $("output");
 let timer, after;
-export function toast(msg) {
+// Takes everything there is to tell at once: a second call replaces the first.
+export function toast(...news) {
+  const text = news.filter(Boolean).join("\n");
+  if (!text) return;
   clearTimeout(timer);
   // Under an open dialog nobody would see it.
   (dialog.open ? dialog : document.body).append(output);
-  output.textContent = msg;
+  output.textContent = text;
   output.hidden = false;
-  timer = setTimeout(() => (output.hidden = true), 4000);
+  timer = setTimeout(hush, Math.max(4000, text.length * 70));
 }
+const hush = () => (output.hidden = true);
+output.addEventListener("click", hush);
 // `help` is the name of a text of help.js, behind a "?".
 export function modal(title, body, help) {
   document.body.append(output);
   dialog.classList.remove("party");
   dialog.innerHTML = `<div class="heading"><h2>${title}</h2>${help ? ask(help) : ""}<button data-do="close" aria-label="Fechar">${icon("x")}</button></div>${body}`;
+  // The first title is the name of the dialog. The celebration has its own.
+  const name = dialog.querySelector("h2:not(:empty)");
+  if (name) name.id = "dialogTitle";
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
@@ -32,6 +40,22 @@ dialog.addEventListener("close", () => {
   const next = after;
   after = null;
   next?.();
+});
+// A tap outside closes it, unless there is something being filled in.
+let outside = false;
+const isOutside = (e) => {
+  const r = dialog.getBoundingClientRect();
+  return (
+    e.target === dialog &&
+    (e.clientX < r.left ||
+      e.clientX > r.right ||
+      e.clientY < r.top ||
+      e.clientY > r.bottom)
+  );
+};
+dialog.addEventListener("pointerdown", (e) => (outside = isOutside(e)));
+dialog.addEventListener("click", (e) => {
+  if (outside && isOutside(e) && !dialog.querySelector("form")) dialog.close();
 });
 export function dropDialog() {
   after = null;

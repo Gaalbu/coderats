@@ -122,6 +122,7 @@ O texto colado é lido no aparelho. Só os dados da submissão escolhida e a fot
 
 - As senhas são guardadas com scrypt e salt individual. Contas novas usam 6 ou mais caracteres, com uma maiúscula e um símbolo. Dá para trocar a senha nas Configurações, o que desconecta os outros aparelhos. Ainda não há recuperação de senha.
 - A sessão dura 30 dias.
+- O aparelho guarda a última resposta do servidor, para o app abrir na hora e não ficar vazio quando o servidor não responde. Ela é apagada quando você sai da conta.
 - Cinco erros seguidos de login na mesma conta, ou 25 na mesma rede, fazem esperar 30 segundos. A espera dobra a cada novo erro, até 15 minutos. O IP dessas falhas fica visível ao administrador e é apagado após 30 dias sem novas falhas.
 - As fotos passam por um filtro de nudez no próprio servidor, sem ir para terceiros. Nomes passam por uma lista de termos obscenos. Os filtros podem errar.
 - O app registra telas abertas, problemas abertos, tipo de aparelho e erros. Só o administrador vê esses dados, e eles não são apagados automaticamente.
@@ -147,12 +148,16 @@ Essa porta usa HTTP sem criptografia e fica visível na rede. Use somente em uma
 | Comando | O que faz |
 | --- | --- |
 | `npm test` | Gera o build e roda os testes, com bancos temporários |
+| `npm run lint` | Procura nomes que não existem e código que sobrou |
+| `npm run format` | Formata o código com o Prettier |
 | `npm run build` | Atualiza a interface do app e do painel |
 | `npm start` | Abre o app e o painel com o banco local |
 | `npm run painel` | Abre só o painel, com o banco na nuvem |
 | `npm run admin:owner -- usuario` | Define o administrador |
 | `npm run cloud:import` | Copia o banco local para a nuvem |
 | `npm run icon` | Refaz os ícones |
+
+O mapa do código e o caminho para incluir uma função nova estão em [AGENTS.md](AGENTS.md).
 
 ## Publicar o seu
 

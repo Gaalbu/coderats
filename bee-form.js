@@ -60,6 +60,7 @@ export function beeForm({
   modal,
   lookup,
   apply,
+  excuse,
   code,
   run,
   submittedAt,
@@ -182,7 +183,7 @@ export function beeForm({
     try {
       await apply(receipt, q);
     } catch (err) {
-      error.textContent = err.message;
+      error.textContent = excuse(err);
       button.disabled = false;
     }
   });

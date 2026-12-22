@@ -1,8 +1,8 @@
 // What the panel says first: how the day is going, what is waiting for the
 // administrator, and ideas that come with the number behind them.
+import { plural } from "./text.js";
 const day = 86400000;
 const between = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / day);
-const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
 const who = (list, most = 4) => {
   const names = list.slice(0, most).map((a) => "@" + a.login);
   if (list.length > most) return names.join(", ") + " e mais " + (list.length - most);

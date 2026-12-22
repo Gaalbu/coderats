@@ -5,6 +5,7 @@ import { beeActions, beeStatus, beeWhen } from "../bee-form.js";
 import { shift } from "../dates.js";
 import { icon } from "../icons.js";
 import { br, study } from "../study.js";
+import { plural } from "../text.js";
 import { isHard, worth } from "../training.js";
 import { esc, options } from "../views.js";
 import { dialog, modal, toast } from "./dom.js";
@@ -20,18 +21,23 @@ const label = (d) =>
     year: "numeric",
     timeZone: "UTC",
   });
-const shown = () => (month ??= today.slice(0, 7) + "-01");
+const first = (d) => d.slice(0, 7) + "-01";
+const shown = () => (month ??= first(today));
 export const reset = () => (month = null);
 export function draw() {
   const month = shown();
   const start = (date(month).getUTCDay() + 6) % 7,
-    logs = u.logs.filter((l) => l.date.startsWith(month.slice(0, 7)));
+    logs = u.logs
+      .filter((l) => first(l.date) === month)
+      .sort((a, b) => b.date.localeCompare(a.date) || b.n - a.n);
+  // Only the months with something in them, up to this one.
+  const oldest = u.logs.reduce((d, l) => (l.date < d ? l.date : d), today);
   let cells = "<span></span>".repeat(start);
   for (let d = month; d.slice(0, 7) === month.slice(0, 7); d = shift(d, 1)) {
     const has = logs.some((l) => l.date === d);
     cells += `<button aria-label="${br(d)} ${shielded(d) ? "protegido" : days.has(d) ? "treinado" : has ? "histórico" : ""}" class="${shielded(d) ? "kept" : days.has(d) ? "hit" : has ? "archived" : ""} ${d === today ? "current" : ""}" data-do="date" data-day="${d}" ${has || shielded(d) ? "" : "disabled"}>${shielded(d) ? icon("shield-check") : `${Number(d.slice(-2))}${days.has(d) ? balloon(colorOf(d)) : ""}`}</button>`;
   }
-  return `<button class="center" data-do="profileHome">← Perfil</button><h1>Calendário</h1><section class="card"><div class="heading"><button aria-label="Mês anterior" data-do="prev">${icon("chevron-left")}</button><strong>${label(month)}</strong><button aria-label="Mês seguinte" data-do="next">${icon("chevron-right")}</button></div><div class="grid">${weekNames.map((n) => "<b>" + n + "</b>").join("")}${cells}</div></section><h2>Treinos do mês</h2><p>${new Set(logs.filter((l) => l.credited).map((l) => l.date)).size} dias ativos · ${logs.filter((l) => l.credited).reduce((n, l) => n + l.xp, 0)} XP</p>${logs.map((l) => `<button class="line" data-do="view" data-id="${l.n}"><span>${l.date.slice(-2)} · ${esc(l.title)}<em>${esc(l.category)} · ${l.verifiedBy ? "Verificado" : beeStatus(l)}${l.credited ? "" : " · Histórico"}</em></span> ${icon(l.hasPhoto ? "camera" : "check")}</button>`).join("") || "<p>Mês zerado por enquanto</p>"}`;
+  return `<div class="pageHead"><button data-do="profileHome" aria-label="Voltar pro Perfil">${icon("chevron-left")}</button><h1>Calendário</h1></div><section class="card"><div class="heading"><button aria-label="Mês anterior" data-do="prev" ${month <= first(oldest) ? "disabled" : ""}>${icon("chevron-left")}</button><strong>${label(month)}</strong><button aria-label="Mês seguinte" data-do="next" ${month >= first(today) ? "disabled" : ""}>${icon("chevron-right")}</button></div><div class="grid">${weekNames.map((n) => "<b>" + n + "</b>").join("")}${cells}</div></section><h2>Treinos do mês</h2><p>${plural(new Set(logs.filter((l) => l.credited).map((l) => l.date)).size, "dia ativo", "dias ativos")} · ${logs.filter((l) => l.credited).reduce((n, l) => n + l.xp, 0)} XP</p>${logs.map((l) => `<button class="line" data-do="view" data-id="${l.n}"><span>${l.date.slice(-2)} · ${esc(l.title)}<em>${esc(l.category)} · ${l.verifiedBy ? "Verificado" : beeStatus(l)}${l.credited ? "" : " · Histórico"}</em></span> ${icon(l.hasPhoto ? "camera" : "check")}</button>`).join("") || "<p>Mês zerado por enquanto</p>"}`;
 }
 // A photo of the day can still become a confirmed AC.
 function canConfirm(l) {
@@ -50,7 +56,7 @@ const entry = (l) =>
 const open = (wanted) =>
   modal("Treinos", u.logs.filter(wanted).map(entry).join(""));
 const turnPage = (days) => () => {
-  month = shift(shown(), days).slice(0, 7) + "-01";
+  month = first(shift(shown(), days));
   render();
 };
 const notebook = () => modal("Caderno", study(u));

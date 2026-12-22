@@ -7,7 +7,7 @@ import { icon } from "../icons.js";
 import { feelings } from "../rating.js";
 import { nextStep, shortcut } from "../trail.js";
 import { DAILY, EXTRA_XP } from "../training.js";
-import { burning, esc } from "../views.js";
+import { burning, doorway, esc } from "../views.js";
 import { tip } from "./coach.js";
 import { guess, mode, more, ofTheDay, opened, pool, steps } from "./daily.js";
 import { modal } from "./dom.js";
@@ -26,7 +26,6 @@ import {
   update,
 } from "./state.js";
 export const weekNames = ["S", "T", "Q", "Q", "S", "S", "D"];
-export const plural = (n) => (n === 1 ? "dia" : "dias");
 // Lines seen every day rotate so the joke does not wear out.
 const daily = (list) => list[Number(today.slice(-2)) % list.length];
 const hourNow = () =>
@@ -40,7 +39,7 @@ const hourNow = () =>
 // After midnight there is only a hurry for who still has the last day to save.
 const saving = () => hourNow() < DAWN && today === day();
 // Pingo gets more worried as the day ends without a solution.
-export function mood() {
+function mood() {
   if (days.has(today)) return "rest";
   const hour = hourNow();
   return hour >= 20 || saving()
@@ -51,7 +50,7 @@ export function mood() {
         ? "typing muse"
         : "typing";
 }
-export function state() {
+function state() {
   if (days.has(today)) return "done";
   const hour = hourNow();
   if (count && (hour >= 20 || saving())) return "risk";
@@ -81,7 +80,7 @@ function scene() {
           ])
         : "Bora pro primeiro?",
   }[st];
-  return `<div class="scene ${st} ${mood()} ${lost && st === "pending" ? "lost" : ""} ${!count ? "zero" : ""}" data-mood="${mood()}"><div><h1>${count}<small>${burning(flame(h, days.has(today), today))}${plural(count)}</small></h1><span>${text}</span></div>${rat}</div>
+  return `<div class="scene ${st} ${mood()} ${lost && st === "pending" ? "lost" : ""} ${!count ? "zero" : ""}"><div><h1>${count}<small>${burning(flame(h, days.has(today), today))}${count === 1 ? "dia" : "dias"}</small></h1><span>${text}</span></div>${rat}</div>
  ${h.active ? `<div class="progressLine"><span>Recorde · ${h.best}</span><button data-do="shields" class="${h.balance ? "" : "spent"}">${icon("shield-check")}${h.balance ? h.balance + (h.balance === 1 ? " escudo" : " escudos") : "Escudos voltam segunda"}</button></div>` : ""}`;
 }
 export const shielded = (d) => u.habit.protectedDays.includes(d);
@@ -126,6 +125,21 @@ function accountTip() {
     connector(site),
   );
 }
+// Only shows up when something waits in it.
+function notebook() {
+  const tries = u.practice.length,
+    due = u.logs.filter((l) => l.reviewOn && l.reviewOn <= today).length;
+  return tries || due
+    ? doorway(
+        "study",
+        "code-xml",
+        "Caderno",
+        [tries && tries + " na briga", due && due + " pra revisar hoje"]
+          .filter(Boolean)
+          .join(" · "),
+      )
+    : "";
+}
 export function draw() {
   const p = ofTheDay();
   const done = days.has(today);
@@ -144,19 +158,19 @@ export function draw() {
  <div class="heading"><h2>${extra ? "Mais um?" : done ? "Saideira?" : "Desafio do dia"}</h2>${closed ? "" : `<button data-do="swap">${icon("shuffle")} Trocar</button>`}</div>
  ${closed ? "" : `<div class="switch modes">${["Aquecimento", "Treino", "Desafio"].map((m, i) => `<button data-do="mode" data-i="${i}" class="${i === mode ? "active" : ""}">${m}</button>`).join("")}</div>`}
  ${opened && opened.title !== p?.title ? `<button class="center" data-do="resumeOpened">Retomar · ${esc(opened.name)}</button>` : ""}
- ${u.practice.length || u.logs.some((l) => l.reviewOn && l.reviewOn <= today) ? '<button class="center" data-do="study">Abrir caderno</button>' : ""}
  ${
    closed
      ? extraCard()
      : p
-     ? `<section class="card challenge"><div class="row">${balloon(family(p.tag))}<div><small>${esc(p.s)} · ${p.id}</small><h3>${esc(p.name)}</h3></div></div>
+       ? `<section class="card challenge"><div class="row">${balloon(family(p.tag))}<div><small>${esc(p.s)} · ${p.id}</small><h3>${esc(p.name)}</h3></div></div>
  <div class="tags"><span>${icon("chart-no-axes-column")} ${p.s === "Codeforces" ? "" : "≈ "}${p.r}</span><span>${esc(p.tag)}</span><span>${icon("star")} ${canConfirmAC(p.s) && !extra ? "até " + nextXp(true, p.r) : "+" + nextXp(false)} XP</span></div>
  <a data-do="open" class="${started ? "external" : "primary"}" target="_blank" rel="noopener" href="${p.url}">${started ? "Abrir de novo" : "Resolver"} ${icon("arrow-up-right")}</a>
  <button class="${started ? "primary" : "center"}" data-do="proof">Já resolvi</button></section>`
-     : pool.length ? "<p>Não há outra questão disponível para esta aba.</p>" : "<p>Zerou a lista! Respeito</p>"
+       : pool.length
+         ? "<p>Acabaram os problemas deste nível, tente outra aba</p>"
+         : "<p>Zerou a lista! Respeito</p>"
  }
- ${shortcut(nextStep(steps()), guess())}
- ${nextContest(upcoming)}
+ ${notebook()}${shortcut(nextStep(steps()), guess())}${nextContest(upcoming)}
 `;
 }
 export const actions = {

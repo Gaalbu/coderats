@@ -12,9 +12,9 @@ import { closeInvite, inviteKey, inviteLink } from "../invite.js";
 import { community, esc, person, publicProfile } from "../views.js";
 import { tip } from "./coach.js";
 import { $, afterClose, dialog, modal, toast } from "./dom.js";
-import { changePage } from "./navigation.js";
+import { changePage, render } from "./navigation.js";
 import { readPicture } from "./photos.js";
-import { api, track } from "./server.js";
+import { api, excuse, reload, track } from "./server.js";
 import { goTo, today, u, update } from "./state.js";
 // 1 shows friends and 2 shows the team, inside "Turma".
 let section = 1,
@@ -33,7 +33,9 @@ const list = (section) =>
 export const ranking = {
   draw: () => tip("ranking", "Aqui sobe quem aparece mais!") + list(0),
   ready() {
-    if (!search || !$("#search")) return;
+    // The box goes away when everybody fits on the screen.
+    if (!$("#search")) search = "";
+    if (!search) return;
     $("#search").value = search;
     narrow();
   },
@@ -60,20 +62,33 @@ document.addEventListener("input", (e) => {
 document.addEventListener("change", ({ target: t }) => {
   if (t.id === "teamPhoto")
     readPicture(t, (src) => t.isConnected && (teamPhoto = src));
-  if (t.id !== "range" && t.id !== "groupBy") return;
-  if (t.id === "range") {
-    if (t.value === "Intervalo") {
-      t.value = filter.mode;
-      return askDates(true);
-    }
-    filter.mode = t.value;
-    filter.anchor = "";
-    filter.end = "";
-  } else filter.team = t.selectedIndex === 1;
-  api("me")
-    .then(update)
-    .catch((err) => toast(err.message));
+  if (t.id === "groupBy") {
+    filter.team = t.selectedIndex === 1;
+    return render();
+  }
+  if (t.id !== "range") return;
+  if (t.value === "Intervalo") {
+    t.value = filter.mode;
+    return askDates(true);
+  }
+  period({ mode: t.value, anchor: "", end: "" }).catch((err) =>
+    toast(excuse(err)),
+  );
 });
+// The rows only change when the server answers, so the period waits with them.
+async function period(next) {
+  const before = { ...filter };
+  Object.assign(filter, next);
+  try {
+    await reload();
+  } catch (e) {
+    Object.assign(filter, before);
+    if (u) render();
+    // Nothing to draw again also leaves the list with what was chosen in it.
+    if ($("#range")) $("#range").value = filter.mode;
+    throw e;
+  }
+}
 function askDates(custom) {
   const d = bounds(today);
   modal(
@@ -90,8 +105,8 @@ async function show(next) {
   }
   changePage(4);
   track("view", ["Ranking", "Amigos", "Equipe"][section]);
-  update(await api("me"));
   window.scrollTo(0, 0);
+  await reload();
 }
 function editTeam(creating) {
   teamPhoto = "";
@@ -107,12 +122,7 @@ function editTeam(creating) {
 const askMember = (title, kick) => (b) =>
   modal(title, confirmMember(find(b), kick));
 const changeMember = (order, done) => async (b) => {
-  b.disabled = true;
-  try {
-    update(await api("room", { [order]: b.dataset.login }));
-  } finally {
-    b.disabled = false;
-  }
+  update(await api("room", { [order]: b.dataset.login }));
   dialog.close();
   toast(done);
 };
@@ -141,16 +151,15 @@ export async function answerInvite() {
     // Closing it in any way also counts as an answer.
     afterClose(closeInvite);
   } catch (e) {
-    if (!e.message.startsWith("Sem conexão")) closeInvite();
-    toast(e.message);
+    // Without a real answer, the invitation waits for the next time.
+    if (e.status < 500) closeInvite();
+    toast(excuse(e));
   }
 }
 export const actions = {
   section: (b) => show(Number(b.dataset.i)),
-  goFriends: () => show(1),
-  goTeam: () => show(2),
   async refresh() {
-    update(await api("me"));
+    await reload();
     toast("Ranking atualizado");
   },
   rankingInfo: () => modal("Ranking", explain("ranking")),
@@ -198,8 +207,7 @@ export const actions = {
     const field = $("#shareUrl");
     field.select();
     try {
-      if (navigator.clipboard)
-        await navigator.clipboard.writeText(field.value);
+      if (navigator.clipboard) await navigator.clipboard.writeText(field.value);
       else if (!document.execCommand("copy")) throw Error();
       toast("Link copiado!");
     } catch {
@@ -224,10 +232,11 @@ export const forms = {
   async dates(data) {
     if (data.end && data.anchor > data.end)
       throw Error("A data final não pode vir antes da inicial");
-    if (data.end) filter.mode = "Intervalo";
-    filter.anchor = data.anchor;
-    filter.end = data.end || "";
-    update(await api("me"));
+    await period({
+      mode: data.end ? "Intervalo" : filter.mode,
+      anchor: data.anchor,
+      end: data.end || "",
+    });
     dialog.close();
   },
   async team(data) {

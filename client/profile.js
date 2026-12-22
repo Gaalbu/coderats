@@ -4,7 +4,9 @@ import { portrait } from "../art.js";
 import { feedback } from "../extras.js";
 import { endGuide } from "../guide.js";
 import { icon } from "../icons.js";
+import { native } from "../native.js";
 import { sampleWeek, shareWeek } from "../study.js";
+import { plural } from "../text.js";
 import { achievements, feats } from "../training.js";
 import { esc, identity, menuItem, passwordField } from "../views.js";
 import { tip } from "./coach.js";
@@ -15,7 +17,6 @@ import { readAgain } from "./register.js";
 import { api, track } from "./server.js";
 import { connector, days, u, update } from "./state.js";
 import { font, theme, themes } from "./theme.js";
-import { native } from "../native.js";
 let ownPhoto = "";
 export const screen = {
   draw: () => `<div class="pageHead"><h1>Perfil</h1><button data-do="settings" aria-label="Configurações">${icon("settings")}</button></div>
@@ -30,6 +31,13 @@ const installable =
   !native &&
   /Android|iPhone|iPad/.test(navigator.userAgent) &&
   !window.matchMedia?.("(display-mode: standalone)").matches;
+// Marks the chosen one without drawing the settings again.
+function mark(b) {
+  for (const other of b.parentNode.children) {
+    other.setAttribute("aria-pressed", other === b);
+    other.classList.toggle("active", other === b);
+  }
+}
 function settings() {
   const now = theme(),
     type = font();
@@ -141,11 +149,11 @@ export const actions = {
   settings,
   theme(b) {
     theme(b.dataset.v);
-    settings();
+    mark(b);
   },
   font(b) {
     font(b.dataset.v);
-    settings();
+    mark(b);
   },
   editProfile() {
     ownPhoto = "";
@@ -180,10 +188,7 @@ export const actions = {
       "cses",
     );
   },
-  checkCF: check(
-    {},
-    "Conta confirmada! Já pode voltar seu nome no Codeforces",
-  ),
+  checkCF: check({}, "Conta confirmada! Já pode voltar seu nome no Codeforces"),
   checkAt: check(
     { site: "AtCoder" },
     "Conta confirmada! Já pode voltar seu perfil no AtCoder",
@@ -208,7 +213,7 @@ export const actions = {
   titles: () =>
     modal(
       "Títulos e conquistas",
-      `<p>Recorde de ${u.habit.best} dias · ${days.size} dias ativos</p><form id="titles"><label>Título público<select name="title"><option value="">Sem título</option>${u.titles.map((t) => `<option ${u.board.find((a) => a.me).titleBadge === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><button class="primary">Exibir no ranking</button></form>${trophies()}`,
+      `<p>Recorde de ${plural(u.habit.best, "dia", "dias")} · ${plural(days.size, "dia ativo", "dias ativos")}</p><form id="titles"><label>Título público<select name="title"><option value="">Sem título</option>${u.titles.map((t) => `<option ${u.board.find((a) => a.me).titleBadge === t ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label><button class="primary">Exibir no ranking</button></form>${trophies()}`,
     ),
 };
 export const forms = {

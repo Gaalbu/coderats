@@ -1,4 +1,4 @@
-﻿#app nav button {
+#app nav button {
   width: 20%;
   position: relative;
   min-height: 50px;
@@ -34,12 +34,10 @@
   font-size: 12px;
   color: var(--soft);
   font-weight: 600;
-  margin: -8px 0 4px;
 }
 .progressLine button {
   gap: 4px;
   color: var(--accent);
-  min-height: 40px;
 }
 .progressLine svg {
   width: 17px;
@@ -180,9 +178,6 @@
 .scene.risk span {
   color: var(--flame);
 }
-.scene h1 {
-  font-size: clamp(31px, 9vw, 43px);
-}
 .scene span {
   max-width: 155px;
   display: inline-block;
@@ -212,17 +207,12 @@
   background: var(--tint);
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 14px;
   border-radius: 15px;
   font-size: 13px;
 }
 .place b {
   font: 700 22px/1.2 var(--display);
   color: var(--accent);
-}
-.prep {
-  margin: 24px 0 12px;
 }
 .scroll.report {
   padding: 6px;
@@ -239,10 +229,14 @@
 .recap .stats {
   row-gap: 16px;
 }
-#logError {
+/* What went wrong in a form, next to its button */
+.wrong {
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--danger);
 }
-#logError:empty {
+.wrong:empty {
   display: none;
 }
 .reward {
