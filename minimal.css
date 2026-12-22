@@ -269,6 +269,7 @@ summary {
   font-weight: 600;
 }
 .place {
+  margin-bottom: 8px;
   padding: 10px 14px;
   gap: 12px;
 }
