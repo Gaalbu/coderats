@@ -1,4 +1,5 @@
-import { choices, ours } from "./problems.js";
+import { catalog, ours } from "./problems.js";
+import { plain } from "./text.js";
 import { beeProblemId } from "./beecrowd.js";
 const translations = {
   "2-sat": "2-SAT",
@@ -117,52 +118,55 @@ export function tags(list) {
     ),
   ];
 }
-const clean = (s) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/\s+/g, " ")
-    .trim();
+const clean = (s) => plain(s).replace(/\s+/g, " ").trim();
 // "Grid Paths 1" is how many people write "Grid Paths I".
 const roman = (name) =>
   name.replace(/ ([1-5])$/, (_, n) => " " + ["i", "ii", "iii", "iv", "v"][n - 1]);
-export function problemIndex(remote = [], added = []) {
-  const byText = new Map(),
+const key = (s) =>
+  clean(s)
+    .replace(/^https?:\/\/(www\.)?/, "")
+    .replace(/[?#].*$/, "")
+    .replace(/\/$/, "");
+// Codeforces has two addresses for the same problem, and a nickname.
+const typed = (s) =>
+  key(s)
+    .replace(
+      /^codeforces\.com\/(?:problemset\/problem\/(\d+)|contest\/(\d+)\/problem)\/(\w+)$/,
+      "codeforces $1$2$3",
+    )
+    .replace(/^cf ?(?=\d)/, "codeforces ");
+// Finds a problem by any way of writing it. The index is only built when
+// someone looks for the first one.
+export function problemIndex(remote, added) {
+  let byText, byName;
+  const build = () => {
+    byText = new Map();
     byName = new Map();
-  const key = (s) =>
-    clean(s)
-      .replace(/^https?:\/\/(www\.)?/, "")
-      .split(/[?#]/)[0]
-      .replace(/\/$/, "");
-  for (const q of choices(
-    { rating: 800, logs: [] },
-    "Todos",
-    remote,
-    added,
-  )) {
-    const add = (s) => byText.set(key(s), q);
-    add(q.url);
-    add(q.title);
-    add(q.s + " " + q.id);
-    // A plain number belongs to beecrowd.
-    if (q.s !== ours && q.s !== "CSES") add(q.id);
-    if (q.s === "Codeforces") {
-      const [, c, i] = q.id.match(/^(\d+)(.+)$/) || [];
-      add("cf " + q.id);
-      add("cf" + q.id);
-      add("codeforces.com/contest/" + c + "/problem/" + i);
-    } else if (q.s === "AtCoder") {
-      add(q.id.replace(" ", "_"));
-      add(q.id.replace(" ", ""));
+    for (const q of catalog(remote, added)) {
+      const add = (s) => byText.set(s, q),
+        id = q.id.toLowerCase();
+      add(key(q.title));
+      add(plain(q.s) + " " + id);
+      // A plain number belongs to beecrowd.
+      if (q.s !== ours && q.s !== "CSES") add(id);
+      if (q.s !== "Codeforces") add(key(q.url));
+      if (q.s === "AtCoder") {
+        add(id.replace(" ", "_"));
+        add(id.replace(" ", ""));
+      }
+      const name = clean(q.name);
+      byName.set(name, byName.has(name) ? null : q);
     }
-    const name = clean(q.name);
-    byName.set(name, byName.has(name) ? null : q);
-  }
-  return (input) =>
-    byText.get(beeProblemId(input) || key(input)) ||
-    byName.get(clean(input)) ||
-    byName.get(roman(clean(input)));
+  };
+  return (input) => {
+    if (!String(input).trim()) return undefined;
+    if (!byText) build();
+    return (
+      byText.get(beeProblemId(input) || typed(input)) ||
+      byName.get(clean(input)) ||
+      byName.get(roman(clean(input)))
+    );
+  };
 }
 export function handleOf(value) {
   const raw = String(value || "").trim();
@@ -172,6 +176,9 @@ export function handleOf(value) {
       /^(?:https?:\/\/)?(?:www\.)?codeforces\.com\/profile\/([\w.-]+)\/?(?:[?#].*)?$/i,
     )?.[1] || raw;
   if (!/^[\w.-]{1,24}$/.test(handle) || /^\.+$/.test(handle))
-    throw Error("Use um nome ou link de perfil do Codeforces");
+    throw Object.assign(
+      Error("Use um nome ou link de perfil do Codeforces"),
+      { status: 400 },
+    );
   return handle;
 }

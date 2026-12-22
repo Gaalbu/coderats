@@ -1,10 +1,15 @@
-﻿import { titles, feats, weekly } from "./training.js";
+import { titles, feats, weekly } from "./training.js";
 import { checkName, picture } from "./moderation.js";
 import { check, token } from "./accounts.js";
 import { flame, habit, playerDay } from "./dates.js";
 // Own photo first, then the Codeforces one. Empty means the rat.
 const avatarUrl =
   "CASE WHEN photoKey IS NOT NULL THEN '/api/avatar/'||login||'?v='||photoKey ELSE avatar END";
+// The ranking reads everyone's solutions on every request. The photos sit in the
+// middle of each row, so this only runs on the columns and the order of the
+// index credited_logs, which has no photos.
+export const everyone =
+  "SELECT id,date,category,xp FROM logs WHERE credited=1 ORDER BY id,date";
 export function social(db) {
   const { sql } = db;
   async function team(user, b) {
@@ -121,14 +126,14 @@ export function social(db) {
           `SELECT id,login,name,handle,atHandle,${avatarUrl} AS avatar,rating,room,titleBadge FROM users WHERE login IS NOT NULL`,
         ],
         [
-          "SELECT rowid AS num,code,owner,name,badge IS NOT NULL AS image FROM teams",
+          "SELECT rowid AS num,code,owner,name,length(badge) AS image FROM teams",
         ],
         ["SELECT * FROM friends WHERE sender=?1 OR recipient=?1", user.id],
         [
           "SELECT rowid AS n,xp,date,title,category,tags,source,level,url,recordedOn,credited,submittedAt,submission,verifiedBy,beeRun,beeReview,photo IS NOT NULL AS hasPhoto,attempt,method,reviewOn,feel FROM logs WHERE id=? ORDER BY rowid DESC",
           user.id,
         ],
-        ["SELECT id,date,category,xp FROM logs WHERE credited=1 ORDER BY rowid"],
+        [everyone],
         [
           "SELECT title,category,url,last,tries FROM practice WHERE id=? ORDER BY rowid DESC",
           user.id,
@@ -172,7 +177,8 @@ export function social(db) {
           daysActive: new Set(logs.map((l) => l.date)).size,
           team: teams.get(room)?.name,
           teamId: teams.get(room)?.num,
-          badge: !!teams.get(room)?.image,
+          // Goes in the address of the picture, which changes with it.
+          badge: teams.get(room)?.image || 0,
           captain: teams.get(room)?.owner === id,
           me: id === user.id,
           teammate: !!room && room === user.room,

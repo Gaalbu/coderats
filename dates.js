@@ -1,10 +1,10 @@
-﻿// Whoever trains at night still gets the day before: it only ends at 4 am.
+// Whoever trains at night still gets the day before: it only ends at 4 am.
 export const DAWN = 4;
 // The date on the wall, which turns at midnight.
-export const civil = (date = new Date()) =>
-  new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "America/Sao_Paulo",
-  }).format(date);
+const local = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Sao_Paulo",
+});
+export const civil = (date = new Date()) => local.format(date);
 export const day = (date = new Date()) =>
   civil(new Date(date - DAWN * 3600000));
 // Those hours only exist to save a missing day. Whoever already trained in it

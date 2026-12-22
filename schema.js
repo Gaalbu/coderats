@@ -98,6 +98,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS bee_runs ON logs(id,beeRun) WHERE beeRun IS NO
 CREATE UNIQUE INDEX IF NOT EXISTS settled_bee_runs ON logs(beeRun) WHERE beeRun IS NOT NULL AND (beeReview IN ('approved','auto') OR verifiedBy IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS settled_bee_photos ON logs(hash) WHERE source='beecrowd' AND hash IS NOT NULL AND (beeReview IN ('approved','auto') OR verifiedBy IS NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS log_attempts ON logs(id,attempt);
+CREATE INDEX IF NOT EXISTS credited_logs ON logs(id,date,category,xp) WHERE credited=1;
 CREATE UNIQUE INDEX IF NOT EXISTS logins ON users(login);
 CREATE UNIQUE INDEX IF NOT EXISTS owner ON users(admin) WHERE admin=1;
 CREATE UNIQUE INDEX IF NOT EXISTS session_ids ON sessions(sid);
