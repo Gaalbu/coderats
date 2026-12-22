@@ -57,6 +57,17 @@ dialog.addEventListener("pointerdown", (e) => (outside = isOutside(e)));
 dialog.addEventListener("click", (e) => {
   if (outside && isOutside(e) && !dialog.querySelector("form")) dialog.close();
 });
+// Copies what is in a field. When the browser refuses, it stays selected.
+export async function copyField(field, what) {
+  field.select();
+  try {
+    if (navigator.clipboard) await navigator.clipboard.writeText(field.value);
+    else if (!document.execCommand("copy")) throw Error();
+    toast(what + " copiado!");
+  } catch {
+    toast(what + " selecionado, agora toque em Copiar");
+  }
+}
 export function dropDialog() {
   after = null;
   dialog.close();

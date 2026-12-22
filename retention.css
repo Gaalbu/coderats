@@ -239,6 +239,9 @@
 .wrong:empty {
   display: none;
 }
+.wrong:not(:empty) + .external {
+  margin-top: 14px;
+}
 .reward {
   text-align: center;
 }

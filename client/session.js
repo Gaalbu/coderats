@@ -28,10 +28,12 @@ function signOut() {
   offline(false);
   dropDialog();
 }
-onExpired(() => {
+// The person is not in anymore: by choice, or because the session is over.
+export function leave(create = false) {
   signOut();
-  showAuth(false);
-});
+  showAuth(create);
+}
+onExpired(() => leave());
 function welcome() {
   track("view", tabs[page]);
   return answerInvite();
@@ -86,8 +88,9 @@ export function offline(on) {
     );
 }
 window.addEventListener("online", () => $("#offline") && connect());
-async function enter(route, data) {
+export async function enter(route, data) {
   const account = await api(route, data);
+  dropDialog();
   roam(false);
   update(account);
   if (route === "register" || undecided()) {
@@ -107,8 +110,7 @@ export const actions = {
   register: () => showAuth(true),
   async logout() {
     await api("logout", {});
-    signOut();
-    showAuth(false);
+    leave();
   },
 };
 export const forms = {

@@ -1,9 +1,9 @@
 // The last answer of the server, kept on this device so the app opens at once
 // and is not empty while the server does not answer.
 import { flame, habit, playerDay } from "../dates.js";
+import { LAST } from "../device.js";
 import { filter } from "../extras.js";
 import { u } from "./state.js";
-const key = "last";
 // Another version of the app may expect something else in it.
 const version = document.querySelector('script[src*="/assets/index"]')?.src;
 let board, saving;
@@ -16,7 +16,7 @@ export function keep() {
     if (!u) return;
     try {
       localStorage.setItem(
-        key,
+        LAST,
         JSON.stringify({ version, user: { ...u, board: board || u.board } }),
       );
     } catch {}
@@ -27,7 +27,7 @@ export function keep() {
 // again every month, so then it is better to wait for the new one.
 export function recall() {
   try {
-    const { version: from, user } = JSON.parse(localStorage.getItem(key));
+    const { version: from, user } = JSON.parse(localStorage.getItem(LAST));
     const dates = user.logs.filter((l) => l.credited).map((l) => l.date),
       trained = new Set(dates);
     const today = playerDay((d) => trained.has(d));
@@ -57,6 +57,6 @@ export function reset() {
   clearTimeout(saving);
   board = null;
   try {
-    localStorage.removeItem(key);
+    localStorage.removeItem(LAST);
   } catch {}
 }

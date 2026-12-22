@@ -8,19 +8,29 @@ import { native } from "../native.js";
 import { sampleWeek, shareWeek } from "../study.js";
 import { plural } from "../text.js";
 import { achievements, feats } from "../training.js";
-import { esc, identity, menuItem, passwordField } from "../views.js";
+import { esc, identity, menuItem } from "../views.js";
 import { tip } from "./coach.js";
 import { forgetPast, startOver } from "./daily.js";
 import { $, dialog, modal, toast } from "./dom.js";
 import { readPicture } from "./photos.js";
 import { readAgain } from "./register.js";
 import { api, track } from "./server.js";
-import { connector, days, u, update } from "./state.js";
+import { connector, days, today, u, update } from "./state.js";
 import { font, theme, themes } from "./theme.js";
 let ownPhoto = "";
+// Whoever loses the password without a code has to ask the administrator.
+const rescueTip = () =>
+  u.rescue
+    ? ""
+    : tip(
+        "codigo" + today.slice(0, 7),
+        "E se esquecer a senha? Crie seu código",
+        "",
+        "rescue",
+      );
 export const screen = {
   draw: () => `<div class="pageHead"><h1>Perfil</h1><button data-do="settings" aria-label="Configurações">${icon("settings")}</button></div>
- ${tip("perfil", "Deixa com a sua cara! Te mostro", "profile")}
+ ${tip("perfil", "Deixa com a sua cara! Te mostro", "profile") || rescueTip()}
  ${identity(
    u.board.find((a) => a.me),
    true,
@@ -58,11 +68,13 @@ function settings() {
  ${u.atHandle && !u.atVerified ? menuItem("verifyAt", "Confirmar AtCoder", "shield-check") : ""}
  ${u.csesUser ? menuItem("leaveCses", "Desconectar CSES · " + esc(u.csesUser), "unplug") : menuItem("verifyCses", "Conectar CSES", "shield-check")}
  ${menuItem("password", "Trocar senha", "key-round")}
+ ${menuItem("rescue", "Código de recuperação", "life-buoy")}
  ${menuItem("bell", "Lembretes", "bell")}
  ${installable ? `<a class="menuItem" href="/instalar">${icon("smartphone")}<span>Instalar no celular</span>${icon("chevron-right")}</a>` : ""}
  ${menuItem("guides", "Tutoriais", "party-popper")}
  ${menuItem("feedback", "Feedback e GitHub", "star")}
- <button class="center" data-do="logout">Sair da conta</button>`,
+ <button class="center" data-do="logout">Sair da conta</button>
+ <div class="legal"><a href="/privacidade">Privacidade</a><button data-do="erase">Excluir conta</button></div>`,
   );
 }
 function editProfile() {
@@ -198,11 +210,6 @@ export const actions = {
     "CSES conectado! Seus ACs agora valem sem foto",
   ),
   leaveCses: check({ site: "CSES", leave: true }, "CSES desconectado"),
-  password: () =>
-    modal(
-      "Trocar senha",
-      `<form id="password"><input hidden name="username" autocomplete="username" value="${u.login}">${passwordField(false, "current", "Senha atual")}${passwordField(true, "password", "Senha nova")}<p class="hint">Os outros aparelhos saem da conta</p><button class="primary">Trocar senha</button></form>`,
-    ),
   feedback() {
     track("view", "Feedback");
     modal("Feedback do projeto", feedback());
@@ -231,11 +238,6 @@ export const forms = {
         ? "Denúncia enviada para análise"
         : "Valeu pelo feedback!",
     );
-  },
-  async password(data) {
-    update(await api("password", data));
-    dialog.close();
-    toast("Senha trocada!");
   },
   async profile(data) {
     if (data.ratingFrom === "cf" && !data.handle.trim())

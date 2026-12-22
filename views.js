@@ -33,7 +33,8 @@ export function auth(create) {
  <label>Usuário<input required name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" minlength="3" placeholder="seu_usuario"></label>
  ${passwordField(create)}
  ${create ? '<p class="hint">Suas fotos ficam privadas ' + ask("privacy") + "</p>" : ""}
- <button class="primary">${create ? "Criar conta" : "Entrar"}</button></form>`;
+ <button class="primary">${create ? "Criar conta" : "Entrar"}</button>${create ? "" : '<button type="button" class="center" data-do="forgot">Esqueci a senha</button>'}</form>
+ ${create ? '<div class="legal"><a href="/privacidade">Privacidade</a></div>' : ""}`;
 }
 export function avatar(a) {
   return `<span class="avatar">${portrait}${a.avatar ? `<img alt="" referrerpolicy="no-referrer" src="${esc(a.avatar)}">` : ""}</span>`;

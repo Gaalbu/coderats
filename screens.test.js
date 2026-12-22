@@ -45,9 +45,9 @@ async function setup(t) {
     throw new TypeError("fetch failed");
   });
   const origin = "http://127.0.0.1:" + server.address().port;
-  const player = async (login) => {
+  const visitor = () => {
     let cookie = "";
-    const call = async (path, body) => {
+    return async (path, body) => {
       const r = await fetch(origin + "/api/" + path, {
         method: body ? "POST" : "GET",
         headers: { cookie, origin, "Content-Type": "application/json" },
@@ -56,15 +56,18 @@ async function setup(t) {
       cookie = r.headers.get("set-cookie")?.split(";")[0] || cookie;
       return { status: r.status, data: await r.json() };
     };
+  };
+  const player = async (login) => {
+    const call = visitor();
     await call("register", { login, name: login, password: "Aa-123" });
     await db.sql("UPDATE users SET tour=0").run();
     return call;
   };
-  return { db, atcoder, player };
+  return { db, atcoder, player, visitor };
 }
 // `network` sees each request first: it may throw, wait or answer by itself.
-function phone(t, call, { network, storage = {} } = {}) {
-  const w = new JSDOM(readFileSync("dist/index.html", "utf8"), {
+function phone(t, call, { network, storage = {}, page = "index" } = {}) {
+  const w = new JSDOM(readFileSync("dist/" + page + ".html", "utf8"), {
     url: "http://127.0.0.1:4173/",
     runScripts: "outside-only",
   }).window;
@@ -95,7 +98,8 @@ function phone(t, call, { network, storage = {} } = {}) {
       "dist" +
         w.document.querySelector("script[type=module]").getAttribute("src"),
       "utf8",
-    ),
+      // The pages outside the app also ask for a file that only has fonts.
+    ).replace(/^import"[^"]+";/, ""),
   );
   const $ = (s) => w.document.querySelector(s);
   return {
@@ -376,4 +380,119 @@ test("trocar de problema descarta o que era procurado para o anterior", async (t
   await wait(100);
   assert.equal($("#problem").value, value);
   assert.equal($("#matches").textContent, "");
+});
+
+test("o código de recuperação aparece uma vez só e devolve a conta", async (t) => {
+  const { player, visitor } = await setup(t);
+  const { $, w, tap, fill } = phone(t, await player("ana"));
+  await until(() => $("#log"));
+  tap('nav [data-do="3"]');
+  tap("[data-do=settings]");
+  tap("[data-do=rescue]");
+  fill("#rescue [name=password]", "errada");
+  tap("#rescue .primary");
+  await until(() => $(".wrong")?.textContent);
+  // Missing the password here does not take the person out of the account.
+  assert.equal($(".wrong").textContent, "A senha não confere");
+  assert.ok($("nav"));
+  fill("#rescue [name=password]", "Aa-123");
+  tap("#rescue .primary");
+  await until(() => $("#rescueCode"));
+  const code = $("#rescueCode").value;
+  assert.match(code, /^(\w{4}-){3}\w{4}$/);
+  await until(() => /"rescue":true/.test(w.localStorage.getItem("last")));
+  assert.ok(!JSON.stringify({ ...w.localStorage }).includes(code));
+  tap("dialog [data-do=close]");
+  tap("[data-do=settings]");
+  tap("[data-do=rescue]");
+  assert.match($("#rescue").textContent, /código que você já tem/);
+
+  const lost = phone(t, visitor());
+  await until(() => lost.$("#register"));
+  lost.tap("[data-do=login]");
+  lost.fill("#login [name=login]", "ana");
+  lost.tap("[data-do=forgot]");
+  assert.equal(lost.$("#recover [name=login]").value, "ana");
+  lost.fill("#recover [name=code]", "ABCD-ABCD-ABCD-ABCD");
+  lost.fill("#recover [name=password]", "Bb-456");
+  lost.tap("#recover .primary");
+  await until(() => lost.$(".wrong")?.textContent);
+  assert.equal(lost.$(".wrong").textContent, "Usuário ou código não conferem");
+  lost.fill("#recover [name=code]", code);
+  lost.tap("#recover .primary");
+  await until(() => lost.$("nav"));
+  assert.equal(lost.$("dialog").open, false);
+  assert.match(lost.$("output").textContent, /^Senha nova valendo!/);
+});
+
+test("excluir a conta pede a senha, limpa o celular e volta pra entrada", async (t) => {
+  const { db, player } = await setup(t);
+  const ana = await player("ana");
+  await ana("room", { create: true, name: "Solo" });
+  const { $, w, tap, fill } = phone(t, ana, {
+    storage: {
+      "tips:ana": "perfil",
+      "tips:bia": "perfil",
+      theme: "papel",
+    },
+  });
+  await until(() => $("#log") && w.localStorage.getItem("last"));
+  tap('nav [data-do="3"]');
+  tap("[data-do=settings]");
+  tap("[data-do=erase]");
+  // Alone in the team, there is nobody for it to stay with.
+  assert.doesNotMatch($("dialog").textContent, /equipe/);
+  fill("#erase [name=password]", "errada");
+  tap("#erase .danger");
+  await until(() => $(".wrong")?.textContent);
+  assert.equal($(".wrong").textContent, "A senha não confere");
+  assert.ok($("nav"));
+  fill("#erase [name=password]", "Aa-123");
+  tap("#erase .danger");
+  await until(() => $("#register"));
+  assert.equal($("dialog").open, false);
+  assert.match($("output").textContent, /^Conta excluída/);
+  assert.equal(await db.sql("SELECT 1 FROM users").get(), undefined);
+  // The next one to use this phone finds nothing, and the theme stays.
+  await wait(550);
+  assert.deepEqual(Object.keys({ ...w.localStorage }).sort(), [
+    "theme",
+    "tips:bia",
+  ]);
+});
+
+test("a conta também sai pela página de fora do app", async (t) => {
+  const { db, player, visitor } = await setup(t);
+  await player("ana");
+  let answer;
+  const { $, w, tap, fill } = phone(t, visitor(), {
+    page: "excluir-conta",
+    network: () => answer?.(),
+    storage: {
+      last: JSON.stringify({ user: { login: "ana" } }),
+      "tips:ana": "perfil",
+    },
+  });
+  const send = async (password, text) => {
+    fill("[name=login]", " Ana ");
+    fill("[name=password]", password);
+    tap(".danger");
+    await until(() => !$(".danger")?.disabled);
+    if (text) assert.equal($(".wrong").textContent, text);
+  };
+  await send("errada", "Usuário ou senha não conferem");
+  // A page in the way answers "200", but nothing was deleted.
+  answer = () => new Response("<html>Entre no wi-fi</html>");
+  await send("Aa-123", "O servidor não respondeu direito, tente de novo");
+  answer = () => {
+    throw new TypeError("Failed to fetch");
+  };
+  await send("Aa-123", "Sem conexão com o servidor");
+  assert.ok(await db.sql("SELECT 1 FROM users").get());
+  answer = null;
+  await send("Aa-123");
+  assert.equal($("form"), null);
+  assert.match($("[role=status]").textContent, /^Conta excluída/);
+  assert.equal(await db.sql("SELECT 1 FROM users").get(), undefined);
+  assert.equal(w.localStorage.length, 0);
 });

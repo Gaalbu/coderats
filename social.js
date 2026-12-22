@@ -2,6 +2,7 @@ import { titles, feats, places, weekly } from "./training.js";
 import { checkName, picture } from "./moderation.js";
 import { check, token } from "./accounts.js";
 import { flame, habit, playerDay } from "./dates.js";
+import { settleTeam } from "./schema.js";
 // Own photo first, then the Codeforces one. Empty means the rat.
 const avatarUrl =
   "CASE WHEN photoKey IS NOT NULL THEN '/api/avatar/'||login||'?v='||photoKey ELSE avatar END";
@@ -59,15 +60,7 @@ export function social(db) {
       await db.batch([
         ["UPDATE users SET room=NULL WHERE id=?", id],
         ["DELETE FROM invites WHERE sender=? AND room=?", id, room],
-        [
-          "DELETE FROM teams WHERE code=? AND NOT EXISTS(SELECT 1 FROM users WHERE room=teams.code AND login IS NOT NULL)",
-          room,
-        ],
-        [
-          "UPDATE teams SET owner=(SELECT id FROM users WHERE room=teams.code AND login IS NOT NULL ORDER BY rowid LIMIT 1) WHERE code=? AND owner=?",
-          room,
-          id,
-        ],
+        ...settleTeam(room),
       ]);
       return;
     }
@@ -249,6 +242,7 @@ export function social(db) {
       picture: user.photoKey ? "own" : user.avatar ? "cf" : "rat",
       tour: user.tour,
       reminder: user.reminder || "",
+      rescue: !!user.rescue,
       logs,
       board,
       today,

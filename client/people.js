@@ -11,7 +11,7 @@ import { explain } from "../help.js";
 import { closeInvite, inviteKey, inviteLink } from "../invite.js";
 import { community, esc, person, publicProfile } from "../views.js";
 import { tip } from "./coach.js";
-import { $, afterClose, dialog, modal, toast } from "./dom.js";
+import { $, afterClose, copyField, dialog, modal, toast } from "./dom.js";
 import { changePage, render } from "./navigation.js";
 import { readPicture } from "./photos.js";
 import { api, excuse, reload, track } from "./server.js";
@@ -203,17 +203,7 @@ export const actions = {
   },
   shareFriend: invite(false),
   shareTeam: invite(true),
-  async copy() {
-    const field = $("#shareUrl");
-    field.select();
-    try {
-      if (navigator.clipboard) await navigator.clipboard.writeText(field.value);
-      else if (!document.execCommand("copy")) throw Error();
-      toast("Link copiado!");
-    } catch {
-      toast("Link selecionado, agora toque em Copiar");
-    }
-  },
+  copy: () => copyField($("#shareUrl"), "Link"),
   async acceptLink() {
     await api("invite", { key: inviteKey(), accept: true });
     goTo(4);

@@ -42,10 +42,13 @@ const mime = {
 // The same headers Vercel sends with these files, set in vercel.json.
 const { headers } = JSON.parse(await readFile("vercel.json", "utf8"));
 async function files(path, res) {
+  // Pages are asked for without ".html", as cleanUrls does on Vercel.
   const file =
-    { "/": "index.html", "/instalar": "instalar.html" }[path] || path.slice(1);
+    path === "/"
+      ? "index.html"
+      : path.slice(1) + (/^\/[\w-]+$/.test(path) ? ".html" : "");
   const content =
-    /^((index|instalar)\.html|(sw|tema)\.js|versao\.json|assets\/[\w.-]+)$/.test(file) &&
+    /^([\w-]+\.(html|js|json)|assets\/[\w.-]+)$/.test(file) &&
     (await readFile("dist/" + file).catch(() => null));
   if (!content) return res.writeHead(404).end();
   for (const { key, value } of headers[0].headers) res.setHeader(key, value);

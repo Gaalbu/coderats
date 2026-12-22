@@ -871,6 +871,31 @@ dialog .danger {
 .external.danger {
   border-color: var(--danger);
 }
+/* What has to be there but nobody comes looking for */
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 24px;
+}
+.legal > * {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--soft);
+}
+/* The code that brings a lost password back. It has to fit whole on a narrow
+   phone, or the person writes down a piece of it: in every theme, the font
+   where all signs have the same width. */
+#rescueCode {
+  padding: 14px 4px;
+  text-align: center;
+  font:
+    700 min(18px, 4.7vw) / 1.3 "Martian Mono",
+    ui-monospace,
+    monospace;
+  letter-spacing: -0.04em;
+}
 .slots span svg {
   width: 15px;
   height: 15px;

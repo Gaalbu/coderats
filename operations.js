@@ -1,9 +1,9 @@
 import { mkdir, rename, chmod, rm, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { day, shift } from "./dates.js";
-import { token, check } from "./accounts.js";
+import { token, check, newRescue } from "./accounts.js";
 import { open } from "./db.js";
-import { copy } from "./schema.js";
+import { copy, fieldsOf } from "./schema.js";
 
 const minute = 60000;
 const tick = () => Math.floor(Date.now() / minute);
@@ -258,6 +258,28 @@ export function operations(db, { backupDir, appUrl } = {}) {
       ),
     ]);
   }
+  // For whoever lost the password and has no code of their own. It shows only
+  // now, and it is up to the administrator to know who is asking.
+  async function rescue(session, { login }) {
+    check(
+      (await fieldsOf(db, "rescue")).length,
+      "Publique a versão nova do app primeiro",
+    );
+    const target = await sql(
+      "SELECT id,admin,suspended,login FROM users WHERE login=?",
+    ).get(String(login));
+    check(target, "Usuário não encontrado", 404);
+    check(
+      !target.admin && !target.suspended,
+      "Essa conta não pode receber um código",
+    );
+    const { code, save } = newRescue(target.id, "admin");
+    await db.batch([
+      save,
+      entry("Código de senha criado", session.login, target.login),
+    ]);
+    return { code };
+  }
   return {
     start,
     snapshot,
@@ -265,6 +287,7 @@ export function operations(db, { backupDir, appUrl } = {}) {
     audit,
     denied,
     moderate,
+    rescue,
     status,
     stop: () => clearInterval(timer),
   };

@@ -3,6 +3,7 @@
 //   actions   what each data-do="name" of a button does
 //   forms     what each <form id="name"> does when sent
 //   reset     what to forget when somebody signs out
+import * as account from "./account.js";
 import * as calendar from "./calendar.js";
 import * as coach from "./coach.js";
 import * as daily from "./daily.js";
@@ -26,6 +27,7 @@ export const features = [
   reminders,
   coach,
   session,
+  account,
   updates,
   memory,
 ];

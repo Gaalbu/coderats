@@ -500,10 +500,12 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
   const restored=await client("carol","login");
   assert.equal((await panel("revokeAll",{login:"carol"})).status,200);
   assert.equal((await restored("me")).status,401);
+  assert.equal((await panel("rescue",{login:"alice"})).status,400);
+  assert.equal((await panel("rescue",{login:"carol"})).status,200);
   assert.equal((await panel("backup",{})).status,200);
   const archived=new DatabaseSync(join(env.BACKUP_DIR,readdirSync(env.BACKUP_DIR).find(s=>s.startsWith("acai-"))),{readOnly:true});
   assert.equal(archived.prepare("SELECT COUNT(*) AS n FROM users").get().n,4);
-  for(const table of ["sessions","admin_sessions","invites"])
+  for(const table of ["sessions","admin_sessions","invites","rescue"])
     assert.equal(archived.prepare("SELECT COUNT(*) AS n FROM "+table).get().n,0);
   archived.close();
   assert.equal((await panel("logout",{})).status,200);
@@ -535,7 +537,7 @@ test("servidor, comprovantes privados, ranking e interface", async (t) => {
     w.eval(
       readFileSync(
         "dist/assets/" +
-          readdirSync("dist/assets").find((s) => s.endsWith(".js")),
+          readdirSync("dist/assets").find((s) => /^index-.*\.js$/.test(s)),
         "utf8",
       ),
     );

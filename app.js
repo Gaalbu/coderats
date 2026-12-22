@@ -14,6 +14,7 @@ import { beeProblemId, uncataloguedBee } from "./beecrowd.js";
 import { gain, trust } from "./rating.js";
 import { reports } from "./reports.js";
 import { accounts, check, digest, profile } from "./accounts.js";
+import { goodbye } from "./schema.js";
 import { social } from "./social.js";
 import { checkName, picture } from "./moderation.js";
 import { reminder, contestEvent } from "./reminder.js";
@@ -32,7 +33,11 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
   const secure = !!appOrigin;
   const appHost = secure ? httpsOrigin(appOrigin, "APP_ORIGIN").host : null;
   const { sql } = db,
-    authenticate = accounts(db, secure),
+    authenticate = accounts(db, secure, async (user) => {
+      // The authorization given on CSES also ends on their side.
+      await judges.CSES.leave(user);
+      await db.batch(goodbye(user));
+    }),
     network = social(db),
     stats = reports(db);
   const judges = { Codeforces: codeforces(db, cf), AtCoder: atcoder(db), CSES: cses(db) };
@@ -632,10 +637,11 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         check(b && typeof b === "object", "Requisição inválida");
       }
       let user = await authenticate(req, res, route, b);
-      if (route === "logout") return json({});
+      if (["logout", "erase"].includes(route)) return json({});
       check(user, "Entre na sua conta", 401);
       const { id } = user;
       actor = id;
+      if (route === "rescue") return json({ code: user.code });
       if (route === "invite") {
         const result = await network.invite(user, b);
         if (result.key && local) {
@@ -827,13 +833,13 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         check(saved.changes, "Registro não encontrado");
       } else
         check(
-          ["me", "register", "login", "password"].includes(route),
+          ["me", "register", "login", "recover", "password"].includes(route),
           "Opção inválida",
         );
       const reload = () => sql(`SELECT ${profile} FROM users WHERE id=?`).get(id);
       // Settling may find out that the CSES account is no longer connected.
       if (route === "me" && (await settle(user))) user = await reload();
-      const fresh = ["me", "register", "login"].includes(route)
+      const fresh = ["me", "register", "login", "recover"].includes(route)
         ? await follow(user)
         : await reload();
       const summary = await network.summary(fresh, params);
@@ -848,7 +854,10 @@ export function createApp(db, { origin: appOrigin, port, beeEnv = process.env })
         console.error(route, e);
         await note(mark(db, "failures"));
       }
-      if (route === "login" && [401, 403, 429].includes(res.statusCode))
+      if (
+        ["login", "recover", "erase"].includes(route) &&
+        [401, 403, 429].includes(res.statusCode)
+      )
         await note(mark(db, "loginFailures"));
       if (
         actor &&
