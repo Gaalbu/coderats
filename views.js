@@ -1,4 +1,4 @@
-import { methods, distance, PHOTO_XP } from "./training.js";
+import { methods, distance, places, PHOTO_XP } from "./training.js";
 import { rat, portrait, balloon, logo } from "./art.js";
 import { categories, family, parents } from "./classify.js";
 import { ask } from "./help.js";
@@ -75,11 +75,12 @@ function groupsOf(people) {
   );
 }
 function teamList(groups) {
+  const at = places(groups);
   return (
     groups
       .map(
         ({ a, members, total, days }, i) =>
-          `<button data-do="roster" data-search="${esc(members.map((m) => m.login + " " + m.name + " " + m.team).join(" "))}" data-id="${a.teamId}" class="line player ${members.some((m) => m.me) ? "mine" : ""}"><b>${i + 1}º</b>${badge(a)}<span>${esc(a.team)}<em>${members.length} / 3 integrantes</em></span>${effort({ days, total })}</button>`,
+          `<button data-do="roster" data-search="${esc(members.map((m) => m.login + " " + m.name + " " + m.team).join(" "))}" data-id="${a.teamId}" class="line player ${members.some((m) => m.me) ? "mine" : ""}"><b>${at[i]}º</b>${badge(a)}<span>${esc(a.team)}<em>${members.length} / 3 integrantes</em></span>${effort({ days, total })}</button>`,
       )
       .join("") || "<p>Nenhum trio ainda, bora criar o primeiro?</p>"
   );
@@ -96,15 +97,19 @@ export function community(u, section, filter) {
     "Equipe",
   ];
   const rows = filter.team ? groupsOf(people) : people;
-  const index = rows.findIndex((r) =>
-    filter.team ? r.members.some((m) => m.me) : r.me,
-  );
+  const at = places(rows),
+    index = rows.findIndex((r) =>
+      filter.team ? r.members.some((m) => m.me) : r.me,
+    );
+  // In a period that is over there is nobody left to catch.
+  const chase = () =>
+    filter.to < u.today ? "nesse período" : distance(rows, index);
   let body = "";
   if (section === 0)
     body = `<div class="rankfilter"><select id="groupBy" aria-label="Agrupar ranking"><option>Pessoas</option><option ${filter.team ? "selected" : ""}>Equipes</option></select><select id="range" aria-label="Período">${["Dia", "Semana", "Mês", "Ano", "Tudo", "Intervalo"].map((t) => `<option ${filter.mode === t ? "selected" : ""}>${t}</option>`).join("")}</select></div>
  <div class="periodBar">${filter.mode === "Tudo" ? "<span>Todo o histórico</span>" : `<button data-do="dates">${icon("calendar-days")}${filter.label}</button>`}<button aria-label="Atualizar" data-do="refresh">${icon("refresh-cw")}</button></div>
- ${index < 0 ? "" : `<div class="place"><b>${index + 1}º</b><span>${distance(rows, index)}</span></div>`}
- ${rows.length > CROWD ? '<input id="search" type="search" placeholder="Buscar pessoa ou equipe" aria-label="Buscar no ranking">' : ""}${filter.team ? teamList(rows) : rows.map((a, i) => person(a, i + 1)).join("")}<p hidden id="empty">Ninguém por aqui com esse nome</p>`;
+ ${index < 0 ? "" : `<div class="place"><b>${at[index]}º</b><span>${chase()}</span></div>`}
+ ${rows.length > CROWD ? '<input id="search" type="search" placeholder="Buscar pessoa ou equipe" aria-label="Buscar no ranking">' : ""}${filter.team ? teamList(rows) : rows.map((a, i) => person(a, at[i])).join("")}<p hidden id="empty">Ninguém por aqui com esse nome</p>`;
   if (section === 1) {
     const list = (title, data) =>
       data.length
@@ -188,12 +193,17 @@ export function publicProfile(a) {
             ? act("accept", "Aceitar amizade") +
               act("remove", "Recusar", "center")
             : act("request", "Adicionar aos amigos")) +
-    (a.me ? "" : `<button class="center" data-do="reportUser" data-login="${esc(a.login)}">Denunciar perfil</button>`)
+    (a.me
+      ? ""
+      : `<button class="center" data-do="reportUser" data-login="${esc(a.login)}">Denunciar perfil</button>`)
   );
 }
 export const options = (selected) =>
   categories
-    .map((c) => `<option value="${c}" ${selected === c ? "selected" : ""}>${c}${parents[c] ? " · " + parents[c] : ""}</option>`)
+    .map(
+      (c) =>
+        `<option value="${c}" ${selected === c ? "selected" : ""}>${c}${parents[c] ? " · " + parents[c] : ""}</option>`,
+    )
     .join("");
 export function proofForm(q) {
   return `<form id="log">

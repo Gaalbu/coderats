@@ -44,7 +44,7 @@ const texts = {
     "O admin vê acessos, problemas abertos, erros e o IP de logins que falham",
   ],
   ranking: [
-    "Sobe quem treina em mais dias, e as soluções desempatam",
+    "Sobe quem treina em mais dias, e as soluções desempatam. Empatou em tudo? Mesma posição!",
     "A equipe soma os treinos de quem está nela, até os de antes de entrar",
     `AC confirmado vale ${XP} XP, ou ${HARD_XP} se for bem acima do seu rating. Com foto vale ${PHOTO_XP}`,
     `Depois de ${DAILY} no dia, cada um a mais vale ${EXTRA_XP.slice(0, -1).join(", ")} e então ${EXTRA_XP.at(-1)}`,

@@ -1,4 +1,4 @@
-import { titles, feats, weekly } from "./training.js";
+import { titles, feats, places, weekly } from "./training.js";
 import { checkName, picture } from "./moderation.js";
 import { check, token } from "./accounts.js";
 import { flame, habit, playerDay } from "./dates.js";
@@ -173,7 +173,11 @@ export function social(db) {
           );
         return {
           ...info,
-          flame: flame(h, logs.some((l) => l.date === theirs), theirs),
+          flame: flame(
+            h,
+            logs.some((l) => l.date === theirs),
+            theirs,
+          ),
           daysActive: new Set(logs.map((l) => l.date)).size,
           team: teams.get(room)?.name,
           teamId: teams.get(room)?.num,
@@ -223,7 +227,8 @@ export function social(db) {
           b.total - a.total ||
           a.name.localeCompare(b.name, "pt"),
       );
-    week.rank = weekBoard.findIndex((a) => a.login === user.login) + 1;
+    week.rank =
+      places(weekBoard)[weekBoard.findIndex((a) => a.login === user.login)];
     return {
       week,
       titles: titles({ ...me, ...feats(logs, mine.best) }),

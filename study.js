@@ -2,6 +2,8 @@ import { esc } from "./views.js";
 import { native, shareImage } from "./native.js";
 import { plural } from "./text.js";
 export const br = (d) => d.split("-").reverse().join("/");
+// Before the first solution of the week everybody is in the same place.
+const standing = (w) => (w.total ? w.rank + "º" : "—");
 export function study(u) {
   const reviews = u.logs
     .filter((l) => l.reviewOn)
@@ -20,7 +22,7 @@ export function sampleWeek(u, native) {
       ["Soluções", w.total],
       ["XP na semana", w.xp],
       ["Maior nível", w.highest || "—"],
-      ["Posição semanal", w.rank + "º"],
+      ["Posição semanal", standing(w)],
       ["Maior sequência", u.habit.best + " d"],
     ];
   return `<section class="hero recap"><small>ACaí · ${br(w.start)} – ${br(w.end)}</small><h2>${esc(u.name)}</h2><p>${esc(w.favorite === "—" ? "Bora estrear a semana?" : w.favorite)}</p><div class="stats">${values.map(([k, v]) => `<div><b>${v}</b>${k}</div>`).join("")}</div></section><button class="primary" data-do="shareWeek">Compartilhar resumo</button>${native ? "" : '<button class="center" data-do="saveWeek">Baixar cartão PNG</button>'}`;
@@ -61,7 +63,7 @@ export async function shareWeek(u, send) {
     ["Soluções", w.total],
     ["XP na semana", w.xp],
     ["Maior nível", w.highest || "—"],
-    ["Posição semanal", w.rank + "º"],
+    ["Posição semanal", standing(w)],
     ["Maior sequência", u.habit.best + " dias"],
   ];
   stats.forEach(([label, value], i) => {

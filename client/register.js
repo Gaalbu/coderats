@@ -12,6 +12,7 @@ import { br } from "../study.js";
 import { plural } from "../text.js";
 import { say } from "../tour.js";
 import { climbed } from "../trail.js";
+import { places } from "../training.js";
 import { burning, esc, proofForm } from "../views.js";
 import {
   lookup,
@@ -504,7 +505,7 @@ export const actions = {
   },
 };
 const mine = () => u.board.find((a) => a.me);
-const rank = () => u.board.indexOf(mine()) + 1;
+const rank = () => places(u.board)[u.board.indexOf(mine())];
 // The number climbs from what the person had to what they have now.
 function countUp(from, to) {
   if (

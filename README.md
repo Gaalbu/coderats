@@ -96,7 +96,7 @@ O texto colado é lido no aparelho. Só os dados da submissão escolhida e a fot
 <details>
 <summary><b>Ranking, amigos e equipes</b></summary>
 
-- O ranking conta dias ativos e desempata pelo total de soluções.
+- O ranking conta dias ativos e desempata pelo total de soluções. Quem empata nos dois fica na mesma posição.
 - A equipe soma os resultados dos integrantes atuais, inclusive de antes de entrarem.
 - Quem lidera edita a equipe, remove pessoas e passa a liderança. Se sair, outra pessoa assume.
 - Um convite vale sete dias e serve para várias pessoas. Remover alguém cancela os convites abertos da equipe.
